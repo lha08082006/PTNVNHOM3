@@ -359,17 +359,8 @@
     }).catch(function () { /* giữ VietQR */ });
   }
 
-  // Dải "bản demo" (trang nào chưa có sẵn trong HTML thì chèn) + thanh hỗ trợ trên cùng thành một vùng có tên (nằm ngoài <header>)
-  function demoNotice() {
-    if (!document.getElementById('demo-bar')) {
-      var bar = document.createElement('div');
-      bar.id = 'demo-bar';
-      bar.setAttribute('role', 'region');
-      bar.setAttribute('aria-label', 'Thông báo bản demo');
-      bar.style.cssText = 'background:#7c2d12;color:#fff;padding:7px 14px;text-align:center;font:600 13px/1.45 "Be Vietnam Pro",system-ui,sans-serif';
-      bar.textContent = "Bản demo đồ án môn học (Nhóm 3) – không phải website chính thức của Beta Cinemas. Vui lòng không chuyển tiền thật nếu bạn không thuộc nhóm thực hiện.";
-      document.body.insertBefore(bar, document.body.firstChild);
-    }
+  // Đặt thanh hỗ trợ trên cùng thành một vùng có tên (nằm ngoài <header>)
+  function topBarRegion() {
     var tb = document.querySelector('.top-header-official');
     if (tb && !tb.closest('header') && !tb.getAttribute('role')) { tb.setAttribute('role', 'region'); tb.setAttribute('aria-label', 'Thông tin hỗ trợ'); }
   }
@@ -377,7 +368,7 @@
   function run() {
     ensureIcons();
     headerTools();
-    if (!/\/admin(\.html)?$/.test(location.pathname)) { demoNotice(); maintenance(); partners(); }
+    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); maintenance(); partners(); }
     // Ô chọn rạp ở đầu trang: chọn là sang lịch chiếu; apply() gắn thêm mã rạp khi tải được danh sách rạp
     document.querySelectorAll('select.cinema-select-official:not([id])').forEach(function (sel) {
       if (!sel.onchange) sel.onchange = function () { location.href = 'schedule.html'; };

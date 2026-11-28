@@ -4,7 +4,7 @@
 //   - /api/*: KHÔNG lưu (đơn, thanh toán luôn lấy trực tiếp; vé offline do pay-client.js lưu ở localStorage)
 // Vercel bật cleanUrls (/ticket.html -> /ticket) nên trang được lưu theo khóa đã chuẩn hóa: bỏ ".html", "/" = "/home".
 // Đổi VERSION khi đổi danh sách PRECACHE để xóa bộ nhớ đệm cũ.
-const VERSION = 'beta-v7'; // CSP bỏ 'unsafe-inline': mã từng trang chuyển ra js/<trang>.js (lưu sẵn cho trang dùng offline)
+const VERSION = 'beta-v8'; // Gỡ dải #demo-bar khỏi site-chrome.js và các trang HTML
 const PAGES = ['/home.html', '/account.html', '/ticket.html', '/order.html', '/offline.html'];
 const ASSETS = [
   '/css/prototype-theme.css', '/css/icons.css',
