@@ -299,6 +299,45 @@
     .ck-checking .ck-head::before { content: ""; width: 20px; height: 20px; border: 3px solid var(--line-strong); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
     .ck-repeat { margin-top: 8px; font-size: 13px; font-weight: 700; opacity: .9; }
     #ck-video { width: 100%; max-width: 440px; border-radius: 12px; background: #000; margin-top: 12px; }
+    /* ---------- Bán vé tại quầy (Đợt 12) ---------- */
+    .bv-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 1100px) { .bv-grid { grid-template-columns: minmax(0, 1fr); } }
+    #bv-shows { display: grid; gap: 6px; max-height: 640px; overflow-y: auto; }
+    @media (max-width: 1100px) { #bv-shows { max-height: 260px; } }
+    .bv-show { display: flex; gap: 10px; align-items: center; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+    .bv-show:hover { background: var(--surface-2); } .bv-show:disabled { opacity: .5; cursor: not-allowed; }
+    .bv-show.on { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+    .bv-show b { font-size: 16px; font-variant-numeric: tabular-nums; } .bv-show span { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; }
+    .bv-show small { display: block; color: var(--text-2); font-weight: 500; } .bv-show em { font-style: normal; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+    .bv-seats { overflow-x: auto; padding: 4px 0 10px; }
+    .bv-screen { text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 3px; color: var(--primary); border-bottom: 3px solid var(--primary-soft); margin: 0 auto 10px; max-width: 460px; }
+    .bv-row { display: flex; gap: 5px; justify-content: safe center; align-items: center; margin: 5px 0; min-width: max-content; }
+    .bv-r { width: 18px; font-size: 12px; font-weight: 700; color: var(--muted); } .bv-gap { width: 18px; }
+    .bv-seat { width: 34px; height: 32px; padding: 0; border: 1.5px solid #64748b; border-radius: 7px; background: #fff; color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .bv-seat.vip { border-color: #d97706; background: #fffbeb; } .bv-seat.sweetbox { width: 73px; border-color: #db2777; background: #fdf2f8; }
+    .bv-seat.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .bv-seat:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #475569; cursor: not-allowed; text-decoration: line-through; }
+    .bv-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+    .bv-legend i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid #64748b; vertical-align: -2px; margin-right: 5px; }
+    .bv-legend i.vip { border-color: #d97706; background: #fffbeb; } .bv-legend i.sweetbox { border-color: #db2777; background: #fdf2f8; } .bv-legend i.on { background: var(--primary); border-color: var(--primary); } .bv-legend i.taken { background: #cbd5e1; border-color: #cbd5e1; }
+    .bv-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; font-weight: 600; } .bv-line + .bv-line { border-top: 1px dashed var(--line); }
+    .bv-line small { display: block; font-weight: 500; color: var(--muted); }
+    .bv-step { display: inline-flex; align-items: center; gap: 8px; } .bv-step b { min-width: 18px; text-align: center; } .bv-step .btn { padding: 0; width: var(--tap); }
+    .bv-total { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; margin-bottom: 8px; border-top: 2px solid var(--line-strong); font-weight: 700; } .bv-total b { font-size: 26px; font-variant-numeric: tabular-nums; }
+
+    /* Vé giấy khổ 80mm: xem trước trong hộp thoại, khi in chỉ in phần này */
+    #print-area { display: none; }
+    .tk { width: 72mm; max-width: 100%; margin: 0 auto; color: #000; background: #fff; font-size: 12px; line-height: 1.45; text-align: center; }
+    .tk h1 { font-size: 15px; margin: 0; letter-spacing: 1px; } .tk h2 { font-size: 15px; margin: 8px 0 4px; } .tk p { margin: 4px 0; }
+    .tk .tk-seat { font-size: 20px; font-weight: 800; border: 2px solid #000; border-radius: 6px; padding: 4px; }
+    .tk table { font-size: 12px; } .tk td { padding: 3px 0; border-bottom: 1px dashed #999; } .tk td:last-child { text-align: right; white-space: nowrap; } .tk .tk-sum td { font-weight: 800; font-size: 14px; }
+    .tk .tk-bar { margin-top: 8px; } .tk .tk-bar svg { max-width: 100%; }
+    @page ve { size: 80mm 170mm; margin: 3mm; }
+    @media print {
+      body.in-ve > *:not(#print-area) { display: none !important; }
+      body.in-ve { padding: 0 !important; background: #fff; }
+      body.in-ve #print-area { display: block; page: ve; }
+    }
     .board-past summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 8px 0; }
     body.kiosk { padding-left: 0 !important; }
     body.kiosk .topbar, body.kiosk nav.tabs, body.kiosk .nav-scrim, body.kiosk .kiosk-hide { display: none !important; }
@@ -378,6 +417,7 @@
     <div class="nav-brand"><span class="mark"><i class="ph-film-slate" aria-hidden="true"></i></span><span>Beta Cinemas<small>Quản trị nội bộ</small></span></div>
     <div class="nav-group"><div class="nav-label">Vận hành</div>
       <button data-tab="tongquan"><i class="ph-trend-up" aria-hidden="true"></i><span>Tổng quan</span></button>
+      <button data-tab="banve"><i class="ph-coins" aria-hidden="true"></i><span>Bán vé tại quầy</span></button>
       <button data-tab="quay"><i class="ph-ticket" aria-hidden="true"></i><span>Quầy soát vé</span></button>
     </div>
     <div class="nav-group"><div class="nav-label">Khách hàng</div>
@@ -428,7 +468,7 @@
         Vào Vercel → Settings → Environment Variables (Production): đặt <span class="mono">SUPABASE_URL</span> (https://…supabase.co) và
         <span class="mono">SUPABASE_SECRET_KEY</span> (khóa secret / service_role), xóa <span class="mono">DB_MODE</span> nếu có, rồi bấm Redeploy.
       </div>
-      <p class="hint" id="demo-hint" hidden>Chạy thử (bộ nhớ trong): <span class="mono">quanly@ · ketoan@ · cskh@ · quay@beta.local</span>, mật khẩu <span class="mono">beta-admin</span>.</p>
+      <p class="hint" id="demo-hint" hidden>Chạy thử (bộ nhớ trong): <span class="mono">quanly@ · ketoan@ · cskh@ · banve@ · soatve@ · quay@ · quantri@beta.local</span>, mật khẩu <span class="mono">beta-admin</span>.</p>
       <div id="login-err" role="status"></div>
     </div>
 
@@ -461,6 +501,8 @@
         <div class="card"><h2>Doanh thu theo phim</h2><div id="db-movies"></div></div>
         <div class="card"><h2>Doanh thu theo rạp</h2><div id="db-cinemas"></div></div>
       </div>
+      <div class="card"><h2>Doanh thu theo kênh bán <small>tiền vé và combo theo giá niêm yết, thực thu sau giảm giá</small></h2><div id="db-channels"></div></div>
+      <div class="card"><h2>Doanh thu theo suất chiếu <small>suất gần nhất trước</small></h2><div id="db-shows"></div></div>
       <div class="card">
         <h2>Tỷ lệ lấp đầy – suất chiếu 3 ngày tới <small id="db-up-sub">bán chạy nhất trước</small></h2>
         <div id="db-upcoming"></div>
@@ -472,7 +514,7 @@
       </div>
       <div class="grid2">
         <div class="card"><h2>Lấp đầy theo phim <small>các suất đã chiếu trong kỳ</small></h2><div id="db-occ"></div></div>
-        <div class="card"><h2>Hiệu quả voucher</h2><div id="db-vouchers"></div></div>
+        <div class="card"><h2>Hiệu quả khuyến mãi <small>voucher và đổi điểm</small></h2><div id="db-vouchers"></div></div>
       </div>
       <div class="grid2">
         <div class="card"><h2>Hoàn tiền theo lý do</h2><div id="db-refunds"></div></div>
@@ -498,6 +540,10 @@
           <button class="btn primary" id="btn-send-acc" data-on-click="sendSelected()" disabled><i class="ph-upload-simple" aria-hidden="true"></i> <span>Gửi Kế toán (<span id="sel-count">0</span>)</span></button>
         </div>
         <div id="cs-refunds"></div>
+      </div>
+      <div class="card">
+        <h2>Suất chiếu bị hủy <small>30 ngày qua · liên hệ khách để báo hoàn tiền hoặc đổi suất khác</small></h2>
+        <div id="cs-cancels"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" id="cs-customer">
         <h2>Tra cứu khách hàng 360° <small>mã đơn BC…, email, SĐT hoặc tên · xem đơn, hoàn tiền, phiếu, điểm Beta Club, gửi lại vé</small></h2>
@@ -531,6 +577,26 @@
         <p class="hint" style="margin: -4px 0 12px;">Chuyển khoản theo lô trên internet banking bằng bảng kê, rồi nhập mã giao dịch để đánh dấu đã chi. <b>Nguyên tắc 2 người:</b> hồ sơ do chính bạn gửi sang Kế toán phải để một Kế toán khác duyệt chi.</p>
         <div id="kt-refunds"></div>
       </div>
+      <div class="card" data-perm="shift.view">
+        <h2>Đối soát ca bán vé <small>tiền mặt kiểm đếm và phiếu POS so với hệ thống · chênh lệch phải có giải trình</small></h2>
+        <div class="toolbar"><select id="sh-status" aria-label="Trạng thái ca" data-on-change="loadShifts()"><option value="CLOSED">Chờ đối soát</option><option value="OPEN">Đang mở</option><option value="RECONCILED">Đã đối soát</option><option value="">Tất cả</option></select></div>
+        <div id="kt-shifts"><div class="empty">Đang tải…</div></div>
+      </div>
+      <div class="card" data-perm="refund.pay">
+        <h2>Hoàn tiền tại quầy <small>vé mua tại quầy của suất bị hủy · tiền mặt có phiếu chi, thẻ hoàn trên máy POS</small></h2>
+        <div id="kt-counter-refunds"><div class="empty">Đang tải…</div></div>
+      </div>
+      <div class="card" data-perm="share.view">
+        <h2>Chia doanh thu với nhà phát hành <small>theo ngày chiếu · tiền vé × tỷ lệ của phim, không tính bắp nước</small></h2>
+        <div class="toolbar">
+          <label>Từ <input type="date" id="ds-from"></label> <label>đến <input type="date" id="ds-to"></label>
+          <select id="ds-dist" aria-label="Nhà phát hành"><option value="">Tất cả nhà phát hành</option></select>
+          <button type="button" class="btn primary" data-on-click="loadShare()">Xem</button>
+          <button type="button" class="btn" data-on-click="downloadShare()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Tải CSV</button>
+        </div>
+        <div class="kpis" id="ds-kpis"></div>
+        <div id="ds-table"><div class="empty">Đang tải…</div></div>
+      </div>
       <div class="card">
         <h2>Chốt sổ theo ngày <small>tiền vào theo kênh · doanh thu xuất vé · hoàn tiền · số liệu được lưu lại lúc chốt, phát sinh sau chốt sẽ được đánh dấu</small></h2>
         <div class="toolbar"><button class="btn" data-on-click="downloadDays()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Tải sổ 31 ngày (CSV)</button></div>
@@ -543,7 +609,7 @@
       <div class="card">
         <h2>Hóa đơn điện tử <small id="inv-sub">khách yêu cầu → xuất CSV lập hóa đơn trên phần mềm nhà cung cấp → nhập số hóa đơn (khách nhận email)</small></h2>
         <div class="toolbar">
-          <select id="inv-status" data-on-change="loadInvoices()"><option value="PENDING">Chờ xuất</option><option value="ISSUED">Đã xuất</option><option value="CANCELLED">Đã hủy</option><option value="">Tất cả</option></select>
+          <select id="inv-status" data-on-change="loadInvoices()"><option value="PENDING">Chờ xuất</option><option value="ISSUED">Đã xuất</option><option value="NEEDS_ADJUST">Cần điều chỉnh</option><option value="ADJUSTED">Đã điều chỉnh</option><option value="CANCELLED">Đã hủy</option><option value="">Tất cả</option></select>
           <button class="btn" data-on-click="downloadInvoices()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Xuất CSV</button>
           <button class="btn" data-on-click="openDlg('invb-dlg')"><i class="ph-upload-simple" aria-hidden="true"></i> Nhập số hóa đơn hàng loạt</button>
         </div>
@@ -566,6 +632,8 @@
       <nav class="subnav" id="dm-nav" role="tablist" aria-label="Các mục danh mục">
         <button type="button" role="tab" data-g="lich-chieu" aria-selected="true"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu</button>
         <button type="button" role="tab" data-g="phim" aria-selected="false" tabindex="-1"><i class="ph-film-strip" aria-hidden="true"></i> Phim</button>
+        <button type="button" role="tab" data-g="phat-hanh" aria-selected="false" tabindex="-1"><i class="ph-note-pencil" aria-hidden="true"></i> Nhà phát hành</button>
+        <button type="button" role="tab" data-g="combo" aria-selected="false" tabindex="-1"><i class="ph-popcorn" aria-hidden="true"></i> Combo</button>
         <button type="button" role="tab" data-g="gia-ve" aria-selected="false" tabindex="-1"><i class="ph-tag" aria-hidden="true"></i> Giá vé</button>
         <button type="button" role="tab" data-g="khuyen-mai" aria-selected="false" tabindex="-1"><i class="ph-megaphone" aria-hidden="true"></i> Voucher & email</button>
         <button type="button" role="tab" data-g="noi-dung" aria-selected="false" tabindex="-1"><i class="ph-clipboard-text" aria-hidden="true"></i> Banner & tin tức</button>
@@ -667,10 +735,29 @@
           <label>Đạo diễn<input id="mv-director"></label>
           <label>Diễn viên<input id="mv-cast" placeholder="Cách nhau bởi dấu phẩy"></label>
           <label>Trailer (link YouTube)<input id="mv-trailer" placeholder="https://www.youtube.com/watch?v=..."></label>
+          <label>Hợp đồng phát hành<select id="mv-contract" data-on-change="pickMovieContract()"><option value="">Chưa gắn hợp đồng</option></select></label>
+          <label>Được phép chiếu từ<input id="mv-from" type="date" disabled></label>
+          <label>Được phép chiếu đến<input id="mv-to" type="date" disabled></label>
+          <label>Tỷ lệ chia riêng của phim (%)<input id="mv-rate" inputmode="decimal" placeholder="để trống = theo hợp đồng" disabled></label>
           <label style="grid-column: 1 / -1;">Nội dung phim<textarea id="mv-synopsis" rows="3"></textarea></label>
           <div class="row-actions"><button class="btn primary">Lưu phim</button><button type="button" class="btn" data-on-click="resetMovieForm()">Phim mới</button></div>
         </form>
         <div id="mv-table"></div>
+      </div>
+      <div class="card" data-dm="phat-hanh">
+        <h2>Nhà phát hành <small>đơn vị cung cấp phim cho rạp</small></h2>
+        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editDistributor('')">+ Thêm nhà phát hành</button></div>
+        <div id="nph-table"><div class="empty">Đang tải…</div></div>
+      </div>
+      <div class="card" data-dm="phat-hanh">
+        <h2>Hợp đồng phát hành <small>phim gắn hợp đồng chỉ xếp được suất trong thời gian được phép chiếu</small></h2>
+        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editContract('')">+ Thêm hợp đồng</button></div>
+        <div id="hd-table"><div class="empty">Đang tải…</div></div>
+      </div>
+      <div class="card" data-dm="combo">
+        <h2>Combo bắp nước <small>bán trên web và tại quầy · đơn đã đặt giữ nguyên giá cũ</small></h2>
+        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editCombo('')">+ Thêm combo</button></div>
+        <div id="cb-table"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" data-dm="khuyen-mai">
         <h2>Voucher <small>giới hạn lượt dùng & thời hạn</small></h2>
@@ -775,6 +862,7 @@
           <label>Rạp<select id="rm-cinema" required></select></label>
           <label>Tên phòng<input id="rm-name" required placeholder="Phòng 03 – IMAX"></label>
           <label>Loại phòng<input id="rm-kind" placeholder="2D / IMAX / 4DX…"></label>
+          <label>Chiếu được 3D<select id="rm-3d"><option value="false">Không</option><option value="true">Có</option></select></label>
           <label>Đang dùng<select id="rm-active"><option value="true">Có</option><option value="false">Ngừng</option></select></label>
           <label style="grid-column: 1 / -1;">Sơ đồ ghế<textarea id="rm-layout" rows="9" class="mono" data-on-input="previewRoom()" spellcheck="false"></textarea></label>
           <div style="grid-column: 1 / -1;"><div class="hint" id="rm-msg"></div><div id="rm-preview" style="overflow-x: auto; padding: 8px 0;"></div></div>
@@ -782,6 +870,23 @@
           <button class="btn" type="button" data-on-click="resetRoom()">Phòng mới</button>
         </form>
         <div id="rm-table"></div>
+      </div>
+    </section>
+
+    <!-- ===================== BÁN VÉ TẠI QUẦY (Đợt 12, js/admin-ban-ve.js) ===================== -->
+    <section id="tab-banve" hidden>
+      <div id="bv-noshift" hidden></div>
+      <div id="bv-main" hidden>
+        <div class="counter-bar" id="bv-shift"></div>
+        <div class="bv-grid">
+          <div class="card">
+            <h2>Suất chiếu</h2>
+            <div class="toolbar"><input type="date" id="bv-date" aria-label="Ngày chiếu" data-on-change="bvDate(this.value)"></div>
+            <div id="bv-shows"></div>
+          </div>
+          <div class="card" id="bv-sale"></div>
+        </div>
+        <div class="card"><h2>Đơn trong ca</h2><div id="bv-orders"></div></div>
       </div>
     </section>
 
@@ -828,12 +933,16 @@
         <h2>Phiếu bắp nước chờ nhận <small>khách mua online, đã thanh toán, chưa nhận món (hạn 30 ngày)</small></h2>
         <div id="qc-pickups"><div class="empty">—</div></div>
       </div>
+      <div class="card kiosk-hide">
+        <h2>Lịch sử soát vé hôm nay <small>100 lượt gần nhất của mọi máy quét tại rạp, gồm cả lượt bị từ chối</small></h2>
+        <div id="qc-scans"><div class="empty">—</div></div>
+      </div>
     </section>
 
     <!-- ===================== NHÂN SỰ ===================== -->
     <section id="tab-nhansu" hidden>
-      <div class="card">
-        <h2>Tài khoản nhân viên <small>chỉ Quản lý · khóa tài khoản khi nhân viên nghỉ việc</small></h2>
+      <div class="card" data-perm="staff.manage">
+        <h2>Tài khoản nhân viên <small>khóa tài khoản khi nhân viên nghỉ việc</small></h2>
         <form class="form-grid" style="margin-bottom: 14px;" data-on-submit="event.preventDefault(); createStaff()">
           <label>Họ tên<input id="ns-name" required></label>
           <label>Email<input id="ns-email" type="email" required></label>
@@ -869,7 +978,11 @@
         <div class="hint" style="margin-top: 6px;">Bản sao lưu chứa dữ liệu khách hàng – lưu ở nơi an toàn, không gửi qua chat / email.</div>
         <div id="sys-errors" style="margin-top: 12px;"></div>
       </div>
-      <div class="grid2">
+      <div class="card" data-perm="params.manage">
+        <h2>Tham số hệ thống <small>giữ ghế, tra cứu thanh toán, hoàn tiền, lịch phòng, soát vé, giá trị điểm</small></h2>
+        <div id="params"><div class="empty">Đang tải…</div></div>
+      </div>
+      <div class="grid2" data-perm="refund.view">
         <div class="card">
           <h2>Tham số vận hành <small>giữ ghế, chờ ngân hàng báo, lịch tự kiểm tra đơn (SOP 6.5.3)</small></h2>
           <div id="config" class="kv"></div>
@@ -908,11 +1021,11 @@
           <div id="sb-result" class="hint" style="margin-top: 8px;"></div>
         </div>
       </div>
-      <div class="card">
+      <div class="card" data-perm="refund.view">
         <h2>Đơn hàng gần nhất</h2>
         <div id="orders"></div>
       </div>
-      <div class="card">
+      <div class="card" data-perm="refund.view">
         <h2>Nhật ký gọi API cổng thanh toán <small>mỗi lần hệ thống hỏi / nhận tin từ cổng thanh toán (NFR-13)</small></h2>
         <div id="logs"></div>
       </div>
@@ -1000,7 +1113,12 @@
   <dialog id="ui-dlg" aria-labelledby="ui-dlg-title"></dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <div id="print-area" aria-hidden="true"></div>
   <script src="catalog.js"></script>
+  <script src="barcode.js"></script>
+  <!-- Hai file này chỉ khai báo hàm nên nạp trước admin.js (admin.js vào phiên ngay khi chạy) -->
+  <script src="js/admin-ban-ve.js"></script>
+  <script src="js/admin-nghiep-vu.js"></script>
   <script src="js/admin.js"></script>
 </body>
 
