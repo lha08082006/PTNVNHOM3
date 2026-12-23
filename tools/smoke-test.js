@@ -308,7 +308,9 @@ async function test(name, fn) {
     assert.strictEqual((await kt.post({ action: 'send_to_accounting', refund_codes: ['X'] })).status, 403);
 
     // Quản lý tạo nhân viên mới, khóa tài khoản thì phiên của người đó hết hiệu lực
-    const ql = asStaff(await staffLogin('quanly@beta.local'));
+    // Đợt 12: rạp đã có tài khoản Quản trị thì việc quản lý nhân sự tách khỏi Quản lý
+    assert.strictEqual((await asStaff(await staffLogin('quanly@beta.local')).get('staff_list')).status, 403);
+    const ql = asStaff(await staffLogin('quantri@beta.local'));
     const created = await ql.post({ action: 'staff_create', full_name: 'NV Tam Thoi', email: 'tam@beta.local', role: 'CS', password: 'Matkhau2026' });
     assert.strictEqual(created.status, 200, JSON.stringify(created.data));
     const r = await call('admin', { method: 'POST', query: { action: 'login' }, body: { email: 'tam@beta.local', password: 'Matkhau2026' } });
@@ -378,8 +380,8 @@ async function test(name, fn) {
     const mv = await ql.post({ action: 'movie_save', title: 'Phim Thử Nghiệm', age: 'T13', duration_min: 100, status: 'NOW' });
     assert.strictEqual(mv.status, 200, JSON.stringify(mv.data));
     assert.strictEqual(mv.data.movie.id, 'phim-thu-nghiem');
-    // Suất chiếu 90 phút nữa (giờ VN), giá riêng
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 90 * 60000).toISOString());
+    // Suất chiếu 25 phút nữa (giờ VN, đã mở soát vé), giá riêng
+    const soon = CatalogDB.vnParts(new Date(Date.now() + 25 * 60000).toISOString());
     const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time, price_standard: 60000 });
     assert.strictEqual(sc.data.created, 1, JSON.stringify(sc.data));
     const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time });
@@ -417,7 +419,12 @@ async function test(name, fn) {
     assert.strictEqual(forged.status, 400);
     assert.ok(/làm giả/.test(forged.data.error), forged.data.error);
     assert.strictEqual((await quay.post({ action: 'checkin', qr: view.data.ticket_qr.slice(0, -2) + 'xx' })).status, 400);
-    const ok = await quay.post({ action: 'checkin', qr: bar });
+    // Phim T13: phải xác nhận độ tuổi; từ chối thì vé vẫn còn hiệu lực
+    const ask = await quay.post({ action: 'checkin', qr: bar });
+    assert.strictEqual(ask.status, 409); assert.strictEqual(ask.data.needs_age, true, JSON.stringify(ask.data));
+    const young = await quay.post({ action: 'checkin', qr: bar, age_ok: false });
+    assert.strictEqual(young.status, 409); assert.strictEqual(young.data.age_refused, true);
+    const ok = await quay.post({ action: 'checkin', qr: bar, age_ok: true });
     assert.strictEqual(ok.status, 200, JSON.stringify(ok.data));
     assert.deepStrictEqual(ok.data.summary.seats, ['A1']);
     const twice = await quay.post({ action: 'checkin', qr: view.data.ticket_qr }); // QR cũ vẫn đọc được -> báo đã soát
@@ -425,9 +432,12 @@ async function test(name, fn) {
     assert.strictEqual(twice.data.already, true);
     const byCode = await quay.post({ action: 'checkin', code: SOON_CODE });
     assert.strictEqual(byCode.status, 409);
-    // Vé của suất còn xa (hơn 2 giờ) thì chưa mở soát
+    // Vé của suất còn xa (hơn 30 phút) thì chưa mở soát
     const far = await quay.post({ action: 'checkin', code });
     assert.strictEqual(far.status, 409);
+    // Mọi lượt có kết quả đều nằm trong lịch sử soát vé (lượt hỏi tuổi chưa phải kết quả)
+    const scans = (await Store.find('ticket_scans', { order_code: SOON_CODE }, { order: null })).map(s => s.result);
+    assert.deepStrictEqual(scans, ['KHONG_HOP_LE', 'TU_CHOI_DO_TUOI', 'HOP_LE', 'DA_SOAT_TRUOC', 'DA_SOAT_TRUOC']);
     assert.ok((await call('order-status', { query: { code: SOON_CODE } })).data.checked_in_at);
   });
 
@@ -449,7 +459,7 @@ async function test(name, fn) {
     await expectOne(ql, { action: 'movie_save', title: 'Phim Nhật Ký', status: 'SOON' });
     await expectOne(ql, { action: 'cinema_save', id: 'beta-thanh-xuan', name: 'Beta Thanh Xuân' });
     await expectOne(ql, { action: 'voucher_save', code: 'NHATKY', discount: 5000, max_uses: 1 });
-    await expectOne(ql, { action: 'staff_create', full_name: 'NV Nhat Ky', email: 'nhatky@beta.local', role: 'COUNTER', password: 'Matkhau2026' });
+    await expectOne(asStaff(await staffLogin('quantri@beta.local')), { action: 'staff_create', full_name: 'NV Nhat Ky', email: 'nhatky@beta.local', role: 'COUNTER', password: 'Matkhau2026' });
     await expectOne(ql, { action: 'run_job' });
     await expectOne(cs, { action: 'send_to_accounting', refund_codes: ['REF-T2'] });
 
@@ -509,7 +519,7 @@ async function test(name, fn) {
     const CatalogDB = require('../lib/catalog-db');
     const ql = asStaff(await staffLogin('quanly@beta.local'));
     const quay = asStaff(await staffLogin('quay@beta.local'));
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 80 * 60000).toISOString());
+    const soon = CatalogDB.vnParts(new Date(Date.now() + 28 * 60000).toISOString());
     const mk = await ql.post({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-my-dinh', date: soon.date, times: soon.time, room: 'Phòng 09' });
     assert.strictEqual(mk.data.created, 1, JSON.stringify(mk.data));
     const st = (await call('catalog', { query: { action: 'showtimes', cinema: 'beta-my-dinh', movie: 'suzume', date: soon.date } })).data.showtimes.find(s => s.time === soon.time);
@@ -1408,7 +1418,7 @@ async function test(name, fn) {
     assert.strictEqual(replay.status, 401); // mã đã dùng
     const audits = await Store.find('audit_logs', { action: 'totp_enable' });
     assert.ok(audits.every(a => !String(a.target || '').match(/^\d{6}$/)), 'không ghi mã OTP vào nhật ký');
-    const ql = asStaff(await staffLogin('quanly@beta.local'));
+    const ql = asStaff(await staffLogin('quantri@beta.local'));
     const staffId = (await Store.one('staff', { email: 'ketoan@beta.local' })).id;
     assert.strictEqual((await kt.post({ action: 'staff_reset_2fa', id: staffId })).status, 403);
     assert.strictEqual((await ql.post({ action: 'staff_reset_2fa', id: staffId })).data.staff.totp_enabled, false);
@@ -1583,8 +1593,8 @@ async function test(name, fn) {
     await require('../lib/throttle').reset('s:quay@beta.local');
     const quay = asStaff(await staffLogin('quay@beta.local'));
     const cs = asStaff(await staffLogin('cskh@beta.local'));
-    // Suất 30 phút nữa (nếu vẫn trong hôm nay theo giờ VN)
-    const startsAt = new Date(Date.now() + 30 * 60000).toISOString();
+    // Suất 29 phút nữa (nếu vẫn trong hôm nay theo giờ VN)
+    const startsAt = new Date(Date.now() + 29 * 60000).toISOString();
     const st = await Store7.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-giai-phong', starts_at: startsAt, format: '2D', room: 'Phòng 07', active: true });
     const seats = ['C1', 'C2'];
     const o = await call('create-order', { method: 'POST', token: tokE, body: { showtime_id: st.id, seats } });
@@ -1795,7 +1805,7 @@ async function test(name, fn) {
     assert.strictEqual(room.status, 200, JSON.stringify(room.data));
     const d0 = CatalogDB.addDays(CatalogDB.vnToday(), 20);
     await ql.post({ action: 'movie_save', id: 'phim-lo', title: 'Phim Lô', duration_min: 100, status: 'NOW' });
-    // 100 phút + 15 phút dọn: 09:00 chiếm tới 10:55 -> 10:00 chồng giờ; 13:00 được
+    // 10 phút quảng cáo + 100 phút phim + 15 phút dọn: 09:00 chiếm tới 11:05 -> 10:00 chồng giờ; 13:00 được
     const t0 = Date.now();
     const r = await ql.post({ action: 'showtime_create', movie_id: 'phim-lo', cinema_id: 'beta-giai-phong', date: d0, days: 3, times: '09:00, 10:00, 13:00', room_id: room.data.room.id });
     assert.strictEqual(r.status, 200, JSON.stringify(r.data));
@@ -2035,6 +2045,276 @@ async function test(name, fn) {
       assert.strictEqual(ok.status, 200, 'mã suất đúng vẫn tra được');
       assert.deepStrictEqual(asked, [sts[0].id]);
     } finally { S.one = saved; }
+  });
+
+  // ===================================================================== Đợt 12 – theo khóa luận
+  const S12 = require('../lib/store');
+  const C12 = require('../lib/catalog-db');
+  const as12 = async (who) => { await require('../lib/throttle').reset('s:' + who + '@beta.local'); return asStaff(await staffLogin(who + '@beta.local')); };
+  const regis12 = async (n) => (await call('auth', { method: 'POST', headers: { 'x-forwarded-for': '10.12.0.' + n }, query: { action: 'register' }, body: { full_name: 'Khach Muoi Hai', email: `d12${n}@test.vn`, phone: '09120000' + String(n).padStart(2, '0'), password: 'Matkhau2026' } })).data;
+  const show12 = (extra = {}) => S12.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-nha-trang', starts_at: new Date(Date.now() + 26 * 3600e3).toISOString(), format: '2D', room: 'Phòng 21', active: true, ...extra });
+  const buy12 = async (token, st, seats, body = {}) => { const r = await call('create-order', { method: 'POST', token, body: { showtime_id: st.id, seats, ...body } }); assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };
+  const sim12 = (c, scenario = 'OK', extra = {}) => call('simulate-payment', { method: 'POST', body: { scenario, order_code: c, ...extra } });
+  const ok12 = (r) => { assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };
+  await require('../lib/settings').ensure({ fresh: true });
+
+  await test('Đợt 12: vai trò – bán vé, soát vé, quản trị tách quyền đúng ma trận; Quản lý làm lại nhân sự khi không còn Quản trị', async () => {
+    const [banve, soatve, qt, ql, kt] = [await as12('banve'), await as12('soatve'), await as12('quantri'), await as12('quanly'), await as12('ketoan')];
+    assert.strictEqual((await banve.post({ action: 'checkin', code: 'BC1234567890' })).status, 403);
+    assert.strictEqual((await banve.get('sale_board')).status, 200);
+    assert.strictEqual((await soatve.get('sale_board')).status, 403);
+    assert.strictEqual((await soatve.post({ action: 'checkin', code: 'BC1234567890' })).status, 404);
+    for (const a of ['param_list', 'staff_list']) { assert.strictEqual((await qt.get(a)).status, 200, a); assert.strictEqual((await ql.get(a)).status, 403, a); }
+    for (const a of ['dashboard', 'catalog', 'shift_list', 'share_report']) assert.strictEqual((await qt.get(a)).status, 403, a);
+    assert.strictEqual((await kt.get('share_report')).status, 200);
+    assert.strictEqual((await kt.post({ action: 'showtime_cancel', id: 'x', reason: 'khong duoc phep' })).status, 403);
+    const me = await S12.one('staff', { email: 'quantri@beta.local' });
+    assert.strictEqual((await qt.post({ action: 'staff_update', id: me.id, role: 'MANAGER' })).status, 400, 'không tự đổi quyền của mình');
+    await S12.update('staff', { id: me.id }, { active: false });
+    try { assert.strictEqual((await ql.get('staff_list')).status, 200); } finally { await S12.update('staff', { id: me.id }, { active: true }); }
+  });
+
+  await test('Đợt 12: hủy suất – hoàn đủ tiền kể cả combo và tiền thừa, trả điểm, thu hồi điểm, tiền đến muộn vẫn hoàn, hủy một chiều', async () => {
+    const ql = await as12('quanly');
+    const a = await regis12(1), b = await regis12(2);
+    const st = await show12();
+    await S12.insert('point_ledger', { ref: 'TEST:D12A', customer_id: a.user ? a.user.id : a.customer.id, kind: 'ADJUST', points: 50 });
+    const uid = (a.user || a.customer).id;
+    const paid = await buy12(a.token, st, ['C5', 'C6'], { combos: { couple: 1 }, points: 20 });
+    await sim12(paid.code, 'EXCESS');
+    const bal = await require('../lib/points').balance(uid);
+    assert.ok(bal > 30, 'đã tích điểm: ' + bal);
+    const waiting = await buy12(b.token, st, ['D1']);
+    const partial = await buy12(b.token, st, ['D2']);
+    await sim12(partial.code, 'SHORT', { custom_amount: 11000 });
+    assert.strictEqual((await ql.post({ action: 'showtime_cancel', id: st.id, reason: 'hư' })).status, 400, 'bắt buộc có lý do');
+    const r = ok12(await ql.post({ action: 'showtime_cancel', id: st.id, reason: 'Hỏng máy chiếu phòng 21' }));
+    assert.strictEqual(r.refund_orders, 2, JSON.stringify(r));
+    assert.strictEqual(r.refund_amount, paid.total + 11000);
+    assert.ok(r.orders.every(o => o.phone), 'có liên hệ để CSKH gọi');
+    const v = (await call('order-status', { token: a.token, query: { code: paid.code } })).data;
+    assert.strictEqual(v.status, 'REFUNDED'); assert.strictEqual(v.show_cancelled, true); assert.strictEqual(v.has_ticket, false);
+    const rf = await S12.find('refunds', { order_code: paid.code }, { order: null });
+    assert.deepStrictEqual(rf.map(x => x.reason).sort(), ['EXCESS', 'HUY_SUAT']);
+    assert.strictEqual(rf.reduce((s, x) => s + x.amount, 0), paid.total + 21000, 'hoàn đúng tổng tiền đã nhận, không hơn');
+    assert.strictEqual(await require('../lib/points').balance(uid), 50, 'điểm về như trước khi mua');
+    // Đơn chưa trả tiền: ngừng chờ, tiền đến muộn vẫn được hoàn, không cấp vé bù
+    assert.strictEqual((await S12.one('orders', { code: waiting.code })).status, 'EXPIRED');
+    await sim12(waiting.code, 'OK');
+    const w = await S12.one('orders', { code: waiting.code });
+    assert.strictEqual(w.status, 'REFUNDED', w.status);
+    assert.deepStrictEqual((await S12.find('refunds', { order_code: waiting.code }, { order: null })).map(x => [x.reason, x.amount]), [['HUY_SUAT', waiting.total]]);
+    assert.strictEqual((await S12.find('seat_holds', { showtime_key: st.id }, { order: null })).length, 0);
+    // Một chiều, bấm lại không hoàn hai lần, không đặt được, lập suất mới cùng giờ được
+    const again = ok12(await ql.post({ action: 'showtime_cancel', id: st.id, reason: 'Bấm lại lần nữa' }));
+    assert.strictEqual(again.showtime.reason, 'Hỏng máy chiếu phòng 21');
+    assert.strictEqual((await S12.find('refunds', { order_code: paid.code }, { order: null })).length, 2);
+    assert.strictEqual((await ql.post({ action: 'showtime_update', id: st.id, active: true })).status, 409);
+    assert.strictEqual((await call('create-order', { method: 'POST', token: b.token, body: { showtime_id: st.id, seats: ['A1'] } })).status, 400);
+    assert.ok((await call('catalog', { query: { action: 'showtimes', cinema: 'beta-nha-trang', days: 3 } })).data.showtimes.every(s => s.id !== st.id));
+    const p = C12.vnParts(st.starts_at);
+    assert.strictEqual(ok12(await ql.post({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-nha-trang', date: p.date, times: p.time, room: 'Phòng 22' })).created, 1);
+    // Quét vé của suất đã hủy
+    const scan = await (await as12('soatve')).post({ action: 'checkin', code: paid.code });
+    assert.strictEqual(scan.status, 409); assert.ok(/đã bị rạp hủy/.test(scan.data.error), scan.data.error);
+    // Suất đã chiếu xong thì không hủy được
+    const old = await show12({ starts_at: new Date(Date.now() - 6 * 3600e3).toISOString() });
+    assert.strictEqual((await ql.post({ action: 'showtime_cancel', id: old.id, reason: 'Quá muộn rồi' })).status, 409);
+    assert.ok(ok12(await (await as12('cskh')).get('showcancel_list')).shows.some(s => s.id === st.id && s.orders.length === 3));
+  });
+
+  await test('Đợt 12: hủy suất dừng giữa chừng – Job làm tiếp; hai người hủy cùng lúc chỉ hoàn một lần; hóa đơn đã xuất chờ điều chỉnh', async () => {
+    const [ql, kt] = [await as12('quanly'), await as12('ketoan')];
+    const c = await regis12(3);
+    const st = await show12({ room: 'Phòng 23' });
+    const o1 = await buy12(c.token, st, ['A1']), o2 = await buy12(c.token, st, ['A2']);
+    await sim12(o1.code); await sim12(o2.code);
+    ok12(await call('invoice', { method: 'POST', token: c.token, body: { order_code: o1.code, buyer_type: 'PERSONAL', buyer_name: 'Khach Ba', email: 'd123@test.vn' } }));
+    ok12(await kt.post({ action: 'invoice_issue', order_code: o1.code, invoice_no: '0001' }));
+    // Mô phỏng máy chủ dừng ngay sau khi đánh dấu hủy và đổi trạng thái đơn 1, chưa kịp lập lệnh hoàn
+    await S12.update('showtimes', { id: st.id }, { active: false, cancelled_at: new Date().toISOString(), cancel_reason: 'Mất điện' });
+    await S12.update('orders', { code: o1.code }, { status: 'REFUND_REQUESTED' });
+    await Promise.all([require('../lib/showtime-cancel').sweep(), require('../lib/showtime-cancel').sweep()]);
+    for (const o of [o1, o2]) {
+      assert.strictEqual((await S12.one('orders', { code: o.code })).status, 'REFUNDED');
+      assert.deepStrictEqual((await S12.find('refunds', { order_code: o.code }, { order: null })).map(x => x.amount), [o.total]);
+    }
+    assert.strictEqual(await require('../lib/showtime-cancel').sweep(), 0, 'xong rồi thì không làm lại');
+    assert.strictEqual((await S12.one('invoice_requests', { order_code: o1.code })).status, 'NEEDS_ADJUST');
+    assert.strictEqual((await kt.post({ action: 'invoice_adjust', order_code: o1.code })).status, 400, 'phải có số hóa đơn điều chỉnh');
+    assert.strictEqual(ok12(await kt.post({ action: 'invoice_adjust', order_code: o1.code, adjust_no: '0002' })).request.status, 'ADJUSTED');
+    assert.strictEqual((await ql.get('showcancel_list')).status, 200);
+  });
+
+  await test('Đợt 12: ca bán vé GD-06 – đầu ca 500.000, tiền mặt 239.000, thẻ 72.000, kiểm đếm 738.000 → lệch −1.000; Kế toán giải trình', async () => {
+    const [bv, kt, ql] = [await as12('banve'), await as12('ketoan'), await as12('quanly')];
+    await ql.post({ action: 'voucher_save', code: 'GIAM10', kind: 'PERCENT', percent: 10 });
+    const st = await show12({ price_standard: 80000, price_vip: 80000, room: 'Phòng 24' });
+    assert.strictEqual((await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['A1'] })).status, 409, 'chưa mở ca thì không bán');
+    ok12(await bv.post({ action: 'shift_open', cinema_id: 'beta-nha-trang', opening_cash: 500000 }));
+    assert.strictEqual((await bv.post({ action: 'shift_open', cinema_id: 'beta-nha-trang', opening_cash: 0 })).status, 409, 'mỗi người một ca');
+    const Cat = require('../catalog');
+    const key = Object.keys(Cat.COMBOS).find(k => Cat.COMBOS[k].price === 79000) || Object.keys(Cat.COMBOS)[0], price = Cat.COMBOS[key].price;
+    const s1 = ok12(await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['E5', 'E6'], combos: { [key]: 1 } })).sale;
+    assert.strictEqual(s1.total, 160000 + price); assert.strictEqual(s1.barcode, null, 'chưa thu tiền thì chưa có vé');
+    // Ghế đang giữ ở quầy thì web không đặt được
+    const web = await regis12(4);
+    assert.strictEqual((await call('create-order', { method: 'POST', token: web.token, body: { showtime_id: st.id, seats: ['E5'] } })).status, 409);
+    assert.strictEqual((await bv.post({ action: 'shift_close', counted_cash: 0, pos_total: 0 })).status, 409, 'còn đơn chờ thu tiền');
+    assert.strictEqual((await bv.post({ action: 'sale_pay', code: s1.code, method: 'CASH', cash_received: 1000 })).status, 400, 'đưa thiếu');
+    const p1 = ok12(await bv.post({ action: 'sale_pay', code: s1.code, method: 'CASH', cash_received: 300000 })).sale;
+    assert.strictEqual(p1.change, 300000 - s1.total); assert.ok(/^BC\d{18}$/.test(p1.barcode));
+    assert.strictEqual((await bv.post({ action: 'sale_pay', code: s1.code, method: 'CASH', cash_received: 300000 })).status, 409, 'không thu hai lần');
+    const s2 = ok12(await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['E7'], voucher: 'GIAM10' })).sale;
+    assert.strictEqual(s2.total, 72000);
+    assert.strictEqual((await bv.post({ action: 'sale_pay', code: s2.code, method: 'CARD' })).status, 400, 'thẻ phải có mã POS');
+    ok12(await bv.post({ action: 'sale_pay', code: s2.code, method: 'CARD', pos_ref: 'POS0001' }));
+    const s3 = ok12(await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['E8'] })).sale;
+    ok12(await bv.post({ action: 'sale_cancel', code: s3.code }));
+    assert.ok(!(await S12.one('seat_holds', { showtime_key: st.id, seat_id: 'E8' })), 'bỏ đơn thì nhả ghế');
+    const cash = s1.total, closed = ok12(await bv.post({ action: 'shift_close', counted_cash: 500000 + cash - 1000, pos_total: 72000 })).shift;
+    assert.deepStrictEqual([closed.system_cash, closed.cash_diff, closed.card_diff, closed.order_count], [500000 + cash, -1000, 0, 2]);
+    assert.strictEqual((await bv.post({ action: 'shift_reconcile', code: closed.code })).status, 403);
+    assert.strictEqual((await kt.post({ action: 'shift_reconcile', code: closed.code })).status, 400, 'lệch thì phải giải trình');
+    assert.strictEqual(ok12(await kt.post({ action: 'shift_reconcile', code: closed.code, explanation: 'Thối nhầm khách 1.000 đ' })).shift.status, 'RECONCILED');
+    assert.strictEqual((await kt.post({ action: 'shift_reconcile', code: closed.code, explanation: 'Làm lại lần nữa' })).status, 409);
+    // Doanh thu theo kênh, sổ quỹ có tiền tại quầy, báo cáo đối soát không báo lệch
+    const d = ok12(await ql.get('dashboard'));
+    assert.strictEqual(d.by_channel.find(x => x.key === 'QUAY').revenue, cash + 72000);
+    assert.strictEqual(d.by_showtime.find(x => x.id === st.id).tickets, 3);
+    const today = ok12(await kt.get('day_list')).days.find(x => x.is_today);
+    assert.deepStrictEqual([today.by_channel.CASH, today.by_channel.CARD], [cash, 72000]);
+    const row = ok12(await kt.get('report')).rows.find(x => x.code === s1.code);
+    assert.deepStrictEqual([row.received, row.diff, row.flag], [cash, 0, '']);
+    // Hủy suất: đơn quầy hoàn ngoài cổng, người hủy không tự xác nhận, ca không đổi
+    ok12(await ql.post({ action: 'showtime_cancel', id: st.id, reason: 'Sự cố phòng chiếu' }));
+    const cr = ok12(await kt.get('counter_refund_list')).refunds.filter(x => [s1.code, s2.code].includes(x.order_code));
+    assert.deepStrictEqual(cr.map(x => [x.counter_method, x.status]).sort(), [['CARD', 'MANUAL_REVIEW'], ['CASH', 'MANUAL_REVIEW']]);
+    assert.strictEqual((await ql.post({ action: 'counter_refund_paid', refund_code: cr[0].code, refund_ref: 'PC01' })).status, 403);
+    assert.strictEqual((await kt.post({ action: 'counter_refund_paid', refund_code: cr[0].code })).status, 400);
+    for (const x of cr) ok12(await kt.post({ action: 'counter_refund_paid', refund_code: x.code, refund_ref: 'PC-' + x.counter_method }));
+    assert.strictEqual((await S12.one('orders', { code: s1.code })).status, 'REFUNDED');
+    assert.strictEqual(ok12(await kt.get('report')).rows.find(x => x.code === s1.code).diff, 0);
+    const o = ok12(await call('admin', { query: { action: 'overview' }, token: (await staffLogin('cskh@beta.local')) }));
+    assert.ok(!o.refunds.some(x => x.counter_method), 'không đòi khách điền biểu mẫu');
+    const after = await S12.one('shifts', { code: closed.code });
+    assert.strictEqual(after.cash_diff, -1000);
+  });
+
+  await test('Đợt 12: bán tại quầy cho thành viên – đổi điểm; hết giờ giữ ghế thì hủy, trả điểm; giao combo đơn trực tuyến một lần', async () => {
+    const bv = await as12('banve');
+    const m = await regis12(5), id = (m.user || m.customer).id;
+    await S12.insert('point_ledger', { ref: 'TEST:D12M', customer_id: id, kind: 'ADJUST', points: 30 });
+    const st = await show12({ room: 'Phòng 25', price_standard: 80000 });
+    const sh = ok12(await bv.post({ action: 'shift_open', cinema_id: 'beta-nha-trang', opening_cash: 0 })).shift;
+    assert.strictEqual((await call('admin', { token: bv.token, query: { action: 'sale_member', q: '0912' } })).status, 404, 'phải nhập đủ số điện thoại');
+    const mem = ok12(await call('admin', { token: bv.token, query: { action: 'sale_member', q: '0912000005' } })).member;
+    assert.strictEqual(mem.points, 30); assert.ok(/•••/.test(mem.phone));
+    assert.strictEqual((await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['A1'], points: 5 })).status, 400, 'khách lẻ không có điểm');
+    assert.strictEqual((await bv.post({ action: 'sale_quote', showtime_id: st.id, seats: ['A1'], customer_id: id, points: 31 })).status, 400);
+    const s = ok12(await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['A1'], customer_id: id, points: 20 })).sale;
+    assert.strictEqual(s.total, 60000);
+    assert.strictEqual(await require('../lib/points').balance(id), 10);
+    // Khách không tự hủy đơn quầy; quá giờ thì hủy và trả điểm, không vào danh sách đối soát
+    assert.strictEqual((await call('order-action', { method: 'POST', token: m.token, query: { action: 'cancel' }, body: { order_code: s.code } })).status, 409);
+    await S12.update('orders', { code: s.code }, { hold_expires_at: new Date(Date.now() - 1000).toISOString() });
+    assert.strictEqual((await bv.post({ action: 'sale_pay', code: s.code, method: 'CASH', cash_received: 60000 })).status, 409);
+    assert.strictEqual((await S12.one('orders', { code: s.code })).status, 'CANCELLED');
+    assert.strictEqual(await require('../lib/points').balance(id), 30);
+    const s2 = ok12(await bv.post({ action: 'sale_create', showtime_id: st.id, seats: ['A1'], customer_id: id })).sale;
+    ok12(await bv.post({ action: 'sale_pay', code: s2.code, method: 'CASH', cash_received: s2.total }));
+    assert.ok(await require('../lib/points').balance(id) > 30, 'mua tại quầy vẫn tích điểm');
+    // Combo của đơn trực tuyến
+    const web = await buy12(m.token, st, ['B1'], { combos: { couple: 1 } });
+    assert.strictEqual((await bv.post({ action: 'combo_deliver', code: web.code, confirm: true })).status, 409, 'chưa thanh toán');
+    await sim12(web.code);
+    assert.strictEqual(ok12(await bv.post({ action: 'combo_deliver', code: web.code })).order.delivered, false, 'xem trước chưa ghi nhận');
+    assert.strictEqual(ok12(await bv.post({ action: 'combo_deliver', code: web.code, confirm: true })).order.delivered, true);
+    const twice = await bv.post({ action: 'combo_deliver', code: web.code, confirm: true });
+    assert.strictEqual(twice.status, 409); assert.ok(/ĐÃ GIAO/.test(twice.data.error));
+    ok12(await bv.post({ action: 'shift_close', counted_cash: s2.total, pos_total: 0 }));
+    assert.strictEqual((await S12.one('shifts', { code: sh.code })).cash_diff, 0);
+  });
+
+  await test('Đợt 12: nhà phát hành, hợp đồng – ràng buộc ngày, chặn lịch ngoài hợp đồng, phòng 3D, chia doanh thu tới từng vé', async () => {
+    const [ql, kt] = [await as12('quanly'), await as12('ketoan')];
+    const today = C12.vnToday(), D = (n) => C12.addDays(today, n);
+    const d1 = ok12(await ql.post({ action: 'distributor_save', name: 'NPH Một', tax_code: '0101234567', email: 'a@nph.vn' })).distributor;
+    const d2 = ok12(await ql.post({ action: 'distributor_save', name: 'NPH Hai' })).distributor;
+    assert.strictEqual((await ql.post({ action: 'distributor_save', name: 'NPH Một' })).status, 409);
+    const base = { action: 'contract_save', distributor_id: d1.id, number: 'HD-01', signed_at: D(-3), valid_from: D(-1), valid_to: D(20), share_rate: 0.45 };
+    assert.strictEqual((await ql.post({ ...base, signed_at: D(2) })).status, 400);
+    assert.strictEqual((await ql.post({ ...base, share_rate: 45 })).status, 400);
+    const hd = ok12(await ql.post(base)).contract;
+    assert.strictEqual((await ql.post(base)).status, 409, 'số hợp đồng trùng');
+    const film = { action: 'movie_save', id: 'phim-hd', title: 'Phim Hợp Đồng', duration_min: 100, age: 'P', status: 'NOW' };
+    assert.strictEqual((await ql.post({ ...film, distributor_id: d2.id, contract_id: hd.id })).status, 400, 'khác nhà phát hành');
+    assert.strictEqual((await ql.post({ ...film, contract_id: hd.id, show_from: D(0), show_to: D(25) })).status, 400, 'ngoài hiệu lực');
+    ok12(await ql.post({ ...film, contract_id: hd.id, show_from: D(0), show_to: D(10) }));
+    const room = ok12(await ql.post({ action: 'room_save', cinema_id: 'beta-nha-trang', name: 'Phòng 30', layout_text: 'A standard 10', supports_3d: false })).room;
+    const mk = { action: 'showtime_create', movie_id: 'phim-hd', cinema_id: 'beta-nha-trang', room_id: room.id, times: '10:00', price_standard: 100000 };
+    const r = ok12(await ql.post({ ...mk, date: D(9), days: 4 }));
+    assert.strictEqual(r.created, 2, JSON.stringify(r)); assert.ok(r.skipped.every(x => /chỉ được phép chiếu đến/.test(x)));
+    assert.strictEqual((await ql.post({ ...mk, date: D(5), format: '3D' })).status, 400, 'phòng không hỗ trợ 3D');
+    assert.strictEqual((await ql.post({ ...film, contract_id: hd.id, show_from: D(0), show_to: D(8) })).status, 409, 'còn suất ngoài khoảng mới');
+    assert.strictEqual((await ql.post({ ...base, id: hd.id, valid_to: D(5) })).status, 409, 'phim còn chiếu ngoài hiệu lực mới');
+    assert.strictEqual((await ql.post({ ...base, id: hd.id, status: 'HUY' })).status, 409, 'còn suất mở bán');
+    // Form phim cũ không gửi phần hợp đồng thì giữ nguyên
+    ok12(await ql.post(film)); assert.strictEqual((await S12.one('movies', { id: 'phim-hd' })).contract_id, hd.id);
+    // 3 vé 100.000 có giảm giá và combo: chia trên tổng giá vé, không tính combo
+    const st = (await call('catalog', { query: { action: 'showtimes', movie: 'phim-hd', date: D(9) } })).data.showtimes[0];
+    const u = await regis12(6);
+    const o1 = await buy12(u.token, st, ['A1', 'A2'], { combos: { solo: 1 }, voucher: 'GIAM10' }), o2 = await buy12(u.token, st, ['A3']);
+    await sim12(o1.code); await sim12(o2.code);
+    const q = { action: 'share_report', from: D(9), to: D(9), distributor: d1.id };
+    const rep = ok12(await call('admin', { token: kt.token, query: q }));
+    assert.deepStrictEqual([rep.summary.tickets, rep.summary.revenue, rep.summary.share, rep.summary.keep], [3, 300000, 135000, 165000]);
+    assert.strictEqual(rep.rows[0].shows[0].orders.reduce((s, o) => s + o.seats.length, 0), 3);
+    const csv = await call('admin', { token: kt.token, query: { ...q, format: 'csv' } });
+    assert.ok(csv.body.includes('NPH Một') && csv.body.includes('135000'));
+    // Tỷ lệ riêng của phim thắng tỷ lệ hợp đồng; hủy suất thì không còn chia
+    ok12(await ql.post({ ...film, contract_id: hd.id, share_rate: 0.5, show_from: D(0), show_to: D(10) }));
+    assert.strictEqual(ok12(await call('admin', { token: kt.token, query: q })).summary.share, 150000);
+    for (const n of [9, 10]) { const s = (await call('catalog', { query: { action: 'showtimes', movie: 'phim-hd', date: D(n) } })).data.showtimes[0]; ok12(await ql.post({ action: 'showtime_cancel', id: s.id, reason: 'Nhà phát hành rút phim' })); }
+    assert.strictEqual(ok12(await call('admin', { token: kt.token, query: q })).summary.tickets, 0);
+    const promo = ok12(await ql.get('dashboard')).vouchers.find(x => x.code === 'GIAM10');
+    assert.ok(promo.cancelled >= 1, 'khuyến mãi đếm đơn bị hủy để hoàn tiền');
+    assert.strictEqual(ok12(await ql.post({ ...base, id: hd.id, status: 'HUY' })).contract.status, 'HUY');
+    assert.strictEqual(ok12(await ql.post({ ...mk, date: D(3), days: 1 })).created, 0, 'hợp đồng hủy thì không xếp lịch được');
+  });
+
+  await test('Đợt 12: combo và tham số – sửa là áp dụng ngay, đơn cũ giữ giá lúc mua, chặn giá trị vô lý', async () => {
+    const [ql, qt] = [await as12('quanly'), await as12('quantri')];
+    const Set12 = require('../lib/settings'), Flow12 = require('../lib/flow'), Cat = require('../catalog');
+    const u = await regis12(7);
+    const st = await show12({ room: 'Phòng 26', price_standard: 80000 });
+    const before = Cat.COMBOS.solo;
+    const o = await buy12(u.token, st, ['A1'], { combos: { solo: 1 } });
+    assert.strictEqual((await ql.post({ action: 'combo_save', id: 'solo', name: before.name, price: 0 })).status, 400);
+    ok12(await ql.post({ action: 'combo_save', id: 'solo', name: before.name, price: before.price + 10000, description: before.desc, image: before.img }));
+    assert.strictEqual(o.combo_prices.solo, before.price);
+    assert.strictEqual((await call('order-status', { token: u.token, query: { code: o.code } })).data.combo_prices.solo, before.price);
+    const o2 = await buy12(u.token, st, ['A2'], { combos: { solo: 1 } });
+    assert.strictEqual(o2.total, 80000 + before.price + 10000);
+    ok12(await ql.post({ action: 'combo_save', id: 'solo', name: before.name, price: before.price, active: false }));
+    assert.ok(!ok12(await call('catalog', { query: { action: 'combos' } })).combos.solo, 'ngừng bán');
+    assert.strictEqual((await call('create-order', { method: 'POST', token: u.token, body: { showtime_id: st.id, seats: ['A3'], combos: { solo: 1 } } })).status, 400);
+    assert.strictEqual(Cat.comboInfo('solo').name, before.name, 'đơn cũ vẫn hiện tên món');
+    ok12(await ql.post({ action: 'combo_save', id: 'solo', name: before.name, price: before.price, description: before.desc, image: before.img }));
+
+    assert.strictEqual((await ql.post({ action: 'param_save', values: { GIU_GHE_PHUT: 8 } })).status, 403);
+    assert.strictEqual((await qt.post({ action: 'param_save', values: { GIU_GHE_PHUT: 0 } })).status, 400);
+    assert.strictEqual((await qt.post({ action: 'param_save', values: { GIU_GHE_PHUT: 3, CHO_WEBHOOK_GIAY: 600 } })).status, 400);
+    assert.strictEqual((await qt.post({ action: 'param_save', values: { KHONG_CO: 3 } })).status, 400);
+    try {
+      const r = ok12(await qt.post({ action: 'param_save', values: { GIU_GHE_PHUT: 8, GIA_TRI_DIEM: 500 } }));
+      assert.strictEqual(r.changed.length, 2);
+      const o3 = await buy12(u.token, st, ['A4']);
+      assert.ok(o3.seconds_left <= 480 && o3.seconds_left > 470, String(o3.seconds_left));
+      assert.strictEqual(ok12(await call('catalog', { query: { action: 'combos' } })).point_value, 500);
+      assert.ok(Flow12.TIER1_SCHEDULE.every(x => x.at < 8 * 60000));
+    } finally { ok12(await qt.post({ action: 'param_save', values: { GIU_GHE_PHUT: 10, GIA_TRI_DIEM: 1000 } })); }
+    assert.strictEqual(Set12.get('GIU_GHE_PHUT'), 10);
   });
 
   for (const [ok, name] of results) console.log(ok, name);

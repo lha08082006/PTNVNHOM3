@@ -89,8 +89,8 @@ async function loadInvoiceDetails() {
       const key = label + '|' + sp[id];
       (groups[key] = groups[key] || { label, price: Number(sp[id]) || 0, ids: [] }).ids.push(id);
     });
-    const combos = Object.entries(o.combos || {}).filter(([k, n]) => BetaCatalog.COMBOS[k] && n > 0)
-      .map(([k, n]) => ({ name: BetaCatalog.COMBOS[k].name, qty: n, price: BetaCatalog.COMBOS[k].price, amount: n * BetaCatalog.COMBOS[k].price }));
+    const combos = Object.entries(o.combos || {}).filter(([k, n]) => n > 0)
+      .map(([k, n]) => ({ name: BetaCatalog.comboInfo(k).name, qty: n, price: BetaCatalog.comboPriceIn(o, k), amount: n * BetaCatalog.comboPriceIn(o, k) }));
     items = [
       ...Object.values(groups).map(g => ({ name: g.label + ' (' + g.ids.join(', ') + ')', qty: g.ids.length, price: g.price, amount: g.price * g.ids.length })),
       ...combos

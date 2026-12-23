@@ -161,6 +161,22 @@
     sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combo.webp' }
   };
   const MAX_COMBO_QTY = 10;
+  // Đợt 12: Quản lý sửa combo trong admin (bảng combos). COMBOS chỉ gồm món đang bán; COMBO_ALL giữ cả món đã ngừng bán
+  // để đơn cũ vẫn hiện đúng tên. Hai đối tượng được thay nội dung tại chỗ (mọi nơi đang giữ tham chiếu đều thấy bản mới).
+  const COMBO_ALL = { ...COMBOS };
+  function setCombos(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    for (const k of Object.keys(COMBOS)) delete COMBOS[k];
+    for (const r of rows) {
+      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: r.img || r.image || 'images/combo.webp', ...(r.badge ? { badge: r.badge } : {}) };
+      COMBO_ALL[r.id] = c;
+      if (r.active !== false) COMBOS[r.id] = c;
+    }
+  }
+  const comboInfo = (k) => COMBO_ALL[k] || { name: k, price: 0 };
+  // Giá combo của một đơn: giá lúc đặt (orders.combo_prices); đơn cũ chưa lưu thì lấy giá hiện tại
+  const comboPriceIn = (order, k) => { const p = ((order && order.combo_prices) || {})[k]; return p == null ? Number(comboInfo(k).price) || 0 : Number(p); };
+  const comboAmount = (order) => Object.entries((order && order.combos) || {}).reduce((s, [k, q]) => s + comboPriceIn(order, k) * Number(q || 0), 0);
 
   // Beta Club – điểm thưởng & hạng thành viên (Đợt 2). Hạng xét theo tổng chi tiêu 365 ngày gần nhất.
   //   ticket / fnb: % tiền thực trả được quy ra điểm cho vé / bắp nước. 1 điểm = 1.000 đ khi dùng để trả tiền.
@@ -294,5 +310,5 @@
     return MOVIES[k] || null;
   }
 
-  return { DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, quote, getMovie };
+  return { DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie };
 });
