@@ -13,6 +13,7 @@
   $('gv-cards').innerHTML = TYPES.map(([k, color, d]) =>
     `<div class="gv-card"><div class="t"><span class="sw" style="background:${color}"></span>${esc(C.SEAT_LABEL[k])}</div>` +
     `<div class="p">${vnd(C.SEAT_PRICES[k])}</div><div class="d">${esc(d)}</div></div>`).join('');
+  await Pay.combos();
   $('gv-combos').innerHTML = Object.values(C.COMBOS).map((c) => `<div class="gv-combo"><b>${esc(c.name)}</b><span>${vnd(c.price)}</span></div>`).join('');
   $('gv-max-combo').textContent = C.MAX_COMBO_QTY;
   $('gv-max-seats').textContent = C.MAX_SEATS;

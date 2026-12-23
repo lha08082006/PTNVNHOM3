@@ -293,7 +293,7 @@
     <div class="c" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
       <div>
         <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 4px;">Thanh toán</h2>
-        <p class="m">Bấm "Thanh toán ngay" để khóa ghế đúng 10 phút và nhận mã VietQR. Hết giờ ghế sẽ được nhả.</p>
+        <p class="m" data-hold>Bấm "Thanh toán ngay" để khóa ghế đúng 10 phút và nhận mã VietQR. Hết giờ ghế sẽ được nhả.</p>
       </div>
       <p role="timer" style="font-size: 28px; font-weight: 800; color: var(--status-warning); display: flex; align-items: baseline; gap: 8px;">
         <span id="countdown-timer">10:00</span>
@@ -332,7 +332,7 @@
           <div id="points-box" hidden style="border-top: 1px dashed var(--border-dark); padding-top: 12px;">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer;">
               <input type="checkbox" id="points-use" data-on-change="calcTotal()"> Dùng điểm Beta Club
-              <span class="m" style="font-weight: 500;">(có <b id="points-have">0</b> điểm · 1 điểm = 1.000 đ)</span>
+              <span class="m" style="font-weight: 500;">(có <b id="points-have">0</b> điểm · 1 điểm = <span id="points-rate">1.000 đ</span>)</span>
             </label>
             <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
               <input aria-label="Số điểm muốn dùng" type="number" id="points-input" min="0" step="1" value="0" data-on-input="calcTotal()" style="width: 120px; height: 38px; border-radius: 8px; padding: 0 10px; border: 1.5px solid var(--border-dark);">

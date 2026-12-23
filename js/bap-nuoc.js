@@ -7,6 +7,7 @@
   let VDEF = null, HAVE = 0;
 
   const LOGGED = BetaAuth.isLoggedIn();
+  await Pay.combos(); // combo đang bán và giá trị điểm hiện hành
   $('items').innerHTML = Object.entries(C.COMBOS).map(([k, c]) => `
         <div class="item">
           <img src="${esc(c.img)}" alt="" loading="lazy" data-fallback="hide">
@@ -47,8 +48,8 @@
     }
     $('bn-sub').textContent = Pay.vnd(sub);
     $('bn-drow').hidden = !disc; $('bn-disc').textContent = '-' + Pay.vnd(disc);
-    $('bn-prow').hidden = !pts; $('bn-pts').textContent = '-' + Pay.vnd(pts * 1000) + ' (' + pts + ' điểm)';
-    const total = after - pts * 1000;
+    $('bn-prow').hidden = !pts; $('bn-pts').textContent = '-' + Pay.vnd(pts * C.LOYALTY.POINT_VALUE) + ' (' + pts + ' điểm)';
+    const total = after - pts * C.LOYALTY.POINT_VALUE;
     $('bn-total').textContent = Pay.vnd(total);
     $('bn-pay').disabled = !sub;
     return { sub, disc, pts, total };

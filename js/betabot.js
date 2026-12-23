@@ -367,7 +367,8 @@ async function renderRefundTracker(code) {
   const vnd = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
   const steps = Array.isArray(r.steps) && r.steps.length ? r.steps : [{ label: 'Đã tiếp nhận', done: true }, { label: 'Đã chuyển hoàn', done: r.status === 'DONE' }];
   const auto = !r.is_manual && (r.status === 'REQUESTED' || r.status === 'RETRYING');
-  const note = r.status === 'DONE' ? 'Tiền đã được chuyển hoàn' + (r.refund_ref ? ' (mã giao dịch ' + escapeHtml(r.refund_ref) + ')' : '') + '. Thời gian tiền về tài khoản tùy ngân hàng.'
+  const note = r.counter_method && r.status !== 'DONE' ? 'Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.'
+    : r.status === 'DONE' ? 'Tiền đã được chuyển hoàn' + (r.refund_ref ? ' (mã giao dịch ' + escapeHtml(r.refund_ref) + ')' : '') + '. Thời gian tiền về tài khoản tùy ngân hàng.'
     : auto ? 'Hệ thống đang tự hoàn về đúng tài khoản đã chuyển; thường xong trong ít phút, có khi lâu hơn tùy ngân hàng.'
     : r.needs_form ? 'Bạn cần khai tài khoản nhận hoàn để nhân viên chuyển tiền: <a href="refund.html?order=' + encodeURIComponent(code) + '">mở form hoàn tiền</a>.'
     : 'Nhân viên đang xử lý hồ sơ hoàn tiền thủ công; bạn sẽ nhận email khi có kết quả.';
@@ -378,7 +379,7 @@ async function renderRefundTracker(code) {
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Hồ sơ hoàn:</span><strong style="font-family:monospace;">${escapeHtml(r.code || '')}</strong></div>
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Số tiền hoàn:</span><strong style="color:#c94200; font-size:15px;">${vnd(r.amount)}</strong></div>
           ${r.reason_label ? `<div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Lý do:</span><strong style="text-align: right;">${escapeHtml(r.reason_label)}</strong></div>` : ''}
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Trạng thái:</span><strong style="text-align: right;">${escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Trạng thái:</span><strong style="text-align: right;">${r.counter_method && r.status !== 'DONE' ? 'Chờ bạn nhận lại tiền tại quầy' : escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
           <div style="margin-top: 10px;"><div class="chat-stepper">${steps.map(s => `
             <div class="chat-step-item"><div class="chat-step-bar ${s.done ? 'done' : ''}"></div>
               <div style="font-size: 12px; font-weight: 700; color: ${s.done ? '#047857' : '#475569'};">${escapeHtml(s.label || '')}</div></div>`).join('')}</div></div>

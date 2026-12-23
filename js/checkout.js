@@ -10,10 +10,10 @@ const MOVIE_DETAILS = (window.Pay && Pay.MOVIES) ? Pay.MOVIES : {
 
 // Giá combo / ghế / voucher lấy từ catalog.js – cùng nguồn với máy chủ khi tạo đơn
 const COMBOS = {};
-for (const k in BetaCatalog.COMBOS) COMBOS[k] = { ...BetaCatalog.COMBOS[k], qty: 0 };
 
-// Dựng danh sách combo từ catalog.js (cùng tên, mô tả với trang Combo)
-(function renderCheckoutCombos() {
+// Dựng danh sách combo đang bán (cùng tên, mô tả với trang Combo), gọi sau khi Pay.combos() đã nạp xong
+function renderCheckoutCombos() {
+  for (const k in BetaCatalog.COMBOS) COMBOS[k] = { ...BetaCatalog.COMBOS[k], qty: 0 };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const vnd = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
   document.getElementById('checkout-combo-list').innerHTML = Object.entries(BetaCatalog.COMBOS).map(([k, c]) => `
@@ -29,7 +29,7 @@ for (const k in BetaCatalog.COMBOS) COMBOS[k] = { ...BetaCatalog.COMBOS[k], qty:
               <button type="button" class="o qty-btn-sm" aria-label="Thêm ${esc(c.name)}" data-on-click="changeQty('${k}', 1)">+</button>
             </div>
           </div>`).join('');
-})();
+}
 let voucherCode = null;
 let SHOWTIME = null; // suất chiếu thật (database)
 let TYPES = null;    // bảng loại vé đang áp dụng
@@ -200,9 +200,9 @@ function calcTotal() {
   const pRow = document.getElementById('summary-points-row');
   if (pRow) {
     pRow.style.display = pointsUsed ? 'flex' : 'none';
-    document.getElementById('summary-points-amount').textContent = '-' + new Intl.NumberFormat('vi-VN').format(pointsUsed * 1000) + ' đ (' + pointsUsed + ' điểm)';
+    document.getElementById('summary-points-amount').textContent = '-' + new Intl.NumberFormat('vi-VN').format(pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE) + ' đ (' + pointsUsed + ' điểm)';
   }
-  const finalTotal = Math.max(0, afterVoucher - pointsUsed * 1000);
+  const finalTotal = Math.max(0, afterVoucher - pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE);
   document.getElementById('summary-total-amount').textContent = new Intl.NumberFormat('vi-VN').format(finalTotal) + ' đ';
   return finalTotal;
 }
@@ -283,7 +283,9 @@ async function doCheckout() {
   currentCinema = SHOWTIME.cinema;
   currentDate = SHOWTIME.date_label;
   currentTime = SHOWTIME.time;
-  const pr = await Pay.pricing();
+  const [pr] = await Promise.all([Pay.pricing(), Pay.combos()]);
+  document.getElementById('points-rate').textContent = Pay.vnd(BetaCatalog.LOYALTY.POINT_VALUE);
+  renderCheckoutCombos();
   if (pr && pr.ticket_types) TYPES = pr.ticket_types;
   parseParams();
   // Số điểm Beta Club hiện có

@@ -6,7 +6,8 @@
 // Nạp TRƯỚC js/admin.js: chỉ khai báo hàm, dùng api / post / act / esc / uiDialog… của admin.js lúc chạy.
 const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 const nvTable = (head, rows, empty) => (rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>` : `<div class="empty">${empty}</div>`);
-const nvErr = (id, e, retry) => { document.getElementById(id).innerHTML = `<div class="alert danger">${esc(e.message)} <button type="button" class="btn" data-on-click="${retry}()">Thử lại</button></div>`; };
+const nvErr = (id, e, retry) => { document.getElementById(id).innerHTML = `<div class="alert danger">${esc(e.message)} <button type="button" class="btn" data-on-click="nvRetry('${retry}')">Thử lại</button></div>`; };
+function nvRetry(name) { window[name](); } // tên hàm truyền dạng chuỗi: data-on-* chỉ nhận tên hàm viết sẵn
 const PAY_VI = { CASH: 'Tiền mặt', CARD: 'Thẻ' };
 
 // ===================== KẾ TOÁN: ca bán vé =====================

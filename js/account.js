@@ -45,7 +45,7 @@ function orderActions(o) {
   if (o.has_ticket) {
     html += `<a href="ticket.html?order=${c}" class="btn btn-primary btn-sm" ${stop} style="background: #005198; border-color: #005198; font-weight: 700;"><i class=ph-ticket aria-hidden=true></i> Xem vé</a>`;
     html += `<a href="invoice.html?order=${c}" class="btn btn-outline btn-sm" ${stop} style="font-weight: 700;"><i class=ph-receipt aria-hidden=true></i> Hóa đơn</a>`;
-  } else if (o.status === 'PENDING') {
+  } else if (o.status === 'PENDING' && o.channel !== 'QUAY') {
     html += `<a href="${Pay.routeFor(o)}" class="btn btn-primary btn-sm" ${stop} style="background: #c2410c; border-color: #c2410c; font-weight: 700;"><i class=ph-device-mobile aria-hidden=true></i> Tiếp tục thanh toán</a>`;
   } else if (o.refund && o.refund.needs_form) {
     html += `<a href="refund.html?order=${c}" class="btn btn-primary btn-sm" ${stop} style="background: #dc2626; border-color: #dc2626; font-weight: 700;"><i class=ph-note-pencil aria-hidden=true></i> Điền biểu mẫu nhận hoàn tiền</a>`;
@@ -63,7 +63,7 @@ function refundMini(o) {
   if (!r) return '';
   const dots = r.steps.map(s => `<span title="${esc(s.label)}" style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: ${s.done ? '#166534' : '#94a3b8'}; font-weight: ${s.done ? 700 : 500};"><span style="width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; background: ${s.done ? '#15803d' : '#e2e8f0'}; color: #fff;">${s.done ? '<i class=ph-check aria-hidden=true></i>' : ''}</span>${esc(s.label)}</span>`).join('<span style="color: #cbd5e1;">—</span>');
   return `<div style="margin: -4px 0 12px; padding: 8px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0;">
-        <div style="font-size: 12px; color: #475569; margin-bottom: 6px;"><i class=ph-money-wavy aria-hidden=true></i> Hoàn <strong>${Pay.vnd(r.amount)}</strong> · ${esc(r.reason_label)}${r.is_manual ? ' · thủ công' : ' · tự động'}</div>
+        <div style="font-size: 12px; color: #475569; margin-bottom: 6px;"><i class=ph-money-wavy aria-hidden=true></i> Hoàn <strong>${Pay.vnd(r.amount)}</strong> · ${esc(r.reason_label)}${r.counter_method ? ' · nhận tại quầy' : r.is_manual ? ' · thủ công' : ' · tự động'}</div>
         <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">${dots}</div>
       </div>`;
 }

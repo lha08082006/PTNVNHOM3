@@ -43,7 +43,7 @@ async function loadInvoiceDetails() {
   if (!code) return showError('Thiếu mã đơn hàng.');
   let o;
   try {
-    o = await Pay.call('order-status?code=' + encodeURIComponent(code));
+    [o] = await Promise.all([Pay.call('order-status?code=' + encodeURIComponent(code)), Pay.combos()]);
   } catch (e) {
     return showError(e.status === 404 ? 'Không tìm thấy đơn hàng #' + code + '.' : 'Lỗi kết nối máy chủ: ' + e.message);
   }

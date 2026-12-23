@@ -9,10 +9,10 @@ const typeCounts = Pay.typesFromUrl(); // loại vé chọn ở bước Ghế
 let seatCount = 0;
 
 const items = {};
-for (const k in BetaCatalog.COMBOS) items[k] = { ...BetaCatalog.COMBOS[k], qty: 0 };
 
-// Dựng thẻ combo từ catalog.js
-(function renderComboGrid() {
+// Dựng thẻ combo đang bán (Quản lý sửa trong admin), gọi sau khi Pay.combos() đã nạp xong
+function renderComboGrid() {
+  for (const k in BetaCatalog.COMBOS) items[k] = { ...BetaCatalog.COMBOS[k], qty: 0 };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const vnd = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';
   document.getElementById('combo-grid').innerHTML = Object.entries(BetaCatalog.COMBOS).map(([k, c]) => `
@@ -34,19 +34,21 @@ for (const k in BetaCatalog.COMBOS) items[k] = { ...BetaCatalog.COMBOS[k], qty: 
             </div>
           </div>
         </div>`).join('');
-})();
+}
 
 // Khôi phục combo nếu có tham số URL
-try {
-  const parsed = JSON.parse(params.get('combos') || '{}');
-  for (let k in parsed) {
-    if (items[k]) {
-      items[k].qty = Number(parsed[k]) || 0;
-      const el = document.getElementById('qty-' + k);
-      if (el) el.innerText = items[k].qty;
+function restoreCombos() {
+  try {
+    const parsed = JSON.parse(params.get('combos') || '{}');
+    for (let k in parsed) {
+      if (items[k]) {
+        items[k].qty = Number(parsed[k]) || 0;
+        const el = document.getElementById('qty-' + k);
+        if (el) el.innerText = items[k].qty;
+      }
     }
-  }
-} catch (e) {}
+  } catch (e) {}
+}
 
 function updateQty(key, delta) {
   if (!items[key]) return;
@@ -80,7 +82,9 @@ function recalcTotal() {
 }
 
 (async function init() {
-  const st = await Pay.getShowtime(showtimeId);
+  const [st] = await Promise.all([Pay.getShowtime(showtimeId), Pay.combos()]);
+  renderComboGrid();
+  restoreCombos();
   if (!st || !st.active) { alert('Suất chiếu không tồn tại hoặc đã ngừng bán.'); location.replace('schedule.html'); return; }
   if (!selectedSeatsStr) { location.replace('seats.html?showtime=' + encodeURIComponent(showtimeId)); return; }
   // Tiền vé tính theo giá ghế của suất chiếu, không tin số tiền trên URL

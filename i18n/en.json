@@ -532,7 +532,7 @@
     "Mã giảm giá không hợp lệ hoặc đã hết lượt dùng.": "Invalid or fully used voucher code.",
     "Dùng điểm Beta Club": "Use Beta Club points",
     "Dùng điểm Beta Club (": "Use Beta Club points (",
-    "điểm · 1 điểm = 1.000 đ)": "points · 1 point = 1,000 đ)",
+    "điểm · 1 điểm =": "points · 1 point =",
     "Số điểm muốn dùng": "Points to use",
     "Phương thức thanh toán": "Payment method",
     "Chuyển khoản VietQR": "VietQR bank transfer",
@@ -1241,6 +1241,21 @@
     "Yêu Cầu Hoàn Tiền / Báo Lỗi Thanh Toán - Beta Cinemas": "Refund Request / Payment Problem Report - Beta Cinemas",
     "Vui lòng hoàn tất ô xác minh \"Tôi không phải robot\" rồi gửi lại.": "Please complete the \"I am not a robot\" check, then submit again.",
     "Xác minh \"Tôi không phải robot\" không hợp lệ hoặc đã hết hạn. Vui lòng xác minh lại rồi gửi.": "The \"I am not a robot\" check is invalid or has expired. Please verify again, then submit.",
-    "Xác minh \"Tôi không phải robot\" không khớp với biểu mẫu này. Vui lòng tải lại trang.": "The \"I am not a robot\" check does not match this form. Please reload the page."
+    "Xác minh \"Tôi không phải robot\" không khớp với biểu mẫu này. Vui lòng tải lại trang.": "The \"I am not a robot\" check does not match this form. Please reload the page.",
+    "Suất chiếu đã bị rạp hủy.": "This showtime was cancelled by the cinema.",
+    "Suất chiếu đã bị rạp hủy": "Showtime cancelled by the cinema",
+    "Suất chiếu đã bị rạp hủy – tiền sẽ được hoàn.": "This showtime was cancelled by the cinema – you will be refunded.",
+    "Suất chiếu đã bị rạp hủy – tiền sẽ được hoàn": "Showtime cancelled by the cinema – you will be refunded",
+    "Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.": "The cinema cancelled this showtime, so your ticket is no longer valid. Tickets bought at the counter are refunded at the counter: bring your ticket or this order code to the box office to get your money back.",
+    "Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.": "Tickets bought at the counter are refunded at the counter: bring your ticket or this order code to the box office to get your money back.",
+    "Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.": "Tickets bought at the counter are refunded at the counter: bring your ticket or order code to the box office to get your money back.",
+    "Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Hệ thống đang tự hoàn toàn bộ số tiền về tài khoản bạn đã dùng để chuyển khoản, bạn không cần làm thêm thủ tục.": "The cinema cancelled this showtime, so your ticket is no longer valid. We are automatically refunding the full amount to the account you paid from. You do not need to do anything.",
+    "Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, hệ thống sẽ tự hoàn.": "The cinema cancelled this showtime, so this order has stopped. Please do not transfer any money; if you already have, it will be refunded automatically.",
+    "Đơn được lập tại quầy vé. Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.": "This order was made at the box office. Please pay at the counter before the seat hold runs out.",
+    "Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.": "Please pay at the counter before the seat hold runs out.",
+    "Đang chờ thu tiền tại quầy": "Waiting for payment at the counter",
+    "Quầy vé đã hoàn tiền cho đơn này.": "The box office has refunded this order.",
+    "Chờ bạn nhận lại tiền tại quầy": "Refund ready to collect at the counter",
+    "Đã hoàn tại quầy": "Refunded at the counter"
   }
 }

@@ -308,6 +308,29 @@ const Pay = {
     if (!Pay._pricing) Pay._pricing = Pay.catalog("pricing").catch(() => null);
     return Pay._pricing;
   },
+  // Trang viết sẵn "10 phút" giữ ghế; Quản trị đổi tham số thì sửa lại các câu có đánh dấu data-hold
+  showHoldMinutes(n) {
+    if (!(n > 0) || Number(n) === 10 || typeof document === "undefined") return;
+    document.querySelectorAll("[data-hold]").forEach((el) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/\b10 (phút|minutes)/, n + " $1");
+    });
+  },
+  // Combo đang bán và giá trị 1 điểm do Quản lý đặt trong database: nạp vào BetaCatalog trước khi dựng trang / tính tiền.
+  // Không tải được thì giữ bản mặc định trong catalog.js (máy chủ vẫn tính lại tiền khi tạo đơn).
+  _combos: null,
+  async combos() {
+    if (!Pay._combos) {
+      Pay._combos = Pay.catalog("combos").then((r) => {
+        BetaCatalog.setCombos([...Object.entries(r.combos || {}).map(([id, c]) => ({ id, ...c })),
+          ...Object.entries(r.retired || {}).map(([id, c]) => ({ id, ...c, active: false }))]);
+        Pay.showHoldMinutes(r.hold_minutes);
+        if (r.point_value > 0) BetaCatalog.LOYALTY.POINT_VALUE = Number(r.point_value);
+        return r;
+      }).catch(() => null);
+    }
+    return Pay._combos;
+  },
   // Số vé theo loại khách chọn ở bước Ghế, truyền qua URL: ?types={"STUDENT":1}
   typesFromUrl() {
     try {
@@ -354,6 +377,7 @@ const Pay = {
 // Đưa Pay lên global window
 if (typeof window !== 'undefined') {
   window.Pay = Pay;
+  document.addEventListener('DOMContentLoaded', () => { if (document.querySelector('[data-hold]')) Pay.combos(); });
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Pay;
