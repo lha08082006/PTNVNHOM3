@@ -180,13 +180,13 @@ async function saveTicketImage() {
       return wrap(value || '—', x, yy + 28, w, 26);
     };
     const half = (W - 2 * P - 24) / 2;
-    const y1 = field('Rạp chiếu', txt('ticket-cinema-name'), P, y, half, '#005198');
+    const y1 = field('Rạp chiếu', txt('ticket-cinema-name'), P, y, half, 'var(--beta-navy)');
     const y2 = field('Phòng chiếu', txt('ticket-hall-name'), P + half + 24, y, half);
     y = Math.max(y1, y2) + 18;
-    const y3 = field('Suất chiếu', txt('ticket-showtime'), P, y, half, '#c2410c');
-    const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, '#005198');
+    const y3 = field('Suất chiếu', txt('ticket-showtime'), P, y, half, 'var(--beta-orange)');
+    const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, 'var(--beta-navy)');
     y = Math.max(y3, y4) + 18;
-    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, '#c2410c') + 10;
+    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, 'var(--beta-orange)') + 10;
     // đường xé vé
     g.strokeStyle = '#cbd5e1'; g.setLineDash([8, 8]); g.lineWidth = 2;
     g.beginPath(); g.moveTo(P, y + 10); g.lineTo(W - P, y + 10); g.stroke(); g.setLineDash([]);
@@ -296,6 +296,7 @@ function applyOrderToTicket(ord) {
     document.getElementById('ticket-badge-format').textContent = movieObj.badge;
   }
 
+  Pay.showOrderCinema(ord.cinema);
   if (ord.cinema) {
     document.getElementById('ticket-cinema-name').textContent = ord.cinema;
     if (CINEMA_ADDRESSES[ord.cinema]) {
@@ -328,7 +329,7 @@ function applyOrderToTicket(ord) {
         const T = (pr && pr.ticket_types) || BetaCatalog.TICKET_TYPES;
         const el = document.getElementById('ticket-seats-list');
         const note = document.createElement('div');
-        note.style.cssText = 'font-size: 12.5px; font-weight: 700; color: #92400e; margin-top: 4px;';
+        note.style.cssText = 'font-size: var(--fs-xs); font-weight: 700; color: var(--color-warning); margin-top: 4px;';
         note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + (ord.surcharge_amount ? '. Đã trả chênh lệch tại quầy.' : '. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.');
         el.after(note);
       });
@@ -380,7 +381,7 @@ function applyOrderToTicket(ord) {
   if (ord.limited) {
     const box = document.getElementById('ticket-barcode');
     const next = encodeURIComponent('ticket.html?order=' + ord.code);
-    box.innerHTML = '<div style="padding: 14px; text-align: center; color: #475569; font-size: 14px; line-height: 1.5;"><i class=ph-lock aria-hidden=true></i> Mã vạch vào rạp chỉ hiện với tài khoản đã đặt vé.<br><a href="auth.html?next=' + next + '#login" style="font-weight: 700; color: #005198;">Đăng nhập để xem mã vạch →</a></div>';
+    box.innerHTML = '<div style="padding: 14px; text-align: center; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5;"><i class=ph-lock aria-hidden=true></i> Mã vạch vào rạp chỉ hiện với tài khoản đã đặt vé.<br><a href="auth.html?next=' + next + '#login" style="font-weight: 700; color: var(--beta-navy);">Đăng nhập để xem mã vạch →</a></div>';
   }
   const ck = document.getElementById('ticket-checkin-state');
   if (ck && ord.checked_in_at) { ck.style.display = 'block'; ck.textContent = '✓ Vé đã được soát lúc ' + new Date(ord.checked_in_at).toLocaleString('vi-VN'); }
@@ -445,7 +446,7 @@ if (orderParam && window.Pay && Pay.getOrder) {
     // Chỉ hiển thị vé khi đơn đã CONFIRMED / CONFIRMED_LATE; trạng thái khác chuyển sang trang theo dõi đơn
     if (ord && ord.has_ticket === false) { location.replace('order.html?code=' + encodeURIComponent(ord.code)); return; }
     if (!ord) {
-      ticketMain.innerHTML = '<div style="max-width:520px;margin:60px auto;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px solid #e2e8f0;"><h2>Không tìm thấy vé</h2><p style="color:#64748b;margin:8px 0 20px;">Mã đơn không tồn tại hoặc máy chủ đang bận. Vui lòng thử lại sau.</p><a class="btn btn-primary" href="account.html">Về lịch sử đơn hàng</a></div>';
+      ticketMain.innerHTML = '<div style="max-width:520px;margin:60px auto;text-align:center;padding:32px;background:var(--white);border-radius:var(--radius-md);border:1px solid var(--slate-200);"><h2>Không tìm thấy vé</h2><p style="color:var(--slate-600);margin:8px 0 20px;">Mã đơn không tồn tại hoặc máy chủ đang bận. Vui lòng thử lại sau.</p><a class="btn btn-primary" href="account.html">Về lịch sử đơn hàng</a></div>';
     } else {
       applyOrderToTicket(ord);
     }

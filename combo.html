@@ -9,47 +9,11 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Stepper */
-    .booking-stepper {
-      background: white;
-      border-bottom: 1px solid var(--slate-200);
-      padding: 16px 0;
-    }
-    .stepper-list {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 36px;
-      list-style: none;
-    }
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #64748b;
-    }
-    .step-item.active { color: var(--beta-navy); }
-    .step-item.completed { color: var(--color-success); }
-    .step-number {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #e2e8f0;
-      color: #64748b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 800;
-    }
-    .step-item.active .step-number { background: #d14400; color: white; }
-    .step-item.completed .step-number { background: #047857; color: white; }
 
     /* Combo Item Card */
     .combo-grid {
@@ -60,8 +24,8 @@
     }
     .combo-card {
       background: white;
-      border-radius: 18px;
-      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
       overflow: hidden;
       box-shadow: var(--shadow-sm);
       display: flex;
@@ -71,11 +35,11 @@
     .combo-card:hover {
       transform: translateY(-4px);
       box-shadow: var(--shadow-md);
-      border-color: #cbd5e1;
+      border-color: var(--slate-300);
     }
     .combo-img-wrap {
       height: 180px;
-      background: #f8fafc;
+      background: var(--slate-50);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -94,9 +58,9 @@
       position: absolute;
       top: 12px;
       right: 12px;
-      background: #d14400;
+      background: var(--beta-orange);
       color: white;
-      font-size: 12px;
+      font-size: var(--fs-xs);
       font-weight: 800;
       padding: 4px 10px;
       border-radius: var(--radius-full);
@@ -109,15 +73,15 @@
       flex-grow: 1;
     }
     .combo-title {
-      font-family: var(--font-display);
-      font-size: 17px;
+      font-family: var(--font-main);
+      font-size: var(--fs-md);
       font-weight: 800;
-      color: #0f172a;
+      color: var(--slate-900);
       margin-bottom: 6px;
     }
     .combo-desc {
-      font-size: 13px;
-      color: #64748b;
+      font-size: var(--fs-sm);
+      color: var(--slate-600);
       margin-bottom: 20px;
       line-height: 1.5;
     }
@@ -127,12 +91,12 @@
       justify-content: space-between;
       align-items: center;
       padding-top: 14px;
-      border-top: 1px solid #f1f5f9;
+      border-top: 1px solid var(--slate-100);
     }
     .combo-price {
-      font-family: var(--font-display);
-      font-size: 19px;
-      font-weight: 900;
+      font-family: var(--font-main);
+      font-size: var(--fs-lg);
+      font-weight: 800;
       color: var(--beta-orange);
     }
 
@@ -140,34 +104,11 @@
     .quantity-control {
       display: flex;
       align-items: center;
-      background: #f1f5f9;
-      border-radius: var(--radius-full);
-      padding: 4px;
       gap: 8px;
     }
-    .qty-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: none;
-      background: white;
-      color: var(--beta-navy);
-      font-weight: 900;
-      font-size: 16px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      transition: all 0.15s;
-    }
-    .qty-btn:hover {
-      background: var(--beta-navy);
-      color: white;
-    }
     .qty-value {
-      font-family: var(--font-display);
-      font-size: 14px;
+      font-family: var(--font-main);
+      font-size: var(--fs-sm);
       font-weight: 800;
       min-width: 20px;
       text-align: center;
@@ -193,10 +134,10 @@
         margin-right: 0 !important; text-align: left !important; width: 100%;
         display: flex; justify-content: space-between; align-items: baseline;
       }
-      #total-amount-display { font-size: 20px !important; }
+      #total-amount-display { font-size: var(--fs-lg) !important; }
       .sticky-booking-bar .container > div:last-child { width: 100%; gap: 8px !important; }
-      #btn-back-seats { flex: 0 0 auto; padding: 0 14px; font-size: 13px; }
-      #btn-next-checkout { flex: 1; justify-content: center; font-size: 14px; padding: 0 12px; min-height: 44px; }
+      #btn-back-seats { flex: 0 0 auto; padding: 0 14px; font-size: var(--fs-sm); }
+      #btn-next-checkout { flex: 1; justify-content: center; font-size: var(--fs-sm); padding: 0 12px; min-height: 44px; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -208,7 +149,7 @@
   <div class="top-header-official">
     <div class="container top-header-inner">
       <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
       </div>
       <div class="top-auth-links">
         <a href="auth.html#login">Đăng nhập</a>
@@ -230,21 +171,8 @@
              alt="Beta Cinemas">
       </a>
 
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
-        <select aria-label="Chọn rạp" class="cinema-select-official">
-          <option selected>Beta Thanh Xuân (Hà Nội)</option>
-          <option>Beta Trần Quang Khải</option>
-          <option>Beta Giải Phóng (Hà Nội)</option>
-          <option>Beta Mỹ Đình (Hà Nội)</option>
-          <option>Beta Quang Trung (TP.HCM)</option>
-          <option>Beta Ung Văn Khiêm (TP.HCM)</option>
-          <option>Beta Thái Nguyên</option>
-          <option>Beta Bắc Giang</option>
-          <option>Beta Nha Trang</option>
-        </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
-      </div>
+      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
+      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
 
       <!-- Main Navigation Menu -->
       <nav>
@@ -269,23 +197,23 @@
         <div class="section-subtitle">Ẩm Thực Điện Ảnh</div>
         <h1 class="section-title">Chọn Combo Bắp Nước Ưu Đãi</h1>
       </div>
-      <div style="font-size: 13.5px; color: #64748b;">
+      <div style="font-size: var(--fs-sm); color: var(--slate-600);">
         Nhận bắp nước tại quầy Concession trước giờ chiếu
       </div>
     </div>
 
     <!-- Tóm tắt ghế đã chọn -->
-    <div style="background: var(--beta-blue-soft); border-radius: 12px; padding: 14px 20px; border: 1.5px solid #bfdbfe; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div style="background: var(--beta-blue-soft); border-radius: var(--radius-md); padding: 14px 20px; border: 1.5px solid var(--beta-blue-line); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
-        <div style="font-size: 14px; font-weight: 800; color: #005198; margin-bottom: 3px;" id="combo-movie-display">
+        <div style="font-size: var(--fs-sm); font-weight: 800; color: var(--beta-navy); margin-bottom: 3px;" id="combo-movie-display">
           LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ · T18
         </div>
-        <div style="font-size: 13px; color: #334155;">
+        <div style="font-size: var(--fs-sm); color: var(--slate-700);">
           <span style="color: var(--beta-navy); font-weight: 700;">Ghế giữ chỗ:</span>
-          <strong id="combo-seat-summary" style="color: #0f172a; margin-left: 4px;">D5, D6 (2 Ghế VIP)</strong> • <span id="combo-cinema-showtime">Beta Thanh Xuân · 12:15</span>
+          <strong id="combo-seat-summary" style="color: var(--slate-900); margin-left: 4px;">D5, D6 (2 Ghế VIP)</strong> • <span id="combo-cinema-showtime">Beta Thanh Xuân · 12:15</span>
         </div>
       </div>
-      <div id="combo-ticket-total-display" style="font-family: var(--font-display); font-weight: 800; color: var(--beta-navy); font-size: 16px;">
+      <div id="combo-ticket-total-display" style="font-family: var(--font-main); font-weight: 800; color: var(--beta-navy); font-size: var(--fs-md);">
         Tiền vé: 90.000 đ
       </div>
     </div>
@@ -299,15 +227,15 @@
   <div class="sticky-booking-bar">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
       <div>
-        <div style="font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Chi Tiết Đơn Hàng:</div>
-        <div style="font-size: 14.5px; font-weight: 700; color: #1e293b;" id="order-summary-detail">
+        <div style="font-size: var(--fs-xs); color: var(--slate-600); font-weight: 700; text-transform: uppercase;">Chi Tiết Đơn Hàng:</div>
+        <div style="font-size: var(--fs-sm); font-weight: 700; color: var(--slate-900);" id="order-summary-detail">
           2 Vé VIP (130.000 đ) + 1 Combo Solo (69.000 đ)
         </div>
       </div>
 
       <div style="text-align: right; margin-right: 20px;">
-        <div style="font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Tổng Thanh Toán:</div>
-        <div style="font-family: var(--font-display); font-size: 24px; font-weight: 900; color: var(--beta-orange);" id="total-amount-display">
+        <div style="font-size: var(--fs-xs); color: var(--slate-600); font-weight: 700; text-transform: uppercase;">Tổng Thanh Toán:</div>
+        <div style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-orange);" id="total-amount-display">
           199.000 đ
         </div>
       </div>

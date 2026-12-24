@@ -6,12 +6,12 @@
   <title>Beta Cinemas - Bộ Prototype Giao Diện Mới 2026 (Showcase Hub)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     .hub-hero {
-      background: linear-gradient(135deg, #002547 0%, #005198 60%, #0369a1 100%);
+      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 60%, var(--beta-navy) 100%);
       color: white;
       padding: 60px 0 50px;
       text-align: center;
@@ -22,27 +22,27 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(255, 84, 0, 0.25);
+      background: rgba(201, 66, 0, 0.25);
       border: 1px solid var(--beta-orange);
-      color: #ffaa80;
+      color: var(--beta-orange-line);
       padding: 6px 16px;
       border-radius: var(--radius-full);
-      font-size: 12.5px;
+      font-size: var(--fs-xs);
       font-weight: 800;
       letter-spacing: 1px;
       text-transform: uppercase;
       margin-bottom: 20px;
     }
     .hub-title {
-      font-family: var(--font-display);
-      font-size: 42px;
-      font-weight: 900;
+      font-family: var(--font-main);
+      font-size: var(--fs-3xl);
+      font-weight: 800;
       line-height: 1.2;
       margin-bottom: 16px;
     }
     .hub-subtitle {
-      font-size: 16px;
-      color: #bfdbfe;
+      font-size: var(--fs-md);
+      color: var(--beta-blue-line);
       max-width: 750px;
       margin: 0 auto 30px;
       line-height: 1.6;
@@ -53,23 +53,23 @@
       margin-bottom: 45px;
     }
     .category-title {
-      font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 900;
+      font-family: var(--font-main);
+      font-size: var(--fs-lg);
+      font-weight: 800;
       color: var(--beta-navy);
       display: flex;
       align-items: center;
       gap: 12px;
       margin-bottom: 20px;
       padding-bottom: 10px;
-      border-bottom: 2px solid #e2e8f0;
+      border-bottom: 2px solid var(--slate-200);
     }
 
     /* Showcase Card */
     .showcase-card {
       background: white;
-      border-radius: 18px;
-      border: 1.5px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--slate-200);
       padding: 24px;
       box-shadow: var(--shadow-sm);
       display: flex;
@@ -85,25 +85,25 @@
     .card-icon-box {
       width: 48px;
       height: 48px;
-      border-radius: 12px;
+      border-radius: var(--radius-md);
       background: var(--beta-blue-soft);
       color: var(--beta-navy);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: var(--fs-xl);
       margin-bottom: 16px;
     }
     .card-title {
-      font-family: var(--font-display);
-      font-size: 17px;
+      font-family: var(--font-main);
+      font-size: var(--fs-md);
       font-weight: 800;
-      color: #0f172a;
+      color: var(--slate-900);
       margin-bottom: 8px;
     }
     .card-desc {
-      font-size: 13.5px;
-      color: #64748b;
+      font-size: var(--fs-sm);
+      color: var(--slate-600);
       line-height: 1.6;
       margin-bottom: 20px;
       flex-grow: 1;
@@ -115,29 +115,29 @@
       flex-wrap: wrap;
     }
     .tag-pill {
-      font-size: 12px;
+      font-size: var(--fs-xs);
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 6px;
-      background: #f1f5f9;
-      color: #475569;
+      border-radius: var(--radius-sm);
+      background: var(--slate-100);
+      color: var(--slate-600);
     }
     .tag-pill.highlight {
-      background: #e0f2fe;
-      color: #0369a1;
+      background: var(--beta-blue-soft);
+      color: var(--beta-navy);
     }
 
     /* Live Preview Modal / Embed Section */
     .preview-box-container {
       background: white;
-      border-radius: 20px;
-      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--slate-200);
       box-shadow: 0 20px 40px rgba(0, 81, 152, 0.08);
       overflow: hidden;
       margin: 40px 0;
     }
     .preview-toolbar {
-      background: #0f172a;
+      background: var(--slate-900);
       color: white;
       padding: 12px 20px;
       display: flex;
@@ -149,11 +149,11 @@
       height: 750px;
       border: none;
       display: block;
-      background: #f8fafc;
+      background: var(--slate-50);
     }
 
     @media (max-width: 768px) {
-      .hub-title { font-size: 28px; }
+      .hub-title { font-size: var(--fs-xl); }
       .preview-iframe { height: 500px; }
     }
   </style>
@@ -166,7 +166,7 @@
   <div class="top-header-official">
     <div class="container top-header-inner">
       <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
       </div>
       <div class="top-auth-links">
         <a href="auth.html#login">Đăng nhập</a>
@@ -201,7 +201,7 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
+        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
 
       <!-- Main Navigation Menu -->
@@ -232,10 +232,10 @@
         <a href="home.html" class="btn btn-primary btn-lg">
           <i class="ph-house" aria-hidden="true"></i> Trải Nghiệm Trang Chủ Mới →
         </a>
-        <a href="seats.html" class="btn btn-outline btn-lg" style="color: white; border-color: rgba(255,255,255,0.4);">
+        <a href="seats.html" class="btn btn-outline btn-lg">
           <i class="ph-armchair" aria-hidden="true"></i> Thử Sơ Đồ Đặt Ghế 3D
         </a>
-        <a href="checkout.html" class="btn btn-outline btn-lg" style="color: white; border-color: rgba(255,255,255,0.4);">
+        <a href="checkout.html" class="btn btn-outline btn-lg">
           <i class="ph-credit-card" aria-hidden="true"></i> Khám Phá Cổng Thanh Toán
         </a>
       </div>
@@ -307,10 +307,10 @@
 
       <div class="grid-2">
         <!-- Card Mới: Real-time Booking -->
-        <div class="showcase-card" style="border: 1.5px solid rgba(255, 90, 60, 0.4);">
-          <div class="card-icon-box" style="background: rgba(255, 90, 60, 0.15); color: #c53030;"><i class="ph-ticket" aria-hidden="true"></i></div>
+        <div class="showcase-card" style="border: 1.5px solid rgba(201, 66, 0, 0.4);">
+          <div class="card-icon-box" style="background: rgba(201, 66, 0, 0.15); color: var(--beta-orange);"><i class="ph-ticket" aria-hidden="true"></i></div>
           <div class="card-badge-row">
-            <span class="tag-pill highlight" style="background: #c53030; color: #12141C; font-weight: 800;">Màn Hình Mới</span>
+            <span class="tag-pill highlight" style="background: var(--beta-orange); color: var(--white);">Màn Hình Mới</span>
             <span class="tag-pill">Dark Luxury UI</span>
             <span class="tag-pill">Real-time Progress</span>
             <span class="tag-pill">Live Viewers</span>
@@ -319,7 +319,7 @@
           <p class="card-desc">
             Giao diện mở ra khi bấm vào tên phim ở Trang Chủ: hiển thị thông tin phim đã chọn, thanh chọn 7 ngày chiếu, các khung giờ 2D / 3D IMAX với thanh hiển thị ghế trống trực tiếp (Hết vé, Còn ghế, Sắp hết) và cột Tóm tắt đơn hàng.
           </p>
-          <a href="booking.html" class="btn btn-primary btn-sm" style="background: #c53030; border-color: #c53030; color: #12141C; font-weight: 800;">Mở Giao Diện →</a>
+          <a href="booking.html" class="btn btn-primary btn-sm">Mở Giao Diện →</a>
         </div>
         <!-- Card 4: Seats -->
         <div class="showcase-card">
@@ -383,11 +383,11 @@
           <div class="card-badge-row">
             <span class="tag-pill highlight">Mã VietQR Động</span>
             <span class="tag-pill">1-Click Copy</span>
-            <span class="tag-pill">Live Radar Polling</span>
+            <span class="tag-pill">Tự Cập Nhật</span>
           </div>
           <h3 class="card-title">7. Cổng Quét Mã QR (Payment Gateway)</h3>
           <p class="card-desc">
-            Màn hình quét mã QR chuyển khoản tự động VietQR / SePay, hiển thị số tiền 179.000đ, nội dung mã đơn BC... kèm nút copy 1-click và mô phỏng phản hồi webhook thành công.
+            Màn hình quét mã QR chuyển khoản tự động VietQR / SePay, hiển thị số tiền 179.000đ, nội dung mã đơn BC... kèm nút sao chép và tự chuyển sang trang vé khi nhận đủ tiền.
           </p>
           <a href="gateway.html" class="btn btn-primary btn-sm">Mở Giao Diện →</a>
         </div>
@@ -462,10 +462,10 @@
         </div>
 
         <!-- Card 12: BetaBot AI -->
-        <div class="showcase-card" style="border: 1.5px solid rgba(255, 90, 60, 0.4);">
-          <div class="card-icon-box" style="background: rgba(255, 90, 60, 0.15); color: #c53030;"><i class="ph-robot" aria-hidden="true"></i></div>
+        <div class="showcase-card" style="border: 1.5px solid rgba(201, 66, 0, 0.4);">
+          <div class="card-icon-box" style="background: rgba(201, 66, 0, 0.15); color: var(--beta-orange);"><i class="ph-robot" aria-hidden="true"></i></div>
           <div class="card-badge-row">
-            <span class="tag-pill highlight" style="background: #c53030; color: #12141C; font-weight: 800;">Màn Hình Mới</span>
+            <span class="tag-pill highlight" style="background: var(--beta-orange); color: var(--white);">Màn Hình Mới</span>
             <span class="tag-pill">Đối Soát 24/7</span>
             <span class="tag-pill">Hoàn Tiền 15p</span>
             <span class="tag-pill">Light/Dark Mode</span>
@@ -474,7 +474,7 @@
           <p class="card-desc">
             Trợ lý AI chuyên trách đối soát chuyển khoản ngân hàng (VietQR / VNPay), tự động cấp lại vé điện tử khi gặp sự cố, theo dõi tiến trình hoàn tiền 3 bước và gửi khiếu nại 24h.
           </p>
-          <a href="betabot.html" class="btn btn-primary btn-sm" style="background: #c53030; border-color: #c53030; color: #12141C; font-weight: 800;">Mở Giao Diện →</a>
+          <a href="betabot.html" class="btn btn-primary btn-sm">Mở Giao Diện →</a>
         </div>
       </div>
     </div>
@@ -483,18 +483,18 @@
     <div class="preview-box-container">
       <div class="preview-toolbar">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 14px; font-weight: 800; font-family: var(--font-display);"><i class="ph-desktop" aria-hidden="true"></i> KHUNG XEM TRỰC TIẾP (LIVE PREVIEW)</span>
-          <span style="font-size: 12px; color: #64748b;">— Bạn có thể duyệt trực tiếp màn hình bên dưới:</span>
+          <span style="font-size: var(--fs-sm); font-weight: 800; font-family: var(--font-main);"><i class="ph-desktop" aria-hidden="true"></i> KHUNG XEM TRỰC TIẾP (LIVE PREVIEW)</span>
+          <span style="font-size: var(--fs-xs); color: var(--slate-600);">— Bạn có thể duyệt trực tiếp màn hình bên dưới:</span>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #475569;" data-on-click="setPreviewUrl('home.html')">Trang Chủ</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #c53030; color: #ffaa80;" data-on-click="setPreviewUrl('booking.html')"><i class="ph-ticket" aria-hidden="true"></i> Đặt Suất/Vé (Mới)</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #475569;" data-on-click="setPreviewUrl('seats.html')">Chọn Ghế</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #475569;" data-on-click="setPreviewUrl('checkout.html')">Thanh Toán</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #475569;" data-on-click="setPreviewUrl('ticket.html')">Vé E-Ticket</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #c53030; color: #ffaa80;" data-on-click="setPreviewUrl('betabot.html')"><i class="ph-robot" aria-hidden="true"></i> BetaBot AI</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #ef4444; color: #fca5a5;" data-on-click="setPreviewUrl('ticket-cancelled.html')"><i class="ph-x-circle" aria-hidden="true"></i> Đơn Hủy</button>
-          <button class="btn btn-outline btn-sm" style="color: white; border-color: #0369a1; color: #93c5fd;" data-on-click="setPreviewUrl('refund-track.html')"><i class="ph-trend-up" aria-hidden="true"></i> Theo Dõi Hoàn Tiền</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('home.html')">Trang Chủ</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('booking.html')"><i class="ph-ticket" aria-hidden="true"></i> Đặt Suất/Vé (Mới)</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('seats.html')">Chọn Ghế</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('checkout.html')">Thanh Toán</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('ticket.html')">Vé E-Ticket</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('betabot.html')"><i class="ph-robot" aria-hidden="true"></i> BetaBot AI</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('ticket-cancelled.html')"><i class="ph-x-circle" aria-hidden="true"></i> Đơn Hủy</button>
+          <button class="btn btn-outline btn-sm" data-on-click="setPreviewUrl('refund-track.html')"><i class="ph-trend-up" aria-hidden="true"></i> Theo Dõi Hoàn Tiền</button>
         </div>
       </div>
       <iframe src="home.html" id="preview-frame" class="preview-iframe"></iframe>
@@ -516,15 +516,12 @@
                    style="height: 48px;">
             </a>
           </div>
-          <p style="font-size: 13px; color: #e0f2fe; line-height: 1.8; margin-bottom: 16px;">
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
             <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
             Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
-          <div>
-            <img loading="lazy" decoding="async" src="images/dathongbao.webp" alt="Đã Thông Báo Bộ Công Thương" style="height: 38px;">
-          </div>
         </div>
 
         <!-- Cột 2: Cụm Rạp Beta -->
@@ -556,16 +553,16 @@
         <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
           <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: 13px; color: #e0f2fe; margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
           <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Youtube</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
           </div>
 
           <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: #005198; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 800;">VietQR / SePay</span>
+            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
           </div>
         </div>
 
@@ -574,7 +571,7 @@
       <div class="footer-official-bottom">
         <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
         <div>
-          <a href="support.html" style="color: #ffd166; font-weight: 600;">Trung tâm trợ giúp 24/7</a>
+          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
         </div>
       </div>
     </div>

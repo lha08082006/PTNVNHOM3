@@ -13,7 +13,7 @@
           <img src="${esc(c.img)}" alt="" loading="lazy" data-fallback="hide">
           <div><b>${esc(c.name)}</b><p>${esc(c.desc)}</p><div class="price">${Pay.vnd(c.price)}</div></div>
           <div class="qty" role="group" aria-label="Số lượng ${esc(c.name)}">
-            <button type="button" data-k="${k}" data-d="-1" aria-label="Bớt ${esc(c.name)}">−</button><span id="q-${k}">0</span><button type="button" data-k="${k}" data-d="1" aria-label="Thêm ${esc(c.name)}">+</button>
+            <button type="button" class="qty-btn" data-k="${k}" data-d="-1" aria-label="Bớt ${esc(c.name)}">−</button><span id="q-${k}">0</span><button type="button" class="qty-btn" data-k="${k}" data-d="1" aria-label="Thêm ${esc(c.name)}">+</button>
           </div>
         </div>`).join('');
   // Đặt lại từ đơn cũ: ?combos={"solo":2}
@@ -35,8 +35,8 @@
     let disc = 0;
     $('bn-vmsg').textContent = '';
     if (VDEF && sub) {
-      try { disc = C.voucherDiscount(VDEF.code, VDEF, { base: sub, combo_total: sub, seat_count: 0, show_dow: new Date(Date.now() + 7 * 3600e3).getUTCDay() }); $('bn-vmsg').textContent = '✓ Mã ' + VDEF.code + ': giảm ' + Pay.vnd(disc); $('bn-vmsg').style.color = '#15803d'; }
-      catch (e) { $('bn-vmsg').textContent = e.message; $('bn-vmsg').style.color = '#b91c1c'; }
+      try { disc = C.voucherDiscount(VDEF.code, VDEF, { base: sub, combo_total: sub, seat_count: 0, show_dow: new Date(Date.now() + 7 * 3600e3).getUTCDay() }); $('bn-vmsg').textContent = '✓ Mã ' + VDEF.code + ': giảm ' + Pay.vnd(disc); $('bn-vmsg').style.color = 'var(--color-success)'; }
+      catch (e) { $('bn-vmsg').textContent = e.message; $('bn-vmsg').style.color = 'var(--color-danger)'; }
     }
     const after = Math.max(0, sub - disc);
     let pts = 0;
@@ -60,7 +60,7 @@
     const code = $('bn-voucher').value.trim();
     if (!code) { VDEF = null; return calc(); }
     try { VDEF = (await Pay.catalog('voucher', { code })).voucher; calc(); }
-    catch (e) { VDEF = null; calc(); $('bn-vmsg').textContent = e.message; $('bn-vmsg').style.color = '#b91c1c'; }
+    catch (e) { VDEF = null; calc(); $('bn-vmsg').textContent = e.message; $('bn-vmsg').style.color = 'var(--color-danger)'; }
   };
 
   try {

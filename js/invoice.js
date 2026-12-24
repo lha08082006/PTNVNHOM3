@@ -21,19 +21,19 @@ const setText = (id, v) => { const el = document.getElementById(id); if (el) el.
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const BADGES = {
-  paid: '<span class="badge" style="background: #d1fae5; color: #065f46; font-weight: 800; font-size: 12px;"><i class=ph-check aria-hidden=true></i> ĐÃ THANH TOÁN</span>',
-  refunding: '<span class="badge" style="background: #dbeafe; color: #1e40af; font-weight: 800; font-size: 12px;"><i class=ph-hourglass-medium aria-hidden=true></i> ĐANG XỬ LÝ HOÀN TIỀN</span>',
-  refunded: '<span class="badge" style="background: #e0e7ff; color: #3730a3; font-weight: 800; font-size: 12px;"><i class=ph-check aria-hidden=true></i> ĐÃ HOÀN TIỀN</span>',
-  pending: '<span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 800; font-size: 12px;"><i class=ph-hourglass-medium aria-hidden=true></i> CHỜ THANH TOÁN</span>',
-  cancelled: '<span class="badge" style="background: #f1f5f9; color: #475569; font-weight: 800; font-size: 12px;"><i class=ph-x aria-hidden=true></i> ĐÃ HỦY</span>'
+  paid: '<span class="badge" style="background: var(--color-success-soft); color: var(--color-success); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-check aria-hidden=true></i> ĐÃ THANH TOÁN</span>',
+  refunding: '<span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-hourglass-medium aria-hidden=true></i> ĐANG XỬ LÝ HOÀN TIỀN</span>',
+  refunded: '<span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-check aria-hidden=true></i> ĐÃ HOÀN TIỀN</span>',
+  pending: '<span class="badge" style="background: var(--color-warning-soft); color: var(--color-warning); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-hourglass-medium aria-hidden=true></i> CHỜ THANH TOÁN</span>',
+  cancelled: '<span class="badge" style="background: var(--slate-100); color: var(--slate-600); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-x aria-hidden=true></i> ĐÃ HỦY</span>'
 };
 
 function showError(msg) {
   const main = document.querySelector('main');
-  main.innerHTML = `<div style="max-width: 560px; margin: 60px auto; text-align: center; padding: 32px; background: #fff; border-radius: 16px; border: 1px solid #e2e8f0;">
-        <div style="font-size: 40px;"><i class=ph-receipt aria-hidden=true></i></div>
-        <h2 style="margin: 12px 0 8px; color: #0f172a;">Không mở được hóa đơn</h2>
-        <p style="color: #64748b; margin-bottom: 20px;">${esc(msg)}</p>
+  main.innerHTML = `<div style="max-width: 560px; margin: 60px auto; text-align: center; padding: 32px; background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--slate-200);">
+        <div style="font-size: var(--fs-2xl);"><i class=ph-receipt aria-hidden=true></i></div>
+        <h2 style="margin: 12px 0 8px; color: var(--slate-900);">Không mở được hóa đơn</h2>
+        <p style="color: var(--slate-600); margin-bottom: 20px;">${esc(msg)}</p>
         <a href="account.html" class="btn btn-primary">Về lịch sử đơn hàng</a>
       </div>`;
 }

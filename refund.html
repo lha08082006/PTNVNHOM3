@@ -9,13 +9,13 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Refund Page Layout */
     .refund-page {
-      background: #f8fafc;
+      background: var(--slate-50);
       min-height: calc(100vh - 140px);
       padding: 32px 0 60px;
     }
@@ -33,15 +33,15 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 14px;
+      font-size: var(--fs-sm);
       font-weight: 700;
-      color: #005198;
+      color: var(--beta-navy);
       text-decoration: none;
       transition: all 0.2s;
     }
 
     .btn-back-link:hover {
-      color: #c94200;
+      color: var(--beta-orange);
       transform: translateX(-3px);
     }
 
@@ -51,8 +51,8 @@
       align-items: center;
       gap: 16px;
       background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 18px;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
       padding: 20px 24px;
       margin-bottom: 24px;
       box-shadow: var(--shadow-sm);
@@ -62,14 +62,14 @@
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: #fef3c7;
-      color: #b45309;
+      background: var(--color-warning-soft);
+      color: var(--color-warning);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: var(--fs-xl);
       flex-shrink: 0;
-      border: 2px solid #fde68a;
+      border: 2px solid var(--color-warning-line);
     }
 
     /* 2 Column Grid Layout */
@@ -81,26 +81,10 @@
     }
 
     /* Cards */
-    .r-card {
-      background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 18px;
-      padding: 26px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      transition: all 0.2s;
-    }
-
-    .r-card:hover {
-      box-shadow: var(--shadow-md);
-      border-color: #cbd5e1;
-    }
 
     .r-card-title {
-      font-family: var(--font-display);
-      font-size: 18px;
+      font-family: var(--font-main);
+      font-size: var(--fs-lg);
       font-weight: 800;
       color: var(--beta-navy);
       display: flex;
@@ -108,7 +92,7 @@
       gap: 8px;
       margin: 0;
       padding-bottom: 12px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--slate-100);
     }
 
     /* Line Item Row */
@@ -117,12 +101,12 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      font-size: 13.5px;
-      color: #0f172a;
+      font-size: var(--fs-sm);
+      color: var(--slate-900);
     }
 
     .line-row .label-muted {
-      color: #64748b;
+      color: var(--slate-600);
       font-weight: 500;
     }
 
@@ -139,35 +123,16 @@
     }
 
     .form-field-label {
-      font-size: 13px;
+      font-size: var(--fs-sm);
       font-weight: 700;
-      color: #334155;
-    }
-
-    .form-field-input, .form-field-select {
-      width: 100%;
-      height: 44px;
-      border-radius: 10px;
-      border: 1.5px solid #cbd5e1;
-      padding: 0 14px;
-      font-size: 14px;
-      font-family: inherit;
-      outline: none;
-      background: #f8fafc;
-      transition: all 0.2s;
-    }
-
-    .form-field-input:focus, .form-field-select:focus {
-      border-color: #005198;
-      background: white;
-      box-shadow: 0 0 0 3px rgba(0, 81, 152, 0.1);
+      color: var(--slate-700);
     }
 
     /* Success State Box */
     .success-result-box {
-      background: #ecfdf5;
-      border: 1.5px solid #a7f3d0;
-      border-radius: 18px;
+      background: var(--color-success-soft);
+      border: 1.5px solid var(--color-success-line);
+      border-radius: var(--radius-md);
       padding: 32px 24px;
       text-align: center;
       display: none;
@@ -198,7 +163,7 @@
   <div class="top-header-official">
     <div class="container top-header-inner">
       <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
       </div>
       <div class="top-auth-links">
         
@@ -233,7 +198,7 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
+        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
 
       <!-- Main Navigation Menu -->
@@ -268,10 +233,10 @@
           <span><i class="ph-warning" aria-hidden="true"></i></span>
         </div>
         <div>
-          <h1 style="font-family: var(--font-display); font-size: 24px; font-weight: 900; color: #0f172a; margin: 0 0 4px;">
+          <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--slate-900); margin: 0 0 4px;">
             Biểu Mẫu Nhận Hoàn Tiền (Xử Lý Thủ Công)
           </h1>
-          <p style="font-size: 14px; color: #64748b; margin: 0; line-height: 1.5;">
+          <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 0; line-height: 1.5;">
             Hệ thống đã ghi nhận tiền của bạn nhưng chưa thể tự hoàn về tài khoản nguồn. Vui lòng cung cấp tài khoản nhận và ảnh biên lai để CSKH đối chiếu và chuyển Kế toán hoàn <strong>100% số tiền</strong>.
           </p>
         </div>
@@ -279,36 +244,36 @@
 
       <!-- Khung Thành Công Sau Khi Gửi (Ẩn Mặc Định) -->
       <div id="refund-success-container" class="success-result-box">
-        <div style="width: 60px; height: 60px; background: #d1fae5; color: #047857; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 16px;">
+        <div style="width: 60px; height: 60px; background: var(--color-success-soft); color: var(--color-success); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--fs-2xl); margin: 0 auto 16px;">
           <i class="ph-check" aria-hidden="true"></i>
         </div>
-        <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 900; color: #065f46; margin-bottom: 8px;">
+        <h2 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--color-success); margin-bottom: 8px;">
           ĐÃ TIẾP NHẬN YÊU CẦU HOÀN TIỀN THÀNH CÔNG!
         </h2>
-        <p style="font-size: 14.5px; color: #334155; max-width: 600px; margin: 0 auto 18px; line-height: 1.6;">
-          Hồ sơ số <strong style="font-family: monospace; color: #005198;" id="res-ref-code">REF-2610-889</strong> đã được chuyển đến bộ phận kế toán liên ngân hàng. Số tiền <strong style="color: #c94200;">180.000 đ</strong> sẽ được nhân viên kế toán đối soát và hoàn về tài khoản của bạn trong <strong>3 - 7 ngày làm việc</strong>.
+        <p style="font-size: var(--fs-sm); color: var(--slate-700); max-width: 600px; margin: 0 auto 18px; line-height: 1.6;">
+          Hồ sơ số <strong style="font-family: monospace; color: var(--beta-navy);" id="res-ref-code">REF-2610-889</strong> đã được chuyển đến bộ phận kế toán liên ngân hàng. Số tiền <strong style="color: var(--beta-orange);">180.000 đ</strong> sẽ được nhân viên kế toán đối soát và hoàn về tài khoản của bạn trong <strong>3 - 7 ngày làm việc</strong>.
         </p>
 
-        <div style="background: white; border-radius: 12px; padding: 16px 20px; max-width: 460px; margin: 0 auto 24px; border: 1px solid #a7f3d0; text-align: left; font-size: 13.5px;">
+        <div style="background: white; border-radius: var(--radius-md); padding: 16px 20px; max-width: 460px; margin: 0 auto 24px; border: 1px solid var(--color-success-line); text-align: left; font-size: var(--fs-sm);">
           <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-            <span style="color:#64748b;">Ngân hàng nhận:</span>
+            <span style="color:var(--slate-600);">Ngân hàng nhận:</span>
             <strong id="res-bank-name">MB Bank</strong>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-            <span style="color:#64748b;">Số tài khoản:</span>
+            <span style="color:var(--slate-600);">Số tài khoản:</span>
             <strong style="font-family:monospace;" id="res-bank-acc">0987654321</strong>
           </div>
           <div style="display:flex; justify-content:space-between;">
-            <span style="color:#64748b;">Chủ tài khoản:</span>
+            <span style="color:var(--slate-600);">Chủ tài khoản:</span>
             <strong id="res-bank-owner">NGUYEN HOANG NAM</strong>
           </div>
         </div>
 
         <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-          <a href="order.html" id="btn-success-track" class="btn btn-primary" style="background: #005198; border-color: #005198; font-weight: 800;">
+          <a href="order.html" id="btn-success-track" class="btn btn-secondary">
             <span><i class="ph-trend-up" aria-hidden="true"></i></span> Xem Tiến Trình Hoàn Tiền Ngay →
           </a>
-          <a href="home.html" class="btn btn-outline" style="font-weight: 700;">
+          <a href="home.html" class="btn btn-outline">
             Về trang chủ
           </a>
         </div>
@@ -319,7 +284,7 @@
         
         <!-- CỘT TRÁI: THÔNG TIN GIAO DỊCH -->
         <div>
-          <section class="r-card">
+          <section class="card card-stack">
             <h3 class="r-card-title">
               <span><i class="ph-clipboard-text" aria-hidden="true"></i></span> Thông Tin Giao Dịch
             </h3>
@@ -327,7 +292,7 @@
             <div style="display: flex; flex-direction: column; gap: 12px;">
               <div class="line-row">
                 <span class="label-muted">Đơn hàng liên quan:</span>
-                <strong id="refund-order-code" style="font-family: monospace; font-size: 14px; color: var(--beta-navy);">…</strong>
+                <strong id="refund-order-code" style="font-family: monospace; font-size: var(--fs-sm); color: var(--beta-navy);">…</strong>
               </div>
 
               <div class="line-row">
@@ -337,12 +302,12 @@
 
               <div class="line-row">
                 <span class="label-muted">Số tiền đã thanh toán:</span>
-                <strong id="refund-amount-display" style="font-family: var(--font-display); font-size: 17px; color: #c94200;">180.000 đ</strong>
+                <strong id="refund-amount-display" style="font-family: var(--font-main); font-size: var(--fs-md); color: var(--beta-orange);">180.000 đ</strong>
               </div>
 
               <div class="line-row">
                 <span class="label-muted">Mã giao dịch ngân hàng:</span>
-                <strong style="font-family: monospace; font-size: 13.5px; color: #0f172a;" id="refund-tx-ref">—</strong>
+                <strong style="font-family: monospace; font-size: var(--fs-sm); color: var(--slate-900);" id="refund-tx-ref">—</strong>
               </div>
 
               <div class="line-row">
@@ -351,38 +316,38 @@
               </div>
             </div>
 
-            <div style="border-top: 1px solid #f1f5f9; padding-top: 14px; display: flex; flex-direction: column; gap: 6px;">
-              <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">
+            <div style="border-top: 1px solid var(--slate-100); padding-top: 14px; display: flex; flex-direction: column; gap: 6px;">
+              <div style="font-size: var(--fs-xs); font-weight: 700; color: var(--slate-600); text-transform: uppercase;">
                 Lý do phát sinh hoàn tiền:
               </div>
-              <div style="font-size: 13.5px; font-weight: 700; color: #0f172a;">
+              <div style="font-size: var(--fs-sm); font-weight: 700; color: var(--slate-900);">
                 <span id="refund-reason-text">—</span>
               </div>
-              <div style="font-size: 12.5px; color: #64748b; line-height: 1.5;">
+              <div style="font-size: var(--fs-xs); color: var(--slate-600); line-height: 1.5;">
                 <span id="refund-why-manual">—</span>
               </div>
             </div>
 
             <!-- Cam Kết Hoàn Tiền Xanh Lá -->
-            <div style="background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 12px 16px; font-weight: 700; color: #065f46; font-size: 13.5px; display: flex; align-items: center; gap: 8px;">
+            <div style="background: var(--color-success-soft); border: 1.5px solid var(--color-success-line); border-radius: var(--radius-md); padding: 12px 16px; font-weight: 700; color: var(--color-success); font-size: var(--fs-sm); display: flex; align-items: center; gap: 8px;">
               <span><i class="ph-shield-check" aria-hidden="true"></i></span>
               <span>Tiền của bạn sẽ được hoàn lại đầy đủ 100%</span>
             </div>
 
-            <div style="font-size: 13px; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-              Cần hỗ trợ đối soát trực tiếp ngay? <a href="betabot.html" id="btn-refund-bot" style="color: #005198; font-weight: 800; text-decoration: underline;">Chat với BetaBot →</a>
+            <div style="font-size: var(--fs-sm); color: var(--slate-600); border-top: 1px solid var(--slate-100); padding-top: 12px;">
+              Cần hỗ trợ đối soát trực tiếp ngay? <a href="betabot.html" id="btn-refund-bot" style="color: var(--beta-navy); font-weight: 800; text-decoration: underline;">Chat với BetaBot →</a>
             </div>
           </section>
         </div>
 
         <!-- CỘT PHẢI: FORM THÔNG TIN NHẬN HOÀN TIỀN -->
         <div>
-          <section class="r-card">
+          <section class="card card-stack">
             <h3 class="r-card-title">
               <span><i class="ph-bank" aria-hidden="true"></i></span> Thông Tin Nhận Hoàn Tiền
             </h3>
 
-            <p style="font-size: 13px; color: #64748b; margin: 0; line-height: 1.5;">
+            <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 0; line-height: 1.5;">
               Vui lòng nhập thông tin tài khoản ngân hàng để hệ thống kế toán Beta Cinemas giải ngân hoàn trả:
             </p>
 
@@ -390,9 +355,9 @@
               
               <div class="form-field-group">
                 <label class="form-field-label" for="bank-select">
-                  Ngân hàng thụ hưởng <span style="color: #ef4444;">*</span>
+                  Ngân hàng thụ hưởng <span style="color: var(--color-danger);">*</span>
                 </label>
-                <select class="form-field-select" id="bank-select" required>
+                <select class="form-input" id="bank-select" required>
                   <option value="" disabled>-- Chọn ngân hàng thụ hưởng --</option>
                   <option value="MB Bank (Ngân hàng Quân Đội)" selected>MB Bank (Ngân hàng Quân Đội)</option>
                   <option value="Vietcombank (Ngoại Thương Việt Nam)">Vietcombank (Ngoại Thương Việt Nam)</option>
@@ -408,10 +373,10 @@
 
               <div class="form-field-group">
                 <label class="form-field-label" for="acc-number">
-                  Số tài khoản thụ hưởng <span style="color: #ef4444;">*</span>
+                  Số tài khoản thụ hưởng <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input type="text" 
-                       class="form-field-input" 
+                       class="form-input" 
                        id="acc-number" 
                        placeholder="Ví dụ: 0987654321..." 
                        inputmode="numeric" pattern="[0-9 ]{6,24}" 
@@ -420,42 +385,42 @@
 
               <div class="form-field-group">
                 <label class="form-field-label" for="acc-name">
-                  Tên chủ tài khoản (in hoa không dấu) <span style="color: #ef4444;">*</span>
+                  Tên chủ tài khoản (in hoa không dấu) <span style="color: var(--color-danger);">*</span>
                 </label>
                 <input type="text" 
-                       class="form-field-input" 
+                       class="form-input" 
                        id="acc-name" 
                        placeholder="NGUYEN HOANG NAM"  
                        style="text-transform: uppercase;" 
                        required>
               </div>
               <div class="form-field-group">
-                <label class="form-field-label" for="bill-img">Ảnh biên lai chuyển khoản <span style="color: #dc2626;">*</span></label>
-                <div style="display: flex; flex-direction: column; gap: 8px; border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8fafc;">
-                  <input type="file" id="bill-img" accept="image/png,image/jpeg" required style="font-size: 13px;">
-                  <span style="font-size: 12px; color: #64748b;">JPG hoặc PNG, tối đa 5MB. Ảnh cần thấy rõ số tiền, nội dung và mã giao dịch.</span>
+                <label class="form-field-label" for="bill-img">Ảnh biên lai chuyển khoản <span style="color: var(--color-danger);">*</span></label>
+                <div style="display: flex; flex-direction: column; gap: 8px; border: 1.5px dashed var(--slate-300); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--slate-50);">
+                  <input type="file" id="bill-img" accept="image/png,image/jpeg" required style="font-size: var(--fs-sm);">
+                  <span style="font-size: var(--fs-xs); color: var(--slate-600);">JPG hoặc PNG, tối đa 5MB. Ảnh cần thấy rõ số tiền, nội dung và mã giao dịch.</span>
                 </div>
               </div>
 
-              <label style="display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #475569; cursor: pointer; line-height: 1.4; margin-top: 4px;">
+              <label style="display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-sm); color: var(--slate-600); cursor: pointer; line-height: 1.4; margin-top: 4px;">
                 <input type="checkbox" id="confirm-agree" checked required style="width: 18px; height: 18px; margin-top: 2px;">
                 <span>Tôi xác nhận thông tin tài khoản chính xác và đồng ý để Beta Cinemas hoàn tiền về tài khoản này.</span>
               </label>
 
-              <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; font-size: 12.5px; color: #1e40af; line-height: 1.55;">
-                <div style="font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px;">
+              <div style="background: var(--beta-blue-soft); border: 1.5px solid var(--beta-blue-line); border-radius: var(--radius-sm); padding: 12px 16px; font-size: var(--fs-xs); color: var(--beta-navy); line-height: 1.55;">
+                <div style="font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: var(--fs-sm);">
                   <span><i class="ph-receipt" aria-hidden="true"></i></span> BẠN ĐANG Ở BƯỚC HOÀN TIỀN THỦ CÔNG:
                 </div>
                 <div style="margin-bottom: 4px;">
                   ● Hệ thống đã <strong>tự gửi lệnh hoàn tiền về tài khoản nguồn trong 24 giờ</strong> nhưng chưa thành công.
                 </div>
                 <div>
-                  ● Sau khi bạn gửi biểu mẫu: <strong>CSKH đối chiếu</strong> biên lai với log cổng thanh toán → <strong>Kế toán chi hoàn</strong> → bạn nhận thông báo kết quả qua Email và trên trang đơn hàng (3 – 7 ngày làm việc).
+                  ● Sau khi bạn gửi biểu mẫu: <strong>CSKH đối chiếu</strong> biên lai với sao kê ngân hàng → <strong>Kế toán chi hoàn</strong> → bạn nhận thông báo kết quả qua Email và trên trang đơn hàng (3 – 7 ngày làm việc).
                 </div>
               </div>
 
               <div style="margin-top: 8px;">
-                <button type="submit" class="btn btn-primary" style="width: 100%; font-weight: 800; padding: 12px 18px; font-size: 15px; border-radius: 10px; box-shadow: 0 4px 12px rgba(255, 84, 0, 0.25);">
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
                   Gửi Yêu Cầu Hoàn Tiền
                 </button>
               </div>
@@ -483,15 +448,12 @@
                    style="height: 48px;">
             </a>
           </div>
-          <p style="font-size: 13px; color: #e0f2fe; line-height: 1.8; margin-bottom: 16px;">
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
             <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
             Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
-          <div>
-            <img loading="lazy" decoding="async" src="images/dathongbao.webp" alt="Đã Thông Báo Bộ Công Thương" style="height: 38px;">
-          </div>
         </div>
 
         <!-- Cột 2: Cụm Rạp Beta -->
@@ -525,16 +487,16 @@
         <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
           <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: 13px; color: #e0f2fe; margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
           <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Youtube</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
           </div>
 
           <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: #005198; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 800;">VietQR / SePay</span>
+            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
           </div>
         </div>
 
@@ -543,7 +505,7 @@
       <div class="footer-official-bottom">
         <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
         <div>
-          <a href="support.html" style="color: #ffd166; font-weight: 600;">Trung tâm trợ giúp 24/7</a>
+          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
         </div>
       </div>
     </div>

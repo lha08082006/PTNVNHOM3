@@ -28,7 +28,7 @@
               <span class="tt-badge ${esc(p.type)}">${esc(p.type_label)}</span>
               <h1>${esc(p.title)}</h1>
               <p class="tt-meta">${esc(fmtDate(p.created_at))}${until(p) ? ' · ' + esc(until(p)) : ''}</p>
-              ${p.summary ? `<p style="font-weight:700;font-size:15.5px;line-height:1.6;">${esc(p.summary)}</p>` : ''}
+              ${p.summary ? `<p style="font-weight:700;font-size:var(--fs-md);line-height:1.6;">${esc(p.summary)}</p>` : ''}
               <div class="body">${paras.map(x => `<p>${esc(x).replace(/\n/g, '<br>')}</p>`).join('')}</div>
               <div class="tt-cta">
                 <a class="btn btn-primary" href="${p.movie_id ? 'phim/' + encodeURIComponent(p.movie_id) : p.cinema_id ? 'schedule.html?cinema=' + encodeURIComponent(p.cinema_id) : 'schedule.html'}"><i class="ph-ticket" aria-hidden="true"></i> Đặt vé ngay</a>

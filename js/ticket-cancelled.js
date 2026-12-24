@@ -5,7 +5,7 @@
   // Trang mẫu: chỉ hiện khi mở kèm mã đơn; không tự bịa đơn / mã hoàn tiền mẫu
   if (!order) {
     const main = document.getElementById('main-content');
-    if (main) main.innerHTML = '<div class="container" style="padding: 60px 20px; text-align: center;"><h1 style="font-size: 22px; margin-bottom: 12px;">Không có thông tin đơn</h1><p style="color: #475569; margin-bottom: 16px;">Xem đơn đã hủy và tiền hoàn trong Tài khoản → Lịch sử đơn hàng.</p><a class="btn btn-primary" href="account.html">Mở Tài khoản</a></div>';
+    if (main) main.innerHTML = '<div class="container" style="padding: 60px 20px; text-align: center;"><h1 style="font-size: var(--fs-xl); margin-bottom: 12px;">Không có thông tin đơn</h1><p style="color: var(--slate-600); margin-bottom: 16px;">Xem đơn đã hủy và tiền hoàn trong Tài khoản → Lịch sử đơn hàng.</p><a class="btn btn-primary" href="account.html">Mở Tài khoản</a></div>';
     return;
   }
   const movieKey = params.get('movie') || 'quy-an-tang-4';

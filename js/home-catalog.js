@@ -18,7 +18,6 @@
     });
     // Đợt 10: mọi thông tin trên thẻ lấy từ database – Quản lý sửa tên, poster, nhãn tuổi, thể loại, trailer,
     // trạng thái (đang chiếu / sắp chiếu) trong admin là trang chủ đổi theo
-    const AGE_CLS = (a) => /18/.test(a) ? 'badge-age-18' : /16/.test(a) ? 'badge-age-16' : /13/.test(a) ? 'badge-age-13' : 'badge-age-p';
     const dmy = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
     const cardHtml = (m) => {
       const soon = m.status === 'SOON';
@@ -29,7 +28,7 @@
       return `<div class="movie-card" data-key="${esc(m.key)}" data-genre="${esc(genre)}" data-tab="${soon ? 'soon' : 'now'}${special.has(m.key) ? ' special' : ''}">
             <div class="movie-poster-wrap">
               <img loading="lazy" class="movie-poster-img" src="${esc(m.poster)}" alt="${esc(m.title)}" data-fallback="images/400x633-145627-230926-40.jpg">
-              ${m.age ? `<div class="movie-age-tag"><span class="badge ${AGE_CLS(m.age)}">${esc(m.age)}</span></div>` : ''}
+              ${m.age ? `<div class="movie-age-tag">${Pay.ageBadge(m.age)}</div>` : ''}
               <div class="movie-poster-overlay">
                 <a href="${link}" class="btn-overlay-buy"><i class="ph-ticket" aria-hidden="true"></i> ${soon ? 'ĐẶT TRƯỚC' : 'MUA VÉ'}</a>
                 ${trailer ? `<button type="button" class="btn-overlay-trailer" data-trailer="${esc(trailer)}"><i class="ph-play" aria-hidden="true"></i> XEM TRAILER</button>` : ''}
@@ -76,11 +75,11 @@
       const pr = await Pay.catalog('posts', { limit: 3 });
       const box = document.querySelector('#promos .grid-3');
       if (box) box.innerHTML = pr.posts.length ? pr.posts.map(p => `
-            <a class="card" href="tin-tuc.html?id=${encodeURIComponent(p.id)}" style="border-radius: 12px; text-decoration: none; color: inherit; display: block;">
+            <a class="card" href="tin-tuc.html?id=${encodeURIComponent(p.id)}" style="border-radius: var(--radius-md); text-decoration: none; color: inherit; display: block;">
               <img loading="lazy" src="${esc(p.image || 'images/logo-official.png')}" alt="" style="width: 100%; height: 210px; object-fit: cover;" data-fallback="images/logo-official.png">
               <div style="padding: 18px;">
-                <h3 style="font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 800; color: #005198; margin: 0 0 6px; text-transform: uppercase;">${esc(p.title)}</h3>
-                <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 0;">${esc(p.summary)}</p>
+                <h3 style="font-family: var(--font-main); font-size: var(--fs-md); font-weight: 800; color: var(--beta-navy); margin: 0 0 6px; text-transform: uppercase;">${esc(p.title)}</h3>
+                <p style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.5; margin: 0;">${esc(p.summary)}</p>
               </div>
             </a>`).join('') : '<p class="m" style="grid-column: 1 / -1; text-align: center;">Hiện chưa có ưu đãi nào.</p>';
     } catch (e) { /* giữ thông báo đang tải */ }

@@ -14,7 +14,7 @@ const cinemaName = () => (CINEMAS.find(c => c.id === cinemaId) || {}).name || ''
 
 function renderMovie(m) {
   document.getElementById('detail-movie-title').textContent = m.title;
-  document.getElementById('detail-movie-age').textContent = m.age;
+  Pay.setAge(document.getElementById('detail-movie-age'), m.age);
   document.getElementById('detail-movie-meta').textContent = m.meta;
   document.getElementById('detail-movie-poster').src = m.poster;
   document.getElementById('summary-movie').textContent = m.shortTitle || m.title;
@@ -34,7 +34,7 @@ function renderDates() {
     const l = label(date);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = (date === selectedDate ? 'b' : 'o') + ' date-btn' + (has.has(date) ? '' : ' empty');
+    btn.className = 'btn ' + (date === selectedDate ? 'btn-primary' : 'btn-outline') + ' date-btn' + (has.has(date) ? '' : ' empty');
     btn.setAttribute('aria-pressed', String(date === selectedDate));
     if (!has.has(date)) btn.title = 'Chưa có suất chiếu';
     btn.innerHTML = `<span class="d1">${l.dow}</span><span class="d2">${l.dm}</span>`;
@@ -64,7 +64,6 @@ function updateSummary() {
     document.getElementById('summary-available-count').textContent = selected.seats_free;
     btn.href = 'seats.html?showtime=' + encodeURIComponent(selected.id);
     btn.removeAttribute('aria-disabled');
-    btn.classList.remove('b-wait');
     btn.textContent = 'Chọn ghế →';
     const step = document.getElementById('step-seats');
     if (step) { step.href = btn.href; step.removeAttribute('aria-disabled'); }
@@ -74,7 +73,6 @@ function updateSummary() {
     document.getElementById('summary-available-count').textContent = '—';
     btn.removeAttribute('href');
     btn.setAttribute('aria-disabled', 'true');
-    btn.classList.add('b-wait');
     btn.textContent = 'Chọn suất chiếu trước';
     const step = document.getElementById('step-seats');
     if (step) { step.removeAttribute('href'); step.setAttribute('aria-disabled', 'true'); }
@@ -93,22 +91,22 @@ async function loadShowtimes() {
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
     box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `
           <div style="margin-top: 4px;">
-            <p style="font-weight: 700; margin-bottom: 10px; font-size: 14.5px; color: var(--text-light);">${esc(fmt)}</p>
+            <p style="font-weight: 700; margin-bottom: 10px; font-size: var(--fs-sm); color: var(--slate-900);">${esc(fmt)}</p>
             <div class="g">${list.map(st => {
           const used = Math.round((1 - st.seats_free / st.seats_total) * 100);
           const low = st.seats_free > 0 && st.seats_free <= 12;
           return st.seats_free <= 0
-            ? `<button class="sl" disabled><b>${st.time}</b><span class="bar"><i style="width: 100%; background: #64748b;"></i></span><span class="m" style="font-size: 12px; color: #ef4444;">Hết vé</span></button>`
+            ? `<button class="sl" disabled><b>${st.time}</b><span class="bar"><i style="width: 100%; background: var(--slate-600);"></i></span><span class="m" style="font-size: var(--fs-xs); color: var(--color-danger);">Hết vé</span></button>`
             : `<button class="sl${low ? ' lo' : ''}" data-id="${esc(st.id)}" data-on-click="pickShowtime('${esc(st.id)}')">
                      <b>${st.time}</b><span class="bar"><i style="width: ${used}%;"></i></span>
-                     <span class="m" style="font-size: 12px;${low ? ' color: var(--status-warning);' : ''}">${low ? 'Sắp hết · ' : ''}${st.seats_free}/${st.seats_total} ghế</span>
-                     ${st.end_time ? `<span class="m" style="font-size: 11.5px;">~${st.end_time} kết thúc</span>` : ''}
+                     <span class="m" style="font-size: var(--fs-xs);${low ? ' color: var(--color-warning);' : ''}">${low ? 'Sắp hết · ' : ''}${st.seats_free}/${st.seats_total} ghế</span>
+                     ${st.end_time ? `<span class="m" style="font-size: var(--fs-xs);">~${st.end_time} kết thúc</span>` : ''}
                    </button>`;
         }).join('')}</div>
           </div>`).join('');
     window.__showtimes = r.showtimes;
   } catch (e) {
-    box.innerHTML = `<p class="m" style="color: #dc2626;">Không tải được suất chiếu (${esc(e.message)}).</p>`;
+    box.innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được suất chiếu (${esc(e.message)}).</p>`;
   }
 }
 
@@ -153,6 +151,6 @@ function pickShowtime(id) {
     renderDates();
     await loadShowtimes();
   } catch (e) {
-    document.getElementById('showtime-groups').innerHTML = `<p class="m" style="color: #dc2626;">Không tải được dữ liệu (${esc(e.message)}).</p>`;
+    document.getElementById('showtime-groups').innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được dữ liệu (${esc(e.message)}).</p>`;
   }
 })();

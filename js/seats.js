@@ -186,16 +186,16 @@ function renderTypes() {
   document.getElementById('tt-list').innerHTML = Object.entries(TYPES).map(([code, t]) => {
     const n = code === 'ADULT' ? adults : (typeCounts[code] || 0);
     const canAdd = code !== 'ADULT' && adults > 0 && !(code === 'STUDENT' && n >= 1);
-    return `<div style="border: 1.5px solid ${n ? 'var(--a, #005198)' : 'var(--border-dark, #cbd5e1)'}; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
+    return `<div style="border: 1.5px solid ${n ? 'var(--beta-orange)' : 'var(--slate-200)'}; border-radius: var(--radius-sm); padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
           <div style="min-width: 0;">
-            <b style="font-size: 14px;">${esc(t.label)}</b>${t.off ? ` <span style="color: #15803d; font-weight: 800; font-size: 12.5px;">−${Pay.vnd(t.off)}</span>` : ''}
-            ${t.note ? `<div class="m" style="font-size: 12px; line-height: 1.4;">${esc(t.note)}</div>` : ''}
+            <b style="font-size: var(--fs-sm);">${esc(t.label)}</b>${t.off ? ` <span style="color: var(--color-success); font-weight: 800; font-size: var(--fs-xs);">−${Pay.vnd(t.off)}</span>` : ''}
+            ${t.note ? `<div class="m" style="font-size: var(--fs-xs); line-height: 1.4;">${esc(t.note)}</div>` : ''}
           </div>
-          ${code === 'ADULT' ? `<b style="font-size: 16px; min-width: 24px; text-align: center;" aria-label="Số vé người lớn">${n}</b>` : `
+          ${code === 'ADULT' ? `<b style="font-size: var(--fs-md); min-width: 24px; text-align: center;" aria-label="Số vé người lớn">${n}</b>` : `
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <button type="button" class="o" style="min-width: 34px; min-height: 34px; padding: 0;" aria-label="Bớt vé ${esc(t.label)}" data-on-click="changeType('${code}', -1)" ${n ? '' : 'disabled'}>−</button>
+            <button type="button" class="qty-btn" aria-label="Bớt vé ${esc(t.label)}" data-on-click="changeType('${code}', -1)" ${n ? '' : 'disabled'}>−</button>
             <b style="min-width: 20px; text-align: center;" aria-live="polite">${n}</b>
-            <button type="button" class="o" style="min-width: 34px; min-height: 34px; padding: 0;" aria-label="Thêm vé ${esc(t.label)}" data-on-click="changeType('${code}', 1)" ${canAdd ? '' : 'disabled'}>+</button>
+            <button type="button" class="qty-btn" aria-label="Thêm vé ${esc(t.label)}" data-on-click="changeType('${code}', 1)" ${canAdd ? '' : 'disabled'}>+</button>
           </div>`}
         </div>`;
   }).join('');
@@ -287,7 +287,7 @@ function setupAutoPick() {
     best.ids.forEach(id => { const el = document.querySelector('.r i[data-id="' + id + '"]'); if (el) el.click(); });
     const first = document.querySelector('.r i[data-id="' + best.ids[0] + '"]');
     if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    msg.style.color = '#15803d';
+    msg.style.color = 'var(--color-success)';
     msg.textContent = 'Đã chọn ' + best.ids.join(', ');
   };
 }

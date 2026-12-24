@@ -322,9 +322,9 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `npm test` | 73 kiểm thử nghiệp vụ (3 tầng, phân quyền, giá, ghế, Beta Club, cổng ví, Supabase giả 1.000 dòng…) |
+| `npm test` | 100 kiểm thử nghiệp vụ (3 tầng, phân quyền, giá, ghế, Beta Club, cổng ví, Supabase giả 1.000 dòng…) |
 | `npm run test:e2e` | 11 bước trên trình duyệt thật: đăng ký → phim → ghế → combo → VietQR (sandbox) → vé mã vạch → quầy soát → điện thoại / mua vé nhanh / admin. `E2E_SHOTS=<thư mục>` để chụp màn hình |
-| `npm run test:pages` | 33 trang × 2 cỡ màn hình: lỗi JS, tràn ngang, CSP. `PAGE_LANG=en` cho tiếng Anh; `PAGE_BASE=https://…` chạy thẳng trên web thật (chỉ xem) |
+| `npm run test:pages` | 33 trang × 2 cỡ màn hình: lỗi JS, tràn ngang, CSP; quét mã nguồn trang khách tìm màu, cỡ chữ, bo góc viết thẳng và chữ kỹ thuật còn hiện cho khách. `PAGE_LANG=en` cho tiếng Anh; `PAGE_BASE=https://…` chạy thẳng trên web thật (chỉ xem) |
 | `npm run test:a11y -- --all` | Trợ năng (axe-core) 18 trang |
 | `node tools/i18n-extract.js <url> en` | Liệt kê câu chưa dịch (chỉ chạy ở máy) |
 | `npm run backup` | Sao lưu dữ liệu |
@@ -367,6 +367,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 13 (khóa luận v23, ĐX-07, 12, 13, 14) | Bỏ cấp vé bù, tiền về muộn hoàn ngay; đơn quá 24 giờ thành `FAILED` và báo khách; đối soát 2 phút/lần trong 30 phút đầu; tổng kết ngày và xử lý ngoại lệ cho Kế toán; không bán trùng ghế khi đơn được xử lý trễ. Không đổi cấu trúc database |
 | Đợt 14 (khóa luận v23, ĐX-02, 03, 04, 08, 09, 15, 20) | Xác minh thẻ HSSV tại quầy; quầy xác nhận giấy tờ và lưu số điện thoại; soát vé nhắc thẻ và combo chưa nhận, thu chênh lệch vào ca; CSKH gọi báo khách khi hủy suất và ghi nhật ký; chặn mở bán suất thiếu giá; cảnh báo độ tuổi ở trang chọn ghế |
 | Đợt 15 (khóa luận v23, ĐX-10, 16, 17, 18, 19, 21) | Ba hạng thẻ xét theo năm, tỷ lệ tích điểm mới, 1 điểm = 1 đ, combo sinh nhật tại quầy; khách tự hủy vé trực tuyến, trả và thu hồi điểm, trừ phần điểm thiếu vào tiền hoàn |
+| Đợt A giao diện (24/12/2026) | Trang khách dùng chung một bộ biến màu, 7 cỡ chữ, 3 mức bo góc và một kiểu nút, nhãn tuổi, thẻ, ô nhập, thanh bước (trước đó trang đặt vé, chọn ghế, thanh toán có bộ màu đỏ riêng); từ trang combo tới trang vé, đầu trang hiện đúng rạp của đơn; câu chữ dễ hiểu ở trang xác minh và lịch sử đơn; bỏ dấu Bộ Công Thương vì web là đồ án. Không đổi database và nghiệp vụ. Đợt B (luồng mua vé trên điện thoại) làm tiếp |
 
 ---
 
@@ -405,4 +406,5 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - Không bao giờ đưa khóa bí mật vào mã nguồn, commit hay tài liệu.
 - Commit message tiếng Việt, mô tả lý do; kết thúc bằng dòng `Co-Authored-By` theo quy ước của trợ lý.
 - **Không viết script / sự kiện thẳng trong HTML** (CSP chặn): mã trang để ở `js/<trang>.js` (script thường, đúng thứ tự như cũ); nút gọi hàm bằng `data-on-click="tenHam('a', this)"` (cả `data-on-change` / `-input` / `-submit` / `-keydown`), ảnh lỗi dùng `data-fallback="images/x.png"` (hoặc `hide` / `none` / `badge`). Giá trị `data-on-*` chỉ là lời gọi hàm (không gán biến, không `if`) – cần phức tạp hơn thì viết một hàm có tên. Hàm khai báo bằng `const`/`let` phải gán thêm lên `window`. `npm run test:pages` quét mã nguồn và báo mọi vi phạm.
+- **Giao diện trang khách lấy màu, cỡ chữ, bo góc từ biến trong `css/prototype-theme.css`** (`--beta-*`, `--slate-*`, `--color-*`, `--fs-*`, `--radius-*`), không viết `#mã-màu` hay `px` cỡ chữ vào trang. Thành phần dùng chung: nút `.btn` + `-primary` (cam, một nút chính mỗi màn hình) / `-secondary` / `-outline` / `-on-dark` / `-danger`, cỡ `-lg` / `-sm`; thẻ `.card`; ô nhập `.form-input`; thanh bước `.steps`; nút số lượng `.qty-btn`; nhãn tuổi luôn gọi `Pay.ageBadge()` / `Pay.setAge()`. `npm run test:pages` báo lỗi khi vi phạm. `admin.html` có bộ biến riêng; `404.html`, `offline.html` tự chứa CSS.
 - Mỗi tính năng có kiểm thử trong `tools/smoke-test.js` (và e2e khi đụng luồng giao diện); chạy `npm test` trước khi đẩy.

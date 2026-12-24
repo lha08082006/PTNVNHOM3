@@ -20,13 +20,13 @@ function renderCheckoutCombos() {
           <div class="combo-item-row">
             <div class="combo-thumb"><img src="${esc(c.img || 'images/combo.webp')}" alt="${esc(c.name)}" loading="lazy"></div>
             <div style="flex: 1; min-width: 0;">
-              <div style="font-weight: 700; font-size: 15px;">${esc(c.name)}</div>
-              <div class="m" style="font-size: 12.5px; line-height: 1.4;">${esc(c.desc || '')} · <strong style="color: var(--status-warning);">${vnd(c.price)}</strong></div>
+              <div style="font-weight: 700; font-size: var(--fs-md);">${esc(c.name)}</div>
+              <div class="m" style="font-size: var(--fs-xs); line-height: 1.4;">${esc(c.desc || '')} · <strong style="color: var(--color-warning);">${vnd(c.price)}</strong></div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-              <button type="button" class="o qty-btn-sm" aria-label="Bớt ${esc(c.name)}" data-on-click="changeQty('${k}', -1)">−</button>
-              <b id="qty-${k}" aria-live="polite" style="min-width: 22px; text-align: center; font-size: 15px;">0</b>
-              <button type="button" class="o qty-btn-sm" aria-label="Thêm ${esc(c.name)}" data-on-click="changeQty('${k}', 1)">+</button>
+              <button type="button" class="qty-btn" aria-label="Bớt ${esc(c.name)}" data-on-click="changeQty('${k}', -1)">−</button>
+              <b id="qty-${k}" aria-live="polite" style="min-width: 22px; text-align: center; font-size: var(--fs-md);">0</b>
+              <button type="button" class="qty-btn" aria-label="Thêm ${esc(c.name)}" data-on-click="changeQty('${k}', 1)">+</button>
             </div>
           </div>`).join('');
 }
@@ -88,7 +88,7 @@ function parseParams() {
 
   const movieObj = (window.Pay && Pay.getMovie) ? Pay.getMovie(currentMovie) : (MOVIE_DETAILS[currentMovie] || MOVIE_DETAILS['linh-gioi-dai-chien']);
   document.getElementById('summary-movie-title').textContent = movieObj.shortTitle || movieObj.title;
-  document.getElementById('summary-movie-age').textContent = movieObj.age;
+  Pay.setAge(document.getElementById('summary-movie-age'), movieObj.age);
   const ageLbl = document.getElementById('terms-age-label');
   if (ageLbl && movieObj.age && movieObj.age !== 'P') ageLbl.textContent = ' (' + movieObj.age + ')';
   document.getElementById('summary-movie-poster').src = movieObj.poster;
@@ -124,7 +124,7 @@ async function applyVoucher() {
   const msgEl = document.getElementById('voucher-msg');
   if (!code) {
     msgEl.textContent = 'Vui lòng nhập mã giảm giá!';
-    msgEl.style.color = '#ef4444';
+    msgEl.style.color = 'var(--color-danger)';
     return;
   }
   try {
@@ -132,13 +132,13 @@ async function applyVoucher() {
     voucherCode = v.code;
     VOUCHER_DEF = v;
     msgEl.textContent = '✓ Áp dụng thành công mã ' + v.code + (v.label ? ': ' + v.label : '') + '!';
-    msgEl.style.color = 'var(--status-live)';
+    msgEl.style.color = 'var(--color-success)';
   } catch (e) {
     voucherCode = null;
     VOUCHER_DEF = null;
     discountAmount = 0;
     msgEl.textContent = e.message || 'Mã giảm giá không hợp lệ hoặc đã hết lượt dùng.';
-    msgEl.style.color = '#ef4444';
+    msgEl.style.color = 'var(--color-danger)';
     document.getElementById('summary-discount-row').style.display = 'none';
   }
   calcTotal();
@@ -171,10 +171,10 @@ function calcTotal() {
       const dow = SHOWTIME ? new Date(new Date(SHOWTIME.starts_at).getTime() + 7 * 3600e3).getUTCDay() : null;
       discountAmount = BetaCatalog.voucherDiscount(VOUCHER_DEF.code, VOUCHER_DEF, { base: baseSeatPrice + comboTotal, combo_total: comboTotal, seat_count: selectedSeatsStr.split(',').filter(Boolean).length, show_dow: dow });
       msgEl.textContent = '✓ Áp dụng mã ' + VOUCHER_DEF.code + ': giảm ' + Pay.vnd(discountAmount) + (VOUCHER_DEF.label ? ' (' + VOUCHER_DEF.label + ')' : '') + '.';
-      msgEl.style.color = 'var(--status-live)';
+      msgEl.style.color = 'var(--color-success)';
     } catch (e) {
       msgEl.textContent = e.message;
-      msgEl.style.color = '#ef4444';
+      msgEl.style.color = 'var(--color-danger)';
     }
   }
   if (dRow) dRow.style.display = discountAmount ? 'flex' : 'none';
@@ -286,6 +286,7 @@ async function doCheckout() {
   }
   currentMovie = SHOWTIME.movie_key;
   currentCinema = SHOWTIME.cinema;
+  Pay.showOrderCinema(currentCinema);
   currentDate = SHOWTIME.date_label;
   currentTime = SHOWTIME.time;
   const [pr] = await Promise.all([Pay.pricing(), Pay.combos()]);

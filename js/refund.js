@@ -5,9 +5,9 @@ const orderCode = (urlParams.get('order') || urlParams.get('code') || '').toUppe
 // Đợt 10: mở trang mà không có mã đơn -> không hiện số liệu mẫu, hướng khách đi tra cứu
 function showMissingOrder() {
   const main = document.querySelector('main') || document.body;
-  main.innerHTML = '<section style="max-width: 520px; margin: 40px auto; padding: 28px 22px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; text-align: center;">' +
-    '<h1 style="font-size: 22px; color: #005198; margin: 0 0 8px;">Thiếu mã đơn hàng</h1>' +
-    '<p style="color: #475569; margin: 0 0 18px; line-height: 1.6;">Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.</p>' +
+  main.innerHTML = '<section style="max-width: 520px; margin: 40px auto; padding: 28px 22px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); text-align: center;">' +
+    '<h1 style="font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 8px;">Thiếu mã đơn hàng</h1>' +
+    '<p style="color: var(--slate-600); margin: 0 0 18px; line-height: 1.6;">Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.</p>' +
     '<div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></div></section>';
 }
 // Chạy sau khi các đoạn mã còn lại của trang đã gắn sự kiện xong (chúng tìm phần tử trong <main>)
@@ -26,7 +26,7 @@ function lockForm(message) {
   if (!form) return;
   form.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   const box = document.createElement('div');
-  box.style.cssText = 'padding: 12px 14px; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 13.5px; line-height: 1.55;';
+  box.style.cssText = 'padding: 12px 14px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.55;';
   box.innerHTML = message + ` <a href="${trackUrl}" style="font-weight: 700;">Xem trạng thái đơn →</a>`;
   form.prepend(box);
 }

@@ -319,7 +319,7 @@
       var bar = document.createElement('div');
       bar.id = 'maint-bar';
       bar.setAttribute('role', 'alert');
-      bar.style.cssText = 'background:#b91c1c;color:#fff;padding:10px 14px;text-align:center;font:700 14px/1.45 "Be Vietnam Pro",system-ui,sans-serif';
+      bar.style.cssText = 'background:var(--color-danger);color:var(--white);padding:10px 14px;text-align:center;font:700 var(--fs-sm)/1.45 "Be Vietnam Pro",system-ui,sans-serif';
       bar.textContent = 'Đặt vé online đang tạm ngưng để bảo trì. Bạn vẫn xem được lịch chiếu; vui lòng mua vé tại quầy hoặc quay lại sau.';
       document.body.insertBefore(bar, document.body.firstChild);
     };
@@ -353,7 +353,7 @@
         if (!s || box.querySelector('[data-pm="' + m.id + '"]')) return;
         var b = document.createElement('span');
         b.setAttribute('data-pm', m.id);
-        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:12px;font-weight:800';
+        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:var(--fs-xs);font-weight:800';
         b.textContent = s[0];
         box.appendChild(b);
       });

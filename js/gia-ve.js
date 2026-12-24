@@ -6,12 +6,12 @@
   const vnd = (n) => Pay.vnd(n);
 
   const TYPES = [
-    ['standard', '#fff; box-shadow: inset 0 0 0 1.5px #64748b', 'Hàng A – E. Ghế đơn tiêu chuẩn.'],
-    ['vip', '#f59e0b', 'Hàng F – G. Vị trí trung tâm, góc nhìn đẹp nhất.'],
-    ['sweetbox', '#ec4899', 'Hàng H. Ghế đôi cho 2 người, giá tính cho cả cặp.'],
+    ['standard', 'var(--white); box-shadow: inset 0 0 0 1.5px var(--slate-600)', 'Hàng A – E. Ghế đơn tiêu chuẩn.'],
+    ['vip', 'var(--color-warning-soft); box-shadow: inset 0 0 0 2px var(--color-warning-line)', 'Hàng F – G. Vị trí trung tâm, góc nhìn đẹp nhất.'],
+    ['sweetbox', 'var(--seat-double-soft); box-shadow: inset 0 0 0 1.5px var(--seat-double-line)', 'Hàng H. Ghế đôi cho 2 người, giá tính cho cả cặp.'],
   ];
   $('gv-cards').innerHTML = TYPES.map(([k, color, d]) =>
-    `<div class="gv-card"><div class="t"><span class="sw" style="background:${color}"></span>${esc(C.SEAT_LABEL[k])}</div>` +
+    `<div class="card"><div class="t"><span class="sw" style="background:${color}"></span>${esc(C.SEAT_LABEL[k])}</div>` +
     `<div class="p">${vnd(C.SEAT_PRICES[k])}</div><div class="d">${esc(d)}</div></div>`).join('');
   await Pay.combos();
   $('gv-combos').innerHTML = Object.values(C.COMBOS).map((c) => `<div class="gv-combo"><b>${esc(c.name)}</b><span>${vnd(c.price)}</span></div>`).join('');
@@ -33,7 +33,7 @@
     // Máy chủ chưa bật loại vé ưu đãi nào: nói rõ, không để mục trống gây hiểu nhầm là đang có ưu đãi
     if (!specialTypes.length) { $('gv-types-sub').textContent = 'Hiện chưa áp dụng vé ưu đãi theo đối tượng (HSSV, trẻ em, người cao tuổi). Mọi vé tính theo giá niêm yết ở trên.'; }
     $('gv-types').innerHTML = specialTypes.map(([, t]) =>
-      `<div class="gv-combo"><b>${esc(t.label)}</b><span>Giảm ${vnd(t.off)}</span>${t.note ? `<small class="m" style="display:block;font-size:12px;line-height:1.4;margin-top:4px;">${esc(t.note)}</small>` : ''}</div>`).join('');
+      `<div class="gv-combo"><b>${esc(t.label)}</b><span>Giảm ${vnd(t.off)}</span>${t.note ? `<small class="m" style="display:block;font-size:var(--fs-xs);line-height:1.4;margin-top:4px;">${esc(t.note)}</small>` : ''}</div>`).join('');
   } catch (e) {
     $('gv-rules').innerHTML = '<tr><td colspan="6" class="m">Không tải được bảng giá. <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></td></tr>';
   }
@@ -51,7 +51,7 @@
     const rows = (cn.cinemas || []).map((c) => {
       const x = sum[c.id] || { count: 0 };
       const p = (k) => x[k] || [];
-      return `<tr><td><strong>${esc(c.name)}</strong>${c.city ? '<div class="m" style="font-size:12.5px">' + esc(c.city) + '</div>' : ''}</td>` +
+      return `<tr><td><strong>${esc(c.name)}</strong>${c.city ? '<div class="m" style="font-size:var(--fs-xs)">' + esc(c.city) + '</div>' : ''}</td>` +
         `<td class="num">${range(p('standard'))}</td><td class="num">${range(p('vip'))}</td><td class="num">${range(p('sweetbox'))}</td>` +
         `<td>${x.count}</td><td>${x.count ? `<a href="schedule.html?cinema=${encodeURIComponent(c.id)}">Lịch chiếu →</a>` : '<span class="m">Chưa có suất</span>'}</td></tr>`;
     });

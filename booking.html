@@ -16,137 +16,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    :root {
-      --a: #c53030;
-      --bg-dark: #f8fafc;
-      --card-dark: #ffffff;
-      --border-dark: #e2e8f0;
-      --text-light: #0f172a;
-      --text-muted: #475569;
-      --status-live: #047857;
-      --status-warning: #b45309;
-    }
-
     body {
       margin: 0;
-      background: var(--bg-dark);
-      color: var(--text-light);
-      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      background: var(--slate-50);
+      color: var(--slate-900);
+      font-family: var(--font-main);
       padding-bottom: 70px;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    h1,
-    h2,
-    h3,
-    p {
-      margin: 0;
-    }
-
-    .b,
-    .o,
-    input,
-    select {
-      font: inherit;
-      min-height: 44px;
-      border-radius: 8px;
-      padding: 0 16px;
-    }
-
-    .b {
-      border: 0;
-      background: #d63a1c;
-      color: #ffffff;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.2s, transform 0.15s;
-    }
-
-    /* Chưa chọn suất: nút ở trạng thái chờ, chữ vẫn đủ tương phản (trước đây làm mờ 50% chỉ còn 2,2:1) */
-    .b.b-wait, .b.b-wait:hover { background: #e2e8f0 !important; color: #334155 !important; box-shadow: none; cursor: not-allowed; pointer-events: none; }
-    #step-seats[aria-disabled="true"] { cursor: default; }
-    .b:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(255, 90, 60, 0.35);
-    }
-
-    .o {
-      border: 1.5px solid var(--border-dark);
-      background: #ffffff;
-      color: var(--text-light);
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s, border-color 0.2s;
-    }
-
-    .o:hover {
-      border-color: #cbd5e1;
-      background: #f1f5f9;
-    }
-
-    input,
-    select {
-      border: 1.5px solid var(--border-dark);
-      background: #ffffff;
-      color: var(--text-light);
-      outline: none;
-    }
-
-    input:focus,
-    select:focus {
-      border-color: var(--a);
-      box-shadow: 0 0 0 3px rgba(255, 90, 60, 0.15);
-    }
-
-    input[type=radio],
-    input[type=checkbox] {
-      min-height: 0;
-      width: 18px;
-      height: 18px;
-      padding: 0;
-    }
-
-    .c {
-      background: var(--card-dark);
-      border: 1px solid var(--border-dark);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 4px 15px rgba(0, 81, 152, 0.05);
-    }
-
-    .m {
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    .f {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
     }
 
     .g {
@@ -161,10 +42,10 @@
       gap: 6px;
       min-width: 130px;
       padding: 12px;
-      border: 1.5px solid var(--border-dark);
-      border-radius: 10px;
-      background: #ffffff;
-      color: var(--text-light);
+      border: 1.5px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      background: var(--white);
+      color: var(--slate-900);
       font: inherit;
       text-align: left;
       cursor: pointer;
@@ -172,18 +53,18 @@
     }
 
     .sl:hover:not([disabled]) {
-      border-color: var(--a);
-      background: #fff5f3;
+      border-color: var(--beta-orange);
+      background: var(--beta-orange-soft);
     }
 
     .sl.on {
-      border-color: var(--a);
-      box-shadow: 0 0 0 1.5px var(--a);
-      background: #fff5f3;
+      border-color: var(--beta-orange);
+      box-shadow: 0 0 0 1.5px var(--beta-orange);
+      background: var(--beta-orange-soft);
     }
 
     .sl[disabled] {
-      background: #f1f5f9;
+      background: var(--slate-100);
       opacity: .65;
       cursor: not-allowed;
     }
@@ -191,57 +72,27 @@
     .bar {
       display: block;
       height: 6px;
-      border-radius: 3px;
-      background: #e2e8f0;
+      border-radius: var(--radius-full);
+      background: var(--slate-200);
       overflow: hidden;
     }
 
     .bar i {
       display: block;
       height: 6px;
-      border-radius: 3px;
-      background: var(--status-live);
+      border-radius: var(--radius-full);
+      background: var(--color-success);
     }
 
     .lo .bar i {
-      background: var(--status-warning);
+      background: var(--color-warning);
     }
 
     .ln {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      font-size: 14px;
-    }
-
-    .st {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .st.active {
-      color: #005198;
-    }
-
-    .st b {
-      display: flex;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      background: #e2e8f0;
-      color: #475569;
-    }
-
-    .st.active b {
-      background: #d63a1c;
-      color: #ffffff;
-      font-weight: 800;
+      font-size: var(--fs-sm);
     }
 
     /* Live pulse animation */
@@ -263,7 +114,7 @@
     }
 
     .live-dot {
-      color: var(--status-live);
+      color: var(--color-success);
       display: inline-block;
       animation: live-pulse 1.8s infinite ease-in-out;
     }
@@ -274,12 +125,8 @@
         padding: 20px 16px !important;
       }
 
-      .booking-header-bar {
-        padding-bottom: 12px;
-      }
-
       h2:has(#detail-movie-title) {
-        font-size: 18px !important;
+        font-size: var(--fs-lg) !important;
         line-height: 1.3;
       }
     }
@@ -293,7 +140,7 @@
   <div class="top-header-official">
     <div class="container top-header-inner">
       <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
       </div>
       <div class="top-auth-links">
         <a href="auth.html#login">Đăng nhập</a>
@@ -319,7 +166,7 @@
           <option>Đang tải rạp...</option>
         </select>
         <span
-          style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
+          style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
 
       <!-- Main Navigation Menu -->
@@ -342,21 +189,16 @@
 
     <h1 class="sr-only">Chọn suất chiếu</h1>
     <!-- Các bước đặt vé Stepper -->
-    <ol aria-label="Các bước đặt vé"
-      style="display: flex; gap: 24px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0;">
-      <li class="st active">
+    <ol class="steps" aria-label="Các bước đặt vé">
+      <li class="active" aria-current="step">
         <b>1</b> Chọn suất &amp; vé
       </li>
-      <li class="st">
-        <a id="step-seats" aria-disabled="true" style="display: flex; align-items: center; gap: 8px;">
+      <li>
+        <a id="step-seats" aria-disabled="true">
           <b>2</b> Chọn ghế
         </a>
       </li>
-      <li class="st">
-        <span style="display: flex; align-items: center; gap: 8px;">
-          <b>3</b> Thanh toán
-        </span>
-      </li>
+      <li><b>3</b> Thanh toán</li>
     </ol>
 
     <!-- Bố cục 2 cột chính -->
@@ -366,23 +208,22 @@
       <div style="flex: 1 1 560px; display: flex; flex-direction: column; gap: 16px;">
 
         <!-- Card Thông Tin Phim Được Chọn -->
-        <div class="c" style="display: flex; gap: 16px; align-items: center;">
+        <div class="card" style="display: flex; gap: 16px; align-items: center;">
           <div role="img" aria-label="Poster phim"
-            style="flex: none; width: 76px; height: 112px; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, #c53030, #7A2E8E); box-shadow: 0 4px 14px rgba(0,0,0,0.4);">
+            style="flex: none; width: 76px; height: 112px; border-radius: var(--radius-sm); overflow: hidden; background: linear-gradient(160deg, var(--beta-orange), var(--seat-double)); box-shadow: 0 4px 14px rgba(0,0,0,0.4);">
             <img id="detail-movie-poster" src="images/400x633-145627-230926-40.jpg" alt="Poster"
               style="width: 100%; height: 100%; object-fit: cover;" data-fallback="none">
           </div>
           <div>
             <h2
-              style="font-size: 24px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              style="font-size: var(--fs-xl); font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <span id="detail-movie-title">LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ</span>
-              <span id="detail-movie-age"
-                style="background: #d63a1c; color: #ffffff; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px;">T18</span>
+              <span id="detail-movie-age" class="badge badge-age-18">T18</span>
             </h2>
             <p class="m" id="detail-movie-meta" style="margin-bottom: 4px;">Hành động, Giả tưởng, Thần thoại · 128 phút ·
               Tiếng Trung - Phụ đề Tiếng Việt</p>
             <p class="m" id="detail-cinema-current">Rạp đang chọn: <strong id="cinema-name-tag"
-                style="color: var(--status-warning);">Beta Thanh Xuân</strong> (đổi ở thanh công cụ trên)</p>
+                style="color: var(--color-warning);">Beta Thanh Xuân</strong> (đổi ở thanh công cụ trên)</p>
           </div>
         </div>
 
@@ -391,8 +232,8 @@
         </div>
 
         <!-- Khối Chọn Suất Chiếu (Thời Gian Thực) -->
-        <section class="c" style="display: flex; flex-direction: column; gap: 14px;">
-          <h3 style="font-size: 18px; font-weight: 800;">Chọn suất chiếu</h3>
+        <section class="card" style="display: flex; flex-direction: column; gap: 14px;">
+          <h3 style="font-size: var(--fs-lg); font-weight: 800;">Chọn suất chiếu</h3>
           <p class="m" style="display: flex; align-items: center; gap: 6px;">
             <span class="live-dot">●</span> Số ghế trống cập nhật theo thời gian thực
           </p>
@@ -404,10 +245,10 @@
       </div>
 
       <!-- Cột phải: Khối Tóm Tắt (Sticky Sidebar) -->
-      <aside class="c"
+      <aside class="card"
         style="flex: 0 1 360px; width: 100%; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px;">
         <h3
-          style="font-size: 18px; font-weight: 800; border-bottom: 1px solid var(--border-dark); padding-bottom: 10px;">
+          style="font-size: var(--fs-lg); font-weight: 800; border-bottom: 1px solid var(--slate-200); padding-bottom: 10px;">
           Tóm tắt</h3>
 
         <p class="ln">
@@ -422,7 +263,7 @@
 
         <p class="ln">
           <span class="m">Suất chiếu</span>
-          <span id="summary-showtime" style="font-weight: 700; color: var(--status-warning);">Hôm nay · 12:15</span>
+          <span id="summary-showtime" style="font-weight: 700; color: var(--color-warning);">Hôm nay · 12:15</span>
         </p>
 
         <p class="ln">
@@ -431,20 +272,19 @@
         </p>
 
         <p class="m"
-          style="border-top: 1px solid var(--border-dark); padding-top: 12px; line-height: 1.5; font-size: 13px;">
+          style="border-top: 1px solid var(--slate-200); padding-top: 12px; line-height: 1.5; font-size: var(--fs-sm);">
           Giá vé tính theo loại ghế (Ghế Thường / VIP / Ghế Đôi Sweetbox) ở bước tiếp theo.
         </p>
 
         <p class="m" data-hold
-          style="background: #f1f5f9; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.5; border: 1px solid var(--border-dark);">
+          style="background: var(--slate-100); border-radius: var(--radius-sm); padding: 12px; font-size: var(--fs-sm); line-height: 1.5; border: 1px solid var(--slate-200);">
           <span class="live-dot">●</span> Còn <strong id="summary-available-count"
-            style="color: var(--status-live);">85</strong> ghế trống, cập nhật trực tiếp. Ghế được giữ 10 phút khi bạn
+            style="color: var(--color-success);">85</strong> ghế trống, cập nhật trực tiếp. Ghế được giữ 10 phút khi bạn
           bấm Tiếp tục thanh toán.
         </p>
 
         <!-- Nút Tiến Tới Chọn Ghế -->
-        <a id="btn-submit-seats" href="seats.html" class="b"
-          style="min-height: 48px; font-size: 15px; border-radius: 10px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <a id="btn-submit-seats" href="seats.html" class="btn btn-primary btn-lg">
           Chọn ghế →
         </a>
       </aside>

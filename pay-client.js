@@ -285,6 +285,21 @@ const Pay = {
   // Đơn bắp nước (Đợt 2) không có phim: trả "phim giả" để các trang hiển thị chung một khung
   FNB_MOVIE: { title: "ĐƠN BẮP NƯỚC", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
   movieOf(o) { return o && o.kind === "FNB" ? Pay.FNB_MOVIE : Pay.getMovie(o && o.movie_key); },
+  // Nhãn độ tuổi: một mức một màu trên mọi trang (P xanh lá, K xanh đậm, T13 vàng, T16 cam, T18 đỏ)
+  ageClass(age) {
+    const a = String(age || "").toUpperCase();
+    return "badge badge-age-" + (/18/.test(a) ? "18" : /16/.test(a) ? "16" : /13/.test(a) ? "13" : a === "K" ? "k" : "p");
+  },
+  ageBadge(age) {
+    const a = String(age || "").replace(/[^\w]/g, "").toUpperCase();
+    return a ? '<span class="' + Pay.ageClass(a) + '">' + a + "</span>" : "";
+  },
+  setAge(el, age) {
+    if (!el) return;
+    el.hidden = !age;
+    el.textContent = age || "";
+    el.className = Pay.ageClass(age);
+  },
   // Dòng mô tả suất / ghế (đơn bắp nước: nơi nhận)
   slotText(o) {
     if (o && o.kind === "FNB") return (o.cinema || "") + " · nhận tại quầy trong 30 ngày";
@@ -347,6 +362,28 @@ const Pay = {
     try { return (await Pay.catalog("showtime", { id })).showtime; } catch (e) { return null; }
   },
 
+  // Lịch sử đơn ghi cho nhân viên (còn hiện ở trang quản trị) -> câu dễ hiểu cho khách ở trang đơn hàng
+  historyNote(note) {
+    return [
+      [/^Webhook SePay/, "Ngân hàng báo có tiền"],
+      [/^(?:Short Polling lần \d+|Final Check lần \d+|Tra cứu theo yêu cầu|Tra cứu khi khách bấm hủy)/, "Đã kiểm tra với ngân hàng"],
+      [/cổng báo SUCCESS (.+?), khớp mã đơn – xuất vé/, "đã nhận $1, xuất vé"],
+      [/nhả ghế, hủy mã QR, đưa vào danh sách quét \(ScanList\) (\d+) giờ/, "nhả ghế, hủy mã QR; hệ thống tiếp tục kiểm tra với ngân hàng trong $1 giờ"],
+      [/^Hết cửa sổ đối soát (\d+) giờ/, "Đã kiểm tra với ngân hàng trong $1 giờ"],
+      [/^Kiểm tra chéo thất bại: nhận (.+?) nhưng đơn (.+?) – chuyển CSKH kiểm tra/, "Số tiền nhận được ($1) không khớp giá trị đơn ($2), CSKH đang kiểm tra"],
+      [/Refund API/, "lệnh hoàn tiền"]
+    ].reduce((s, [re, to]) => s.replace(re, to), String(note || ""));
+  },
+
+  // Đầu trang từ bước combo tới trang vé: hiện rạp của đơn, không cho đổi rạp giữa chừng
+  showOrderCinema(name) {
+    if (!name) return;
+    document.querySelectorAll("[data-order-cinema]").forEach((el) => {
+      el.querySelector("strong").textContent = name;
+      el.hidden = false;
+    });
+  },
+
   // Đồng bộ hóa thông tin phim & hóa đơn trên giao diện động
   renderInvoice(ord) {
     if (!ord) return;
@@ -370,7 +407,7 @@ const Pay = {
     seatsEls.forEach(el => { el.textContent = s + ' (' + count + ' ghế)'; });
 
     const ageEls = document.querySelectorAll('#invoice-movie-age, #summary-movie-age, #ticket-movie-age, .dynamic-movie-age');
-    ageEls.forEach(el => { el.textContent = m.age; });
+    ageEls.forEach(el => Pay.setAge(el, m.age));
 
     const posterEls = document.querySelectorAll('#invoice-movie-poster, #summary-movie-poster, .dynamic-movie-poster');
     posterEls.forEach(el => { if (m.poster) el.src = m.poster; });

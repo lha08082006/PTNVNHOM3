@@ -110,7 +110,7 @@ window.addEventListener('hashchange', () => switchToView(location.hash.slice(1) 
 
 function forgotMsg(text, ok) {
   const el = document.getElementById('forgot-msg');
-  el.textContent = text; el.style.color = ok ? '#15803d' : '#dc2626'; el.style.display = text ? 'block' : 'none';
+  el.textContent = text; el.style.color = ok ? 'var(--color-success)' : 'var(--color-danger)'; el.style.display = text ? 'block' : 'none';
 }
 async function sendResetCode() {
   const btn = document.getElementById('btn-send-code');

@@ -63,11 +63,11 @@ function unlockReportButton() {
   const btn = document.getElementById('btn-report-error');
   if (btn) {
     btn.disabled = false;
-    Object.assign(btn.style, { opacity: '1', cursor: 'pointer', background: '#ffffff', borderColor: '#dc2626', color: '#dc2626', boxShadow: '0 2px 8px rgba(220, 38, 38, 0.12)' });
+    Object.assign(btn.style, { opacity: '1', cursor: 'pointer', background: 'var(--white)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)', boxShadow: '0 2px 8px rgba(220, 38, 38, 0.12)' });
   }
   document.getElementById('btn-report-icon').innerHTML = '<i class=ph-megaphone aria-hidden=true></i>';
   document.getElementById('btn-report-text').innerHTML = 'Báo Cáo Lỗi: Tôi đã chuyển tiền nhưng chưa có vé';
-  document.getElementById('report-countdown-hint').innerHTML = '<span style="color: #16a34a; font-weight: 700;">● Có thể gửi báo cáo ngay</span>';
+  document.getElementById('report-countdown-hint').innerHTML = '<span style="color: var(--color-success); font-weight: 700;">● Có thể gửi báo cáo ngay</span>';
 }
 window.unlockReportButton = unlockReportButton;
 
@@ -102,7 +102,7 @@ async function loadAltPay() {
     if (!methods.length) return;
     const box = document.getElementById('alt-pay');
     box.hidden = false;
-    document.getElementById('alt-pay-list').innerHTML = methods.map(m => '<button type="button" class="btn btn-outline" data-p="' + m.id + '" style="width: 100%; justify-content: center;">' + m.label.replace(/[<>&]/g, '') + '</button>').join('');
+    document.getElementById('alt-pay-list').innerHTML = methods.map(m => '<button type="button" class="btn btn-outline" data-p="' + m.id + '" style="width: 100%;">' + m.label.replace(/[<>&]/g, '') + '</button>').join('');
     box.querySelectorAll('button[data-p]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       document.getElementById('alt-pay-msg').textContent = '';
@@ -129,7 +129,7 @@ function render(o) {
 
   if (o.status === 'PENDING') {
     if (o.paid_amount > 0) {
-      setRadar(`<i class=ph-warning aria-hidden=true></i> <span>Đã nhận <strong>${Pay.vnd(o.paid_amount)}</strong>, còn thiếu <strong>${Pay.vnd(o.remaining_amount)}</strong>. Đang chuyển sang trang chuyển bù...</span>`, '#fef3c7', '#b45309');
+      setRadar(`<i class=ph-warning aria-hidden=true></i> <span>Đã nhận <strong>${Pay.vnd(o.paid_amount)}</strong>, còn thiếu <strong>${Pay.vnd(o.remaining_amount)}</strong>. Đang chuyển sang trang chuyển bù...</span>`, 'var(--color-warning-soft)', 'var(--color-warning)');
       return go('underpay.html?order=' + o.code, 1200);
     }
     // BR-07: hiển thị trạng thái rà soát ngầm của Tầng 1
@@ -138,11 +138,11 @@ function render(o) {
     return;
   }
   if (o.has_ticket) {
-    setRadar(`<i class=ph-check aria-hidden=true></i> <span>${o.status === 'CONFIRMED_LATE' ? 'Đối soát thành công – đã cấp vé bù' : 'Thanh toán thành công – đang xuất vé điện tử'}...</span>`, '#d1fae5', '#065f46');
+    setRadar(`<i class=ph-check aria-hidden=true></i> <span>${o.status === 'CONFIRMED_LATE' ? 'Đối soát thành công – đã cấp vé bù' : 'Thanh toán thành công – đang xuất vé điện tử'}...</span>`, 'var(--color-success-soft)', 'var(--color-success)');
     return go(Pay.routeFor(o));
   }
   // EXPIRED / CANCELLED / REFUND_REQUESTED / REFUNDED / MANUAL_REVIEW
-  setRadar(`<i class=ph-info aria-hidden=true></i> <span>${o.status_label}. Đang chuyển sang trang theo dõi đơn...</span>`, '#e0f2fe', '#075985');
+  setRadar(`<i class=ph-info aria-hidden=true></i> <span>${o.status_label}. Đang chuyển sang trang theo dõi đơn...</span>`, 'var(--beta-blue-soft)', 'var(--beta-navy)');
   go('order.html?code=' + o.code, 1500);
 }
 
@@ -173,7 +173,7 @@ async function triggerSimulation(scenario, extra = {}) {
 window.triggerSimulation = triggerSimulation;
 
 if (!orderCode) {
-  setRadar('<i class=ph-warning aria-hidden=true></i> <span>Thiếu mã đơn hàng. Vui lòng đặt vé lại từ bước chọn ghế.</span>', '#fee2e2', '#991b1b');
+  setRadar('<i class=ph-warning aria-hidden=true></i> <span>Thiếu mã đơn hàng. Vui lòng đặt vé lại từ bước chọn ghế.</span>', 'var(--color-danger-soft)', 'var(--color-danger)');
 } else {
   Pay.watch(orderCode, render, 3000);
   loadAltPay();

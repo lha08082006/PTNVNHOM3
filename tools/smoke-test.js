@@ -2634,6 +2634,27 @@ async function test(name, fn) {
   });
 
 
+  await test('Giao diện: tên phim ngắn phải là một phần của tên đầy đủ (không hiện tên khác giữa các trang)', async () => {
+    const C = require('../catalog');
+    assert.strictEqual(C.shortTitleOf('KHÓA CHẶT CỬA NÀO SUZUME', 'Suzume No Tojimari'), 'Khóa Chặt Cửa Nào Suzume');
+    assert.strictEqual(C.shortTitleOf('BLUE LOCK: THE MOVIE - EPISODE NAGI', 'Blue Lock: Episode Nagi'), 'Blue Lock: Episode Nagi');
+    const films = (await call('catalog', { query: { action: 'movies' } })).data.movies;
+    const words = (s) => s.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    assert.ok(films.length >= 5);
+    for (const m of films) { const full = words(m.title); let i = 0; for (const w of words(m.shortTitle)) { i = full.indexOf(w, i) + 1; assert.ok(i, m.title + ' / ' + m.shortTitle); } }
+  });
+
+  await test('Giao diện: nhãn tuổi mỗi mức một màu; lịch sử đơn hiện cho khách không còn chữ kỹ thuật', async () => {
+    const Pay = require('../pay-client');
+    assert.deepStrictEqual(['P', 'K', 'T13', 'C16', 'T18', ''].map(a => Pay.ageClass(a).replace('badge badge-age-', '')), ['p', 'k', '13', '16', '18', 'p']);
+    assert.strictEqual(Pay.ageBadge('T18'), '<span class="badge badge-age-18">T18</span>');
+    assert.strictEqual(Pay.ageBadge(''), '');
+    const notes = (await S12.find('orders', {}, { order: null, limit: 50000 })).flatMap(o => (o.history || []).map(h => h.note)).filter(Boolean);
+    assert.ok(notes.length > 50);
+    const bad = [...new Set(notes.map(n => Pay.historyNote(n)).filter(n => /webhook|polling|final check|scanlist|SUCCESS|\bAPI\b|đối soát 3 tầng/i.test(n)))];
+    assert.deepStrictEqual(bad, []);
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);

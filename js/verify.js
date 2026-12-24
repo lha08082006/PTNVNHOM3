@@ -16,10 +16,10 @@ document.querySelectorAll('a[href="betabot.html"]').forEach(a => { a.href = 'bet
 
 // Lịch Tầng 1 (giây tính từ lúc tạo đơn) – khớp lib/flow.js
 const STEPS = [
-  { at: 0, end: 120, label: 'Chờ ngân hàng báo kết quả qua Webhook (tối đa 2 phút)' },
-  { at: 120, end: 180, label: 'Short Polling: tra cứu nhanh 15 giây/lần (4 lần)' },
-  { at: 180, end: 525, label: 'Final Check: kiểm tra định kỳ 2 phút/lần' },
-  { at: 600, end: 600, label: 'Tra cứu chốt khi hết 10 phút giữ ghế' }
+  { at: 0, end: 120, label: 'Chờ ngân hàng báo đã nhận tiền (tối đa 2 phút)' },
+  { at: 120, end: 180, label: 'Hỏi lại ngân hàng mỗi 15 giây' },
+  { at: 180, end: 525, label: 'Hỏi lại ngân hàng mỗi 2 phút' },
+  { at: 600, end: 600, label: 'Kiểm tra lần cuối khi hết 10 phút giữ ghế' }
 ];
 
 function renderSteps(o) {
@@ -28,7 +28,7 @@ function renderSteps(o) {
     const done = t >= s.end && !(s.at === 600 && o.status === 'PENDING');
     const active = !done && t >= s.at;
     const icon = done ? '<i class=ph-check-circle aria-hidden=true></i>' : active ? '<i class=ph-arrows-clockwise aria-hidden=true></i>' : '<i class=ph-circle aria-hidden=true></i>';
-    return `<li style="list-style: none; margin-left: -18px; color: ${active ? '#005198' : done ? '#16a34a' : '#94a3b8'}; font-weight: ${active ? 700 : 500};">${icon} ${s.label}</li>`;
+    return `<li style="list-style: none; margin-left: -18px; color: ${active ? 'var(--beta-navy)' : done ? 'var(--color-success)' : 'var(--slate-600)'}; font-weight: ${active ? 700 : 500};">${icon} ${s.label}</li>`;
   }).join('');
   document.getElementById('tier1-now').textContent = o.status_sublabel || '';
   document.getElementById('tier1-leave').style.display = t >= 180 ? 'block' : 'none';
@@ -39,6 +39,7 @@ function render(o) {
   state = o;
   lastUpdate = Date.now();
   secondsLeft = o.seconds_left;
+  Pay.showOrderCinema(o.cinema);
   document.getElementById('verify-order-code').textContent = o.code;
   document.getElementById('verify-content').textContent = o.code;
   document.getElementById('verify-amount').textContent = Pay.vnd(o.status === 'PENDING' ? o.remaining_amount : o.total);
@@ -75,6 +76,9 @@ async function triggerSim(sc, extra = {}) {
   }
 }
 window.triggerSim = triggerSim;
+
+// Bảng giả lập ngân hàng chỉ hiện khi phát triển trên máy hoặc mở với ?sandbox=1 (giống gateway.html, underpay.html)
+if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && params.get('sandbox') !== '1') document.getElementById('verify-sandbox').remove();
 
 if (order) Pay.watch(order, render, 3000);
 else document.querySelector('.verify-card h1').textContent = 'Thiếu mã đơn hàng';

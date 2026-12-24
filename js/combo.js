@@ -87,6 +87,7 @@ function recalcTotal() {
   restoreCombos();
   if (!st || !st.active) { alert('Suất chiếu không tồn tại hoặc đã ngừng bán.'); location.replace('schedule.html'); return; }
   if (!selectedSeatsStr) { location.replace('seats.html?showtime=' + encodeURIComponent(showtimeId)); return; }
+  Pay.showOrderCinema(st.cinema);
   // Tiền vé tính theo giá ghế của suất chiếu, không tin số tiền trên URL
   try {
     const pr = await Pay.pricing();

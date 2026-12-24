@@ -45,7 +45,7 @@
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
     },
     'suzume': {
-      title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Suzume No Tojimari', age: 'P',
+      title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
       meta: 'Hoạt hình, Giả tưởng, Anime · 121 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
@@ -72,6 +72,17 @@
   // Mã phim cũ còn nằm trong các liên kết đã chia sẻ -> trỏ về phim tương ứng
   const MOVIE_ALIASES = { 'dia-dao': 'linh-gioi-dai-chien', 'co-dau-hao-mon': 'ut-lan-2' };
   for (const [alias, key] of Object.entries(MOVIE_ALIASES)) MOVIES[alias] = MOVIES[key];
+
+  // Tên ngắn chỉ dùng khi đúng là bản rút gọn của tên đầy đủ (các từ có mặt trong tên đầy đủ, đúng thứ tự).
+  // "Suzume No Tojimari" không rút từ "KHÓA CHẶT CỬA NÀO SUZUME" -> trả tên đầy đủ, để một phim chỉ có một tên trên web.
+  const titleWords = (s) => String(s || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  function shortTitleOf(title, short) {
+    const full = titleWords(title);
+    let i = 0;
+    const fits = short && titleWords(short).every(w => { const at = full.indexOf(w, i); if (at < 0) return false; i = at + 1; return true; });
+    if (fits) return short;
+    return title !== String(title).toUpperCase() ? title : String(title).toLowerCase().replace(/(^|[\s(\[-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  }
 
   const CINEMAS = [
     'Beta Thanh Xuân', 'Beta Trần Quang Khải', 'Beta Giải Phóng', 'Beta Mỹ Đình',
@@ -312,5 +323,5 @@
     return MOVIES[k] || null;
   }
 
-  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie };
+  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie, shortTitleOf };
 });

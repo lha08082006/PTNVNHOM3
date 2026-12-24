@@ -86,10 +86,10 @@
     if (!b) {
       b = document.createElement('button');
       b.type = 'button'; b.id = 'lang-toggle'; b.className = 'lang-toggle'; b.setAttribute('data-no-i18n', '');
-      b.style.cssText = 'margin-left:10px;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:0 10px;font:700 12px/22px inherit;cursor:pointer;height:24px';
+      b.style.cssText = 'margin-left:10px;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:var(--radius-full);padding:0 10px;font:700 var(--fs-xs)/22px var(--font-main);cursor:pointer;height:24px';
       var slot = document.querySelector('.top-header-inner > div') || document.querySelector('header nav') || document.querySelector('header .in');
       if (slot) slot.appendChild(b);
-      else { b.style.cssText += ';position:fixed;top:10px;right:12px;z-index:9991;background:#fff;color:#005198'; document.body.appendChild(b); }
+      else { b.style.cssText += ';position:fixed;top:10px;right:12px;z-index:9991;background:var(--white);color:var(--beta-navy)'; document.body.appendChild(b); }
     }
     b.textContent = lang === 'en' ? 'VI' : 'EN';
     b.setAttribute('aria-label', lang === 'en' ? 'Chuyển sang tiếng Việt' : 'Switch to English');

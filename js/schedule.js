@@ -93,7 +93,7 @@ function changeCinema(id) {
 
 async function loadShowtimes() {
   const list = document.getElementById('sch-list');
-  list.innerHTML = '<p style="padding: 30px 0; text-align: center; color: #64748b;">Đang tải lịch chiếu...</p>';
+  list.innerHTML = '<p style="padding: 30px 0; text-align: center; color: var(--slate-600);">Đang tải lịch chiếu...</p>';
   try {
     const r = await Pay.catalog('showtimes', { cinema: currentCinema, date: currentDate });
     const formats = [...new Set(r.showtimes.map(s => s.format))].sort();
@@ -104,7 +104,7 @@ async function loadShowtimes() {
     r.showtimes.filter(st => !fmtFilter || st.format === fmtFilter).forEach(st => { (byMovie[st.movie_key] = byMovie[st.movie_key] || []).push(st); });
     const keys = Object.keys(byMovie);
     if (!keys.length) {
-      list.innerHTML = '<p style="padding: 40px 0; text-align: center; color: #64748b;">Rạp chưa có suất chiếu nào trong ngày này. Vui lòng chọn ngày khác.</p>';
+      list.innerHTML = '<p style="padding: 40px 0; text-align: center; color: var(--slate-600);">Rạp chưa có suất chiếu nào trong ngày này. Vui lòng chọn ngày khác.</p>';
       return;
     }
     list.innerHTML = keys.map((k, i) => {
@@ -114,14 +114,14 @@ async function loadShowtimes() {
       sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
       return `<div class="sch-movie-row">
             <a class="sch-poster-box" href="phim/${encodeURIComponent(k)}">
-              ${m.age ? `<span class="age-badge-corner">${esc(m.age)}</span>` : ''}
+              ${m.age ? `<span class="age-badge-corner">${Pay.ageBadge(m.age)}</span>` : ''}
               <img ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="${esc(m.title)}" data-fallback="images/400x633-145627-230926-40.jpg">
             </a>
             <div class="sch-movie-details">
               <h2 class="sch-movie-title">${esc(m.shortTitle || m.title)}</h2>
               <div class="sch-movie-meta-tags">
-                ${m.meta ? `<span><span style="color: #03599d;"><i class=ph-tag aria-hidden=true></i></span> ${esc(m.meta.split('·')[0].trim())}</span>` : ''}
-                ${m.duration_min ? `<span><span style="color: #03599d;"><i class=ph-timer aria-hidden=true></i></span> ${m.duration_min} phút</span>` : ''}
+                ${m.meta ? `<span><span style="color: var(--beta-navy);"><i class=ph-tag aria-hidden=true></i></span> ${esc(m.meta.split('·')[0].trim())}</span>` : ''}
+                ${m.duration_min ? `<span><span style="color: var(--beta-navy);"><i class=ph-timer aria-hidden=true></i></span> ${m.duration_min} phút</span>` : ''}
               </div>
               ${Object.entries(byFormat).map(([fmt, list]) => `
                 <div class="sch-format-title">${esc(fmt)}${(() => { const p = list.map(s => s.prices && s.prices.standard).filter(Boolean); return p.length ? `<span class="from">· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''; })()}</div>
@@ -142,7 +142,7 @@ async function loadShowtimes() {
           </div>`;
     }).join('');
   } catch (e) {
-    list.innerHTML = `<p style="padding: 40px 0; text-align: center; color: #dc2626;">Không tải được lịch chiếu (${esc(e.message)}). Vui lòng thử lại.</p>`;
+    list.innerHTML = `<p style="padding: 40px 0; text-align: center; color: var(--color-danger);">Không tải được lịch chiếu (${esc(e.message)}). Vui lòng thử lại.</p>`;
   }
 }
 
@@ -157,6 +157,6 @@ async function loadShowtimes() {
     renderDateBar();
     await loadShowtimes();
   } catch (e) {
-    document.getElementById('sch-list').innerHTML = `<p style="padding: 40px 0; text-align: center; color: #dc2626;">Không tải được dữ liệu rạp (${esc(e.message)}).</p>`;
+    document.getElementById('sch-list').innerHTML = `<p style="padding: 40px 0; text-align: center; color: var(--color-danger);">Không tải được dữ liệu rạp (${esc(e.message)}).</p>`;
   }
 })();

@@ -70,7 +70,7 @@
     $('md-sub').textContent = m.format || '';
     $('md-poster').src = m.poster || 'images/logo.png';
     $('md-poster').alt = 'Poster phim ' + (m.shortTitle || m.title);
-    if (m.age) { $('md-age').hidden = false; $('md-age').textContent = m.age; }
+    Pay.setAge($('md-age'), m.age);
     if (m.badge) { $('md-format').hidden = false; $('md-format').textContent = m.badge; }
     if (m.status === 'SOON') $('md-soon').hidden = false;
     document.dispatchEvent(new CustomEvent('md:movie', { detail: m }));
@@ -88,8 +88,8 @@
       if (!r.posts.length) return;
       const box = document.createElement('div');
       box.style.cssText = 'margin-top: 14px; display: flex; flex-direction: column; gap: 6px;';
-      box.innerHTML = '<b style="font-size: 13px; letter-spacing: .3px;"><i class="ph-tag" aria-hidden="true"></i> ƯU ĐÃI ĐANG ÁP DỤNG</b>' + r.posts.map(p =>
-        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '" style="color: #fde68a; font-weight: 700; font-size: 14px;">' + esc(p.title) + ' →</a>').join('');
+      box.innerHTML = '<b style="font-size: var(--fs-sm); letter-spacing: .3px;"><i class="ph-tag" aria-hidden="true"></i> ƯU ĐÃI ĐANG ÁP DỤNG</b>' + r.posts.map(p =>
+        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '" style="color: var(--color-warning-line); font-weight: 700; font-size: var(--fs-sm);">' + esc(p.title) + ' →</a>').join('');
       $('md-meta').after(box);
     }).catch(() => {});
     const trailer = m.trailer || (typeof MOVIE_TRAILERS !== 'undefined' && MOVIE_TRAILERS[m.key]);
@@ -118,7 +118,7 @@
           '<b>' + esc(s.time) + (s.late ? ' <i class=ph-moon aria-hidden=true></i>' : '') + '</b>' + (s.end_time ? '<small>~ ' + esc(s.end_time) + ' kết thúc</small>' : '') +
           '<small>' + esc(s.room || '') + ' • ' + (full ? 'Hết ghế' : 'Còn ' + s.seats_free + ' ghế') + '</small></a>';
       }).join('')).join('') +
-      '<p class="m" style="flex-basis: 100%; font-size: 12.5px; margin: 4px 0 0;">Giờ kết thúc là dự kiến; suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>';
+      '<p class="m" style="flex-basis: 100%; font-size: var(--fs-xs); margin: 4px 0 0;">Giờ kết thúc là dự kiến; suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>';
   };
 
   const fillDates = () => {

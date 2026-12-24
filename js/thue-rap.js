@@ -42,12 +42,12 @@
         guests: $('ev-guests').value, movie_id: $('ev-movie').value, contact_name: $('ev-name').value, phone: $('ev-phone').value,
         email: $('ev-email').value, company: $('ev-company').value, note: $('ev-note').value
       });
-      msg.style.color = '#15803d';
+      msg.style.color = 'var(--color-success)';
       msg.innerHTML = '✓ Đã gửi yêu cầu <b>' + esc(r.request.code) + '</b>. Ghi lại mã này để tra cứu; CSKH sẽ gọi cho bạn trong 1 ngày làm việc.';
       $('lk-code').value = r.request.code; $('lk-phone').value = $('ev-phone').value;
       $('ev-note').value = '';
     } catch (err) {
-      msg.style.color = '#b91c1c';
+      msg.style.color = 'var(--color-danger)';
       msg.textContent = err.message;
     } finally { $('ev-submit').disabled = false; }
   };
@@ -57,11 +57,11 @@
     const out = $('lk-out');
     try {
       const r = (await Pay.call('events?code=' + encodeURIComponent($('lk-code').value.trim()) + '&phone=' + encodeURIComponent($('lk-phone').value.trim()))).request;
-      out.style.color = '#0f172a';
-      out.innerHTML = `<div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; line-height: 1.6;">
-            <b>${esc(r.code)}</b> · ${esc(r.kind_label)}<br>Trạng thái: <b style="color: #005198;">${esc(r.status_label)}</b><br>
+      out.style.color = 'var(--slate-900)';
+      out.innerHTML = `<div style="border: 1px solid var(--slate-200); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px; line-height: 1.6;">
+            <b>${esc(r.code)}</b> · ${esc(r.kind_label)}<br>Trạng thái: <b style="color: var(--beta-navy);">${esc(r.status_label)}</b><br>
             ${r.cinema ? esc(r.cinema) + ' · ' : ''}${r.date ? esc(r.date.split('-').reverse().join('/')) : ''} ${esc(r.time || '')} · ${r.guests} khách
-            ${r.quote_amount ? `<br>Báo giá: <b>${Pay.vnd(r.quote_amount)}</b>${r.quote_note ? '<br><span style="color:#475569">' + esc(r.quote_note) + '</span>' : ''}` : ''}</div>`;
-    } catch (err) { out.style.color = '#b91c1c'; out.textContent = err.message; }
+            ${r.quote_amount ? `<br>Báo giá: <b>${Pay.vnd(r.quote_amount)}</b>${r.quote_note ? '<br><span style="color:var(--slate-600)">' + esc(r.quote_note) + '</span>' : ''}` : ''}</div>`;
+    } catch (err) { out.style.color = 'var(--color-danger)'; out.textContent = err.message; }
   };
 })();

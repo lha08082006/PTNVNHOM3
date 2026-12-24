@@ -12,18 +12,18 @@ async function lookupOrder() {
   const box = document.getElementById('lookup-result-box');
   if (!code) { alert('Vui lòng nhập mã đơn hàng!'); return; }
   box.style.display = 'block';
-  box.style.borderColor = '#cbd5e1';
+  box.style.borderColor = 'var(--slate-300)';
   box.textContent = 'Đang tra cứu đơn ' + code + '...';
   try {
     const o = await Pay.call('order-status?code=' + encodeURIComponent(code));
     const m = Pay.getMovie(o.movie_key);
-    box.style.borderColor = o.has_ticket ? '#047857' : '#f59e0b';
+    box.style.borderColor = o.has_ticket ? 'var(--color-success)' : 'var(--color-warning-line)';
     box.innerHTML = `
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
-            <strong style="font-size: 16px; color: var(--beta-navy);">Đơn hàng: ${esc(o.code)}</strong>
-            <span class="badge" style="background: ${o.has_ticket ? '#d1fae5' : '#fef3c7'}; color: ${o.has_ticket ? '#065f46' : '#92400e'};">${esc(o.status_label).toUpperCase()}</span>
+            <strong style="font-size: var(--fs-md); color: var(--beta-navy);">Đơn hàng: ${esc(o.code)}</strong>
+            <span class="badge" style="background: ${o.has_ticket ? 'var(--color-success-soft)' : 'var(--color-warning-soft)'}; color: ${o.has_ticket ? 'var(--color-success)' : 'var(--color-warning)'};">${esc(o.status_label).toUpperCase()}</span>
           </div>
-          <div style="font-size: 13.5px; color: #475569; line-height: 1.6;">
+          <div style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6;">
             Phim: <strong>${esc(m.title)}</strong> • Suất chiếu: <strong>${esc(o.show_time)} (${esc(o.show_date)})</strong><br>
             Rạp: <strong>${esc(o.cinema)}</strong> • Ghế: <strong>${esc((o.seats || []).join(', '))}</strong> • Tổng tiền: <strong>${Pay.vnd(o.total)}</strong>
             ${o.status_sublabel ? '<br>' + esc(o.status_sublabel) : ''}
@@ -34,7 +34,7 @@ async function lookupOrder() {
           </div>`;
     document.getElementById('sp-order').value = o.code;
   } catch (e) {
-    box.style.borderColor = '#fca5a5';
+    box.style.borderColor = 'var(--color-danger-line)';
     box.textContent = e.status === 404
       ? 'Không tìm thấy đơn hàng ' + code + '. Vui lòng kiểm tra lại mã đơn trong email/SMS xác nhận.'
       : 'Lỗi tra cứu: ' + e.message;
@@ -51,14 +51,14 @@ async function submitSupport() {
       category: val('sp-category'), order_code: val('sp-order'), phone: val('sp-phone'),
       amount: val('sp-amount'), description: val('sp-desc')
     });
-    msg.style.color = '#15803d';
+    msg.style.color = 'var(--color-success)';
     msg.textContent = '✓ Đã tiếp nhận yêu cầu. Mã phiếu: ' + r.ticket_code +
       (r.status_label ? ' · Trạng thái đơn: ' + r.status_label : '') +
       '. CSKH sẽ liên hệ qua số điện thoại bạn cung cấp.';
     document.getElementById('sp-desc').value = '';
     loadMyTickets();
   } catch (e) {
-    msg.style.color = '#dc2626';
+    msg.style.color = 'var(--color-danger)';
     msg.textContent = e.message;
   } finally {
     msg.style.display = 'block';
@@ -77,14 +77,14 @@ async function loadMyTickets() {
     const r = await Pay.call('support');
     box.hidden = false;
     document.getElementById('my-tickets-list').innerHTML = r.tickets.length ? r.tickets.map(t => `
-          <details style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; background: #fff;" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
-            <summary style="cursor: pointer; font-size: 14px;"><b>${esc2(t.code)}</b> · ${esc2(t.category_label)} · <span style="color: ${t.status === 'RESOLVED' ? '#15803d' : t.status === 'WAITING_CUSTOMER' ? '#b45309' : '#1e40af'}; font-weight: 700;">${esc2(t.status_label)}</span></summary>
-            <p style="font-size: 13.5px; color: #475569; margin: 8px 0;">${esc2(t.description)}</p>
-            ${t.replies.map(x => `<div style="font-size: 13.5px; margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: ${x.from === 'STAFF' ? '#eff6ff' : '#f8fafc'};"><b>${esc2(x.name)}</b> <span style="color:#64748b; font-size: 12px;">${new Date(x.at).toLocaleString('vi-VN')}</span><br>${esc2(x.message)}</div>`).join('')}
+          <details style="border: 1px solid var(--slate-200); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 10px; background: var(--white);" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
+            <summary style="cursor: pointer; font-size: var(--fs-sm);"><b>${esc2(t.code)}</b> · ${esc2(t.category_label)} · <span style="color: ${t.status === 'RESOLVED' ? 'var(--color-success)' : t.status === 'WAITING_CUSTOMER' ? 'var(--color-warning)' : 'var(--beta-navy)'}; font-weight: 700;">${esc2(t.status_label)}</span></summary>
+            <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 8px 0;">${esc2(t.description)}</p>
+            ${t.replies.map(x => `<div style="font-size: var(--fs-sm); margin: 6px 0; padding: 8px 10px; border-radius: var(--radius-sm); background: ${x.from === 'STAFF' ? 'var(--beta-blue-soft)' : 'var(--slate-50)'};"><b>${esc2(x.name)}</b> <span style="color:var(--slate-600); font-size: var(--fs-xs);">${new Date(x.at).toLocaleString('vi-VN')}</span><br>${esc2(x.message)}</div>`).join('')}
             ${t.status === 'RESOLVED' ? '' : `<form data-on-submit="event.preventDefault(); replyMyTicket('${esc2(t.code)}', this);" style="display: flex; gap: 8px; margin-top: 8px;">
               <input class="form-input" name="m" aria-label="Trả lời CSKH" placeholder="Trả lời CSKH…" required minlength="2" style="flex: 1;">
               <button class="btn btn-outline" type="submit">Gửi</button></form>`}
-          </details>`).join('') : '<p style="font-size: 13.5px; color: #64748b;">Bạn chưa gửi phiếu hỗ trợ nào.</p>';
+          </details>`).join('') : '<p style="font-size: var(--fs-sm); color: var(--slate-600);">Bạn chưa gửi phiếu hỗ trợ nào.</p>';
   } catch (e) { box.hidden = true; }
 }
 async function replyMyTicket(code, form) {
