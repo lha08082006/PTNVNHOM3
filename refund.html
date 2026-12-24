@@ -351,6 +351,10 @@
               Vui lòng nhập thông tin tài khoản ngân hàng để hệ thống kế toán Beta Cinemas giải ngân hoàn trả:
             </p>
 
+            <p id="saved-bank-note" style="font-size: var(--fs-sm, 0.9em); color: var(--slate-600); margin: 0;" hidden>
+              Để lần sau không phải điền biểu mẫu này, bạn <a href="account.html?tab=bank" style="color: var(--beta-navy); font-weight: 700; text-decoration: underline;">lưu tài khoản nhận hoàn tiền</a>.
+            </p>
+
             <form data-on-submit="handleRefundSubmit(event)" style="display: flex; flex-direction: column; gap: 14px;">
               
               <div class="form-field-group">
@@ -532,6 +536,7 @@
 
     <script src="catalog.js"></script>
   <script src="pay-client.js"></script>
+  <script src="banks.js"></script>
   <script src="js/refund.js"></script>
 
   <script src="site-chrome.js" defer></script>

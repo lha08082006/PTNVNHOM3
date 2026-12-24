@@ -87,6 +87,15 @@
     @media (max-width: 359px) { .member-card-id { margin-left: 0; } }
   </style>
   <script src="js/actions.js"></script>
+  <style>
+    /* Đợt 16: tài khoản nhận hoàn tiền */
+    .bank-info { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0 0 20px; }
+    .bank-info dt { color: var(--slate-600); }
+    .bank-info dd { margin: 0; font-weight: 700; color: var(--slate-900); overflow-wrap: anywhere; }
+    #bank-form .form-group { margin-bottom: 16px; }
+    #bank-form .form-label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--slate-700); }
+    .bank-note { display: block; margin-top: 4px; font-size: var(--fs-sm, 0.9em); color: var(--slate-600); }
+  </style>
 </head>
 
 <body>
@@ -189,6 +198,9 @@
         </a>
         <button class="account-nav-btn" id="btn-tab-profile" data-on-click="switchAccountTab('profile')">
           <span><i class="ph-user" aria-hidden="true"></i></span> Thông tin cá nhân
+        </button>
+        <button class="account-nav-btn" id="btn-tab-bank" data-on-click="switchAccountTab('bank')">
+          <span><i class="ph-bank" aria-hidden="true"></i></span> Tài khoản nhận hoàn tiền
         </button>
         <button class="account-nav-btn" id="btn-tab-password" data-on-click="switchAccountTab('password')">
           <span><i class="ph-lock" aria-hidden="true"></i></span> Đổi mật khẩu
@@ -295,6 +307,55 @@
               Lưu Thay Đổi
             </button>
           </form>
+        </div>
+      </div>
+
+      <!-- Đợt 16: tài khoản ngân hàng nhận tiền hoàn (js/account-bank.js) -->
+      <div id="panel-bank" style="display: none;">
+        <div class="card" style="padding: 26px; max-width: 640px;">
+          <h3 style="font-size: var(--fs-lg, 1.15em); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Tài khoản nhận hoàn tiền</h3>
+          <p style="font-size: var(--fs-sm, 0.9em); color: var(--slate-600); line-height: 1.6; margin: 0 0 18px;">
+            Khi đơn có lỗi, Beta Cinemas hoàn tiền về nơi bạn đã thanh toán. Nếu không hoàn về đó được, nhân viên chuyển khoản vào tài khoản bạn lưu ở đây, bạn không cần điền biểu mẫu.
+          </p>
+          <p id="bank-loading" style="color: var(--slate-600);">Đang tải…</p>
+          <div id="bank-saved" hidden>
+            <dl class="bank-info">
+              <dt>Ngân hàng</dt><dd id="bk-v-bank"></dd>
+              <dt>Số tài khoản</dt><dd id="bk-v-number"></dd>
+              <dt>Chủ tài khoản</dt><dd id="bk-v-name"></dd>
+              <dt>Cập nhật</dt><dd id="bk-v-at"></dd>
+            </dl>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline" data-on-click="editBank()">Đổi tài khoản</button>
+              <button type="button" class="btn btn-outline" data-on-click="deleteBank()">Xóa</button>
+            </div>
+          </div>
+          <form id="bank-form" data-on-submit="event.preventDefault(); saveBank();" hidden>
+            <div class="form-group">
+              <label class="form-label" for="bk-bank">Ngân hàng</label>
+              <select class="form-input" id="bk-bank" required><option value="">Chọn ngân hàng</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bk-number">Số tài khoản</label>
+              <input type="text" class="form-input" id="bk-number" inputmode="numeric" autocomplete="off" maxlength="26" aria-describedby="bk-number-note" required>
+              <span id="bk-number-note" class="bank-note">Không nhập số thẻ. Beta Cinemas không bao giờ hỏi mã PIN hay OTP.</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bk-name">Tên chủ tài khoản</label>
+              <input type="text" class="form-input" id="bk-name" autocomplete="off" maxlength="60" placeholder="NGUYEN VAN A" style="text-transform: uppercase;" aria-describedby="bk-name-note" required>
+              <span id="bk-name-note" class="bank-note">Ghi như trên app ngân hàng, không dấu.</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="bk-password">Mật khẩu Beta Cinemas</label>
+              <input type="password" class="form-input" id="bk-password" autocomplete="current-password" aria-describedby="bk-password-note" required>
+              <span id="bk-password-note" class="bank-note">Để chắc chắn chính bạn đổi nơi nhận tiền.</span>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="submit" class="btn btn-primary" id="btn-save-bank">Lưu tài khoản</button>
+              <button type="button" class="btn btn-outline" id="btn-cancel-bank" data-on-click="showBank()" hidden>Không đổi nữa</button>
+            </div>
+          </form>
+          <p id="bank-msg" role="status" style="display: none; font-size: var(--fs-sm, 0.9em); margin: 14px 0 0;"></p>
         </div>
       </div>
 
@@ -449,6 +510,8 @@
 
   <script src="catalog.js"></script>
   <script src="pay-client.js"></script>
+  <script src="banks.js"></script>
+  <script src="js/account-bank.js"></script>
   <script src="js/account.js"></script>
 
   <script src="site-chrome.js" defer></script>

@@ -23,6 +23,10 @@ function explainOf(o) {
   if (waiting && (o.refunds || []).some(r => r.counter_method && r.status !== 'DONE')) {
     return (o.show_cancelled ? 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. ' : '') + 'Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.';
   }
+  // Đợt 16: khách đã có tài khoản nhận hoàn tiền trong hồ sơ thì không còn gì phải điền
+  if (o.status === 'MANUAL_REVIEW' && (o.refunds || []).some(r => r.payout_account) && !o.refunds.some(r => r.needs_form)) {
+    return 'Tiền hoàn sẽ được chuyển khoản vào tài khoản ghi bên dưới sau khi CSKH đối chiếu (3–7 ngày làm việc). Bạn không cần làm gì thêm.';
+  }
   if (o.customer_cancelled) {
     const kept = o.cancel_deduct ? ` Đã trừ ${Pay.vnd(o.cancel_deduct)} do điểm tích từ đơn này đã được dùng.` : '';
     return (o.status === 'REFUNDED' ? 'Bạn đã hủy vé này và lệnh hoàn tiền đã được gửi. Thời gian tiền về tùy ngân hàng (thường 3–7 ngày làm việc).' : 'Bạn đã hủy vé này. Tiền đang được hoàn về nguồn bạn đã dùng để thanh toán.') + kept;
@@ -37,11 +41,12 @@ function explainOf(o) {
 }
 const REFUND_STATUS = {
   REQUESTED: 'Đã tạo yêu cầu, đang gửi lệnh hoàn', RETRYING: 'Cổng hoàn tiền chưa phản hồi – hệ thống tự gửi lại mỗi 30 phút',
-  DONE: 'Đã chuyển hoàn', MANUAL_REVIEW: 'Chờ bạn điền biểu mẫu nhận hoàn tiền', FORM_SUBMITTED: 'CSKH đang đối chiếu biểu mẫu',
+  DONE: 'Đã chuyển hoàn', MANUAL_REVIEW: 'Chờ bạn điền biểu mẫu nhận hoàn tiền', FORM_SUBMITTED: 'CSKH đang đối chiếu hồ sơ',
   CS_APPROVED: 'CSKH đã duyệt – chờ Kế toán chi hoàn', PAID_OUT: 'Kế toán đã chi – chờ xác nhận hoàn tất'
 };
 
 function refundBlock(r) {
+  const to = r.payout_account || r.source_account;
   const activeIdx = r.steps.findIndex(s => !s.done);
   const steps = r.steps.map((s, i) => `
         <div class="step ${s.done ? 'done' : i === activeIdx ? 'active' : ''}">
@@ -59,7 +64,7 @@ function refundBlock(r) {
           <div class="row"><span>Số tiền hoàn</span><strong style="color: var(--beta-orange);">${Pay.vnd(r.amount)}</strong></div>
           <div class="row"><span>Lý do</span><span>${esc(r.reason_label)}</span></div>
           <div class="row"><span>Tình trạng</span><span>${r.counter_method ? (r.status === 'DONE' ? 'Đã hoàn tại quầy' : 'Chờ bạn nhận lại tiền tại quầy') : esc(REFUND_STATUS[r.status] || r.status) + (r.is_manual ? ' · hoàn thủ công' : ' · tự động')}</span></div>
-          ${r.source_account ? `<div class="row"><span>Hoàn về</span><span>${esc(r.source_account.bank_name || '')} ${esc(r.source_account.acc_masked)}</span></div>` : ''}
+          ${to ? `<div class="row"><span>Hoàn về</span><span>${esc(to.bank_name || '')} ${esc(to.acc_masked)}</span></div>` : ''}
           ${r.refund_ref ? `<div class="row"><span>Mã giao dịch hoàn</span><strong style="font-family: monospace;">${esc(r.refund_ref)}</strong></div>` : ''}
           ${r.status !== 'DONE' && !r.is_manual && !r.counter_method ? `<div class="row"><span>Hạn gửi lệnh hoàn</span><span>${Pay.fmtTime(r.deadline_at)}</span></div>` : ''}
           <div class="steps">${steps}</div>

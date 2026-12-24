@@ -10,7 +10,7 @@ const ASSETS = [
   '/css/prototype-theme.css', '/css/icons.css',
   '/catalog.js', '/pay-client.js', '/auth-client.js', '/site-chrome.js', '/quick-dock.js', '/lang.js', '/i18n/en.json',
   '/images/logo-white-official.png', '/images/logo-official.png', '/images/pwa-192.png', '/images/icon-ticket.png',
-  '/barcode.js',
+  '/barcode.js', '/banks.js', '/js/account-bank.js',
   // Mã của các trang trong PAGES (không có thì mất mạng mở trang ra cũng không chạy)
   '/js/actions.js', '/js/home.js', '/js/trailer.js', '/js/account.js', '/js/ticket.js', '/js/order.js', '/js/offline.js'
 ];

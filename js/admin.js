@@ -23,6 +23,8 @@ const CS_FILTERS = [
   ['PAID_OUT', 'Kế toán đã chi', ['PAID_OUT']],
   ['DONE', 'Hoàn tất', ['DONE']]
 ];
+// Hồ sơ lấy tài khoản khách lưu trong trang Tài khoản (Đợt 16) nên không kèm biên lai
+const SAVED_ACC = '<div class="hint">khách lưu sẵn, không có biên lai</div>';
 const MANUAL = ['MANUAL_REVIEW', 'FORM_SUBMITTED', 'CS_APPROVED', 'ACC_RETURNED', 'PAID_OUT', 'DONE'];
 let csFilter = 'TODO';
 // Nút chip lọc hồ sơ hoàn tiền (data-on-click="setCsFilter('PAID_OUT')")
@@ -1765,7 +1767,7 @@ function renderCsRefunds() {
           <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div></td>
           <td>${pill(RF_LABEL[r.status], RF_TONE[r.status])}
             ${r.status === 'ACC_RETURNED' && r.acc_note ? `<div class="ret-note"><i class=ph-arrow-u-up-left aria-hidden=true></i> ${esc(r.acc_note)}</div>` : (r.cs_note ? `<div class="hint">${esc(r.cs_note)}</div>` : '')}</td>
-          <td>${r.acc_number ? `${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? ' · <i class=ph-receipt aria-hidden=true></i>' : ''}` : '<span class="hint">chưa có</span>'}</td>
+          <td>${r.acc_number ? `${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? ' · <i class=ph-receipt aria-hidden=true></i>' : SAVED_ACC}` : '<span class="hint">chưa có</span>'}</td>
           <td class="row-actions">${
         sendable(r) ? `<button class="btn" data-on-click="openOrder('${esc(r.order_code)}')">Đối chiếu</button>
               <button class="btn ok" data-on-click="sendOne('${esc(r.code)}')">${r.status === 'ACC_RETURNED' ? 'Gửi lại Kế toán' : 'Gửi Kế toán'}</button>
@@ -2036,7 +2038,7 @@ function renderKetoan() {
           <td class="mono"><a href="#" data-on-click="openOrder('${esc(r.order_code)}'); return false;">${esc(r.order_code)}</a></td>
           <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div></td>
           <td>${vnd(r.received)}${r.received != null && r.amount > r.received ? '<div class="ret-note"><i class=ph-warning aria-hidden=true></i> Hoàn nhiều hơn tiền nhận</div>' : ''}</td>
-          <td>${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}</td>
+          <td>${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? '' : SAVED_ACC}</td>
           <td>${sentBy(r)}${r.cs_note ? `<div class="hint">${esc(r.cs_note)}</div>` : ''}</td>
           <td><div class="row-actions">
               <button class="btn" data-on-click="openOrder('${esc(r.order_code)}')"><i class=ph-receipt aria-hidden=true></i> Biên lai & sổ cái</button>
@@ -2285,7 +2287,7 @@ async function openOrder(code, back) {
             <span>idempotencyKey</span><span class="mono">${esc(r.idempotency_key)}</span>
             <span>Số lần gửi / lỗi gần nhất</span><span>${r.attempts} · ${esc(r.last_error || '—')}</span>
             <span>Hạn tự hoàn</span><span>${t(r.deadline_at)}</span>
-            ${r.acc_number ? `<span>RefundForm</span><span>${esc(r.bank_name)} · <span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)} (gửi ${t(r.form_submitted_at)})</span>` : ''}
+            ${r.acc_number ? `<span>${r.receipt_url ? 'RefundForm' : 'Tài khoản khách lưu sẵn'}</span><span>${esc(r.bank_name)} · <span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)} (${r.receipt_url ? 'gửi' : 'lấy'} ${t(r.form_submitted_at)})</span>` : ''}
             ${r.refund_ref ? `<span>Mã GD hoàn</span><span class="mono">${esc(r.refund_ref)}</span>` : ''}
             ${r.acc_note ? `<span>Kế toán trả về</span><span class="ret-note" style="margin: 0;">${esc(r.acc_note)} (${r.returned_count} lần)</span>` : ''}
           </div>

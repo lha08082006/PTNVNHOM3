@@ -22,13 +22,30 @@ document.getElementById('btn-refund-bot').href = 'betabot.html?order=' + encodeU
 document.getElementById('refund-order-code').textContent = orderCode || '—';
 
 function lockForm(message) {
-  const form = document.querySelector('form[onsubmit="handleRefundSubmit(event)"]');
+  const form = document.querySelector('form[data-on-submit="handleRefundSubmit(event)"]');
   if (!form) return;
   form.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+  form.style.display = 'none';
+  form.parentElement.querySelector('p').hidden = true; // câu "Vui lòng nhập thông tin tài khoản…"
   const box = document.createElement('div');
   box.style.cssText = 'padding: 12px 14px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.55;';
   box.innerHTML = message + ` <a href="${trackUrl}" style="font-weight: 700;">Xem trạng thái đơn →</a>`;
-  form.prepend(box);
+  form.before(box);
+}
+
+// Đợt 16: danh sách ngân hàng dùng chung (banks.js) và điền sẵn tài khoản khách đã lưu trong trang Tài khoản
+const bankSelect = document.getElementById('bank-select');
+const inForm = new Set([...bankSelect.options].map(o => o.value));
+bankSelect.append(...BETA_BANKS.filter(b => !inForm.has(b)).map(b => new Option(b, b)));
+async function fillSavedAccount() {
+  const saved = await BetaAuth.call('bank').then(r => r.account, () => null);
+  const note = document.getElementById('saved-bank-note');
+  note.hidden = false;
+  if (!saved) return;
+  bankSelect.value = saved.bank_name;
+  document.getElementById('acc-number').value = saved.acc_number;
+  document.getElementById('acc-name').value = saved.acc_name;
+  note.textContent = 'Đã điền sẵn tài khoản bạn lưu. Bạn kiểm tra lại trước khi gửi.';
 }
 
 async function load() {
@@ -49,10 +66,11 @@ async function load() {
       : 'Hệ thống chưa tự hoàn được về tài khoản nguồn (quá hạn 24 giờ hoặc dữ liệu giao dịch cần CSKH đối chiếu).';
     document.getElementById('refund-tx-ref').textContent = rf && rf.tx_refs ? rf.tx_refs.replace(/\+/g, ', ') : '—';
     if (!rf || !rf.needs_form) {
-      if (rf && rf.form_submitted) return lockForm('Bạn đã gửi biểu mẫu cho đơn này. CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.');
+      if (rf && rf.form_submitted) return lockForm('Beta Cinemas đã nhận tài khoản nhận tiền của đơn này' + (rf.payout_account ? ' (số tài khoản ' + rf.payout_account.acc_masked + ')' : '') + '. CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.');
       if (rf && rf.counter_method) return lockForm('Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.');
       return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý (tự hoàn tiền về tài khoản đã chuyển trong 24 giờ).');
     }
+    await fillSavedAccount();
   } catch (e) {
     lockForm('Không tải được thông tin đơn: ' + e.message);
   }
