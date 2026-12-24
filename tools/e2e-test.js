@@ -161,6 +161,9 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await a.select('#qc-cinema', 'beta-thanh-xuan');
       await a.type('#ck-input', st.qr);
       await a.keyboard.press('Enter');
+      // Đơn có combo chưa nhận: nhắc trước, vé chưa bị đánh dấu đã soát; nhân viên xác nhận rồi mới vào
+      await a.waitForFunction(() => /Combo chưa nhận/.test(document.getElementById('ck-result').innerText), { timeout: 10000 });
+      await a.$eval('#ck-result .ck-actions button', el => el.click());
       await a.waitForFunction(() => /HỢP LỆ – MỜI VÀO|KHÔNG HỢP LỆ/.test(document.getElementById('ck-result').innerText), { timeout: 10000 });
       if (SHOTS) await a.screenshot({ path: path.join(SHOTS, 'e2e-quay-hop-le.png') });
       const first = await a.$eval('#ck-result', el => el.innerText);

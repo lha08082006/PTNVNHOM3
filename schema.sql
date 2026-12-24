@@ -803,3 +803,36 @@ insert into combos (id, name, price, description, image, badge, active, sort) va
   ('family', 'Combo Siêu Nhóm (Family)', 139000, '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', 'images/combosieucu-1702x621-115549-081026-63.webp', null, true, 3),
   ('sausage', 'Xúc Xích Nướng Phô Mai', 25000, '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', 'images/combo.webp', null, true, 4)
 on conflict do nothing;
+
+-- ===================== Đợt 14: xác minh HSSV, chênh lệch vé ưu đãi, gọi báo khách (khóa luận v23) =====================
+-- Thẻ học sinh, sinh viên đã xác minh tại quầy: ưu đãi trực tuyến có hiệu lực đến 31/12 của năm này. Không lưu ảnh thẻ.
+alter table customers add column if not exists student_card_year int;
+alter table customers add column if not exists student_verified_at timestamptz;
+alter table customers add column if not exists student_verified_by text;
+
+-- Suất chiếu sớm / đặc biệt: không bán vé ưu đãi theo đối tượng
+alter table showtimes add column if not exists no_concession boolean not null default false;
+
+-- Khoản chênh lệch vé ưu đãi thu tại quầy (mỗi đơn một lần), tính vào ca đã thu
+alter table orders add column if not exists surcharge_at timestamptz;
+alter table orders add column if not exists surcharge_amount bigint check (surcharge_amount > 0);
+alter table orders add column if not exists surcharge_seats jsonb;
+alter table orders add column if not exists surcharge_method text check (surcharge_method in ('CASH','CARD'));
+alter table orders add column if not exists surcharge_pos_ref text;
+alter table orders add column if not exists surcharge_shift_id uuid references shifts(id);
+alter table orders add column if not exists surcharge_by text;
+create index if not exists orders_surcharge_shift_idx on orders(surcharge_shift_id) where surcharge_shift_id is not null;
+
+-- Nhật ký gọi báo khách của suất bị hủy
+create table if not exists show_cancel_calls (
+  id          uuid primary key default gen_random_uuid(),
+  showtime_id uuid not null references showtimes(id),
+  order_code  text not null,
+  result      text not null check (result in ('DA_BAO','KHONG_NGHE','SAI_SO')),
+  note        text,
+  staff_id    uuid references staff(id),
+  staff_name  text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists show_cancel_calls_show_idx on show_cancel_calls(showtime_id, created_at);
+alter table show_cancel_calls enable row level security;

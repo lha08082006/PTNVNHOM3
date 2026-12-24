@@ -304,6 +304,26 @@
     [
       "^Phim (T13|T16|T18) không bán vé Trẻ em \\(dưới 13 tuổi\\)\\. (.+)$",
       "Rated $1: child tickets (under 13) are not available. {2}"
+    ],
+    [
+      "^Phim (K|T13|T16|T18): (.+) Mang giấy tờ có ngày sinh; khách không đủ điều kiện không được vào phòng chiếu và không được hoàn tiền\\.$",
+      "Rated $1. Bring ID showing your date of birth; guests who do not meet the age rule are not admitted and not refunded."
+    ],
+    [
+      "^Vé HSSV trực tuyến: đã xác minh thẻ, dùng đến (.+)\\.$",
+      "Online student tickets: card verified, valid until $1."
+    ],
+    [
+      "^Vé (.+) chỉ bán tại quầy, vui lòng mang giấy tờ đến rạp\\.$",
+      "{1} tickets are sold at the counter only; please bring ID."
+    ],
+    [
+      "^Vé ưu đãi: (.+)\\. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy\\.$",
+      "Concession ticket: $1. Bring your card; without it you pay the difference to the adult price at the counter."
+    ],
+    [
+      "^Vé ưu đãi: (.+)\\. Đã trả chênh lệch tại quầy\\.$",
+      "Concession ticket: $1. Difference already paid at the counter."
     ]
   ],
   "strings": {
@@ -1261,6 +1281,21 @@
     "Tiền về sau thời gian giữ ghế": "Payment arrived after the seat hold ended",
     "Đơn không thành công": "Order unsuccessful",
     "Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.": "The seat hold ended and the seats were released, but we keep checking with the bank for 24 hours. If you already paid, your money will be refunded and we will notify you.",
-    "Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm \"Báo lỗi\" để CSKH kiểm tra sao kê.": "We checked with the bank and received no payment for this order. You can book again. If you are sure you were charged, tap \"Report a problem\" so our team can check the statement."
+    "Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm \"Báo lỗi\" để CSKH kiểm tra sao kê.": "We checked with the bank and received no payment for this order. You can book again. If you are sure you were charged, tap \"Report a problem\" so our team can check the statement.",
+    "Suất chiếu sớm / đặc biệt không áp dụng vé ưu đãi.": "Concession tickets are not available for early or special screenings.",
+    "Mỗi tài khoản mua một vé HSSV cho mỗi suất. Mang thẻ khi vào rạp; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.": "One student ticket per account per show. Bring your card; without it you pay the difference to the adult price at the counter.",
+    "Mua vé HSSV trực tuyến: mang thẻ học sinh, sinh viên đến quầy xác minh một lần. Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "To buy student tickets online, have your student card verified once at the counter. Child and senior tickets are sold at the counter.",
+    "Ưu đãi HSSV của bạn đã hết hiệu lực trước ngày chiếu. Mang thẻ mới đến quầy để xác minh lại. Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "Your student discount expires before this show. Bring your new card to the counter to verify it again. Child and senior tickets are sold at the counter.",
+    "Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "Child and senior tickets are sold at the counter.",
+    "Học sinh, sinh viên: mang thẻ đến quầy xác minh một lần để mua vé HSSV trực tuyến.": "Students: have your card verified once at the counter to buy student tickets online.",
+    "Mang thẻ học sinh, sinh viên đến quầy xác minh một lần để mua vé HSSV trực tuyến.": "Have your student card verified once at the counter to buy student tickets online.",
+    "Mỗi tài khoản mua trực tuyến một vé HSSV cho mỗi suất chiếu.": "Each account can buy one student ticket online per show.",
+    "Bổ sung số điện thoại ở trang Tài khoản trước khi đặt vé, để rạp liên hệ khi suất chiếu thay đổi.": "Add your phone number on the Account page before booking so the cinema can reach you if the show changes.",
+    "Giảm thẳng vào giá ghế thường và VIP (không áp dụng ghế đôi Sweetbox). Mua tại quầy kèm giấy tờ; học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy.": "Taken off standard and VIP seat prices (not Sweetbox couple seats). Buy at the counter with ID; students can buy online after verifying their card once at the counter.",
+    "Khách bị từ chối vì độ tuổi vẫn được soát lại trong khung giờ soát vé nếu bổ sung được giấy tờ hoặc có người giám hộ đi cùng (phim K).": "Guests refused because of age can be checked again during the ticket-check window if they provide ID or come with a guardian (K-rated films).",
+    "Vé ưu đãi": "Concession tickets",
+    "Trẻ em, người cao tuổi mua vé ưu đãi tại quầy và xuất trình giấy tờ. Học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy, mỗi tài khoản một vé cho mỗi suất. Khi vào rạp mà không có thẻ, khách trả phần chênh lệch với giá người lớn tại quầy.": "Child and senior tickets are sold at the counter with ID. Students can buy online after verifying their card once at the counter, one ticket per account per show. Without the card at entry, the guest pays the difference to the adult price at the counter.",
+    "Mang thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi, mua tại quầy)": "Bring a student card, or ID if under 22 (counter sales)",
+    "Từ 60 tuổi, xuất trình CCCD tại quầy": "Aged 60 and over, show ID at the counter"
   }
 }

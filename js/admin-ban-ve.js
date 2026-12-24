@@ -1,13 +1,13 @@
 // js/admin-ban-ve.js - Đợt 12: bán vé tại quầy, ca bán vé và giao combo (khóa luận MH-05, MH-06, MH-12)
 // Nạp TRƯỚC js/admin.js: file này chỉ khai báo hàm, dùng api / post / act / esc / uiDialog… của admin.js lúc chạy.
 // Giá tiền trên màn hình luôn do máy chủ báo (sale_quote); trình duyệt không tự cộng.
-const BV = { board: null, date: '', show: null, seats: new Set(), types: {}, combos: {}, voucher: '', member: null, points: 0, quote: null, quoteErr: '', sale: null, saleEndsAt: 0, method: 'CASH', seq: 0, qseq: 0, last: null };
+const BV = { board: null, date: '', show: null, seats: new Set(), types: {}, papers: false, phone: '', combos: {}, voucher: '', member: null, points: 0, quote: null, quoteErr: '', sale: null, saleEndsAt: 0, method: 'CASH', seq: 0, qseq: 0, last: null };
 const bvId = (id) => document.getElementById(id);
 const bvSeatClass = { standard: 'thường', vip: 'VIP', sweetbox: 'ghế đôi' };
 const bvClock = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
 function bvResetSale() {
-  Object.assign(BV, { show: null, types: {}, combos: {}, voucher: '', member: null, points: 0, quote: null, quoteErr: '', sale: null, method: 'CASH' });
+  Object.assign(BV, { show: null, types: {}, papers: false, phone: '', combos: {}, voucher: '', member: null, points: 0, quote: null, quoteErr: '', sale: null, method: 'CASH' });
   BV.seats = new Set();
 }
 
@@ -59,6 +59,7 @@ function renderShiftBar() {
   bvId('bv-shift').innerHTML = `<span><b>Ca ${esc(s.code)}</b> · ${esc(s.cinema_name)}</span><span class="hint">mở lúc ${esc(t(s.opened_at))}</span>
     <span class="pill p-info">${s.order_count} đơn</span><span class="pill p-muted">Tiền mặt bán vé ${vnd(s.cash_sales)}</span><span class="pill p-muted">Thẻ ${vnd(s.card_sales)}</span>
     <span class="spacer" style="flex: 1;"></span><button type="button" class="btn" data-on-click="deliverComboDialog()"><i class="ph-popcorn" aria-hidden="true"></i> Giao combo đơn online</button>
+    <button type="button" class="btn" data-on-click="surchargeDialog()"><i class="ph-ticket" aria-hidden="true"></i> Thu chênh lệch vé ưu đãi</button>
     <button type="button" class="btn danger" data-on-click="closeShift()"><i class="ph-lock" aria-hidden="true"></i> Đóng ca</button>`;
 }
 const shiftSummary = (s) => kvHtml([
@@ -86,6 +87,8 @@ function renderShiftOrders() {
       <td>${o.pay_method ? esc(o.pay_method === 'CASH' ? 'Tiền mặt' : 'Thẻ · ' + o.pos_ref) : pill('Chờ thu tiền', 'warn')}${o.pay_method && !['CONFIRMED', 'CONFIRMED_LATE'].includes(o.status) ? '<div>' + pill(o.status_label, 'info') + '</div>' : ''}</td>
       <td>${o.status === 'PENDING' ? `<button type="button" class="btn warn" data-on-click="resumeSale('${esc(o.code)}')">Thu tiền</button>` : ['CONFIRMED', 'CONFIRMED_LATE'].includes(o.status) ? `<button type="button" class="btn" data-on-click="reprintTicket('${esc(o.code)}')"><i class="ph-printer" aria-hidden="true"></i> In lại</button>` : ''}</td></tr>`).join('')}</tbody></table>`
     : '<div class="empty">Chưa bán đơn nào trong ca này.</div>';
+  const extra = BV.board.shift.surcharges || [];
+  if (extra.length) bvId('bv-orders').innerHTML += `<h3 class="section-title">Thu chênh lệch vé ưu đãi</h3><table><thead><tr><th>Giờ</th><th>Mã đơn</th><th>Ghế</th><th>Số tiền</th><th>Thu bằng</th></tr></thead><tbody>${extra.map(o => `<tr><td>${esc(new Date(o.at).toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit' }))}</td><td class="mono">${esc(o.code)}</td><td>${esc(o.seats.join(', '))}</td><td><b>${vnd(o.amount)}</b></td><td>${esc(o.method === 'CASH' ? 'Tiền mặt' : 'Thẻ · ' + o.pos_ref)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 // ---------------- Chọn suất, ghế ----------------
@@ -102,9 +105,9 @@ async function pickShow(id) {
   if (BV.sale) return toast('Thu tiền hoặc hủy đơn đang chờ trước khi chọn suất khác', 'warn');
   try {
     const r = await api('admin?action=sale_show&id=' + encodeURIComponent(id));
-    const member = BV.member;
+    const { member, phone } = BV;
     bvResetSale();
-    Object.assign(BV, { member, last: null, show: { id, st: r.showtime, taken: new Set(r.taken.map(x => x.seat)), types: r.ticket_types, combos: r.combos, point_value: r.point_value, max_share: r.max_share } });
+    Object.assign(BV, { member, phone, last: null, show: { id, st: r.showtime, taken: new Set(r.taken.map(x => x.seat)), types: r.ticket_types, combos: r.combos, point_value: r.point_value, max_share: r.max_share } });
     renderShows(); renderSale();
   } catch (e) { toast(e.message, 'danger'); }
 }
@@ -156,9 +159,12 @@ const stepper = (kind, k, n, label) => `<span class="bv-step" role="group" aria-
 function renderExtras() {
   const box = bvId('bv-extras'); if (!box) return;
   const S = BV.show;
-  box.innerHTML = `<h3 class="section-title">Loại vé ưu đãi</h3>${Object.entries(S.types).filter(([k]) => k !== 'ADULT').map(([k, x]) => `<div class="bv-line"><span>${esc(x.label)}<small>giảm ${vnd(x.off)}/ghế${x.note ? ' · ' + esc(x.note) : ''}</small></span>${stepper('types', k, BV.types[k] || 0, x.label)}</div>`).join('')}
+  box.innerHTML = `<h3 class="section-title">Loại vé ưu đãi</h3>${S.st.no_concession ? '<div class="hint">Suất chiếu sớm / đặc biệt không bán vé ưu đãi.</div>' : ''}${Object.entries(S.types).filter(([k]) => k !== 'ADULT').map(([k, x]) => `<div class="bv-line"><span>${esc(x.label)}<small>giảm ${vnd(x.off)}/ghế${x.note ? ' · ' + esc(x.note) : ''}</small></span>${stepper('types', k, BV.types[k] || 0, x.label)}</div>`).join('')}
+    ${bvSpecial() ? `<label class="bv-line"><span><b>Đã kiểm tra giấy tờ</b><small>Khách không có giấy tờ hợp lệ thì bỏ vé ưu đãi, tính giá người lớn</small></span><input id="bv-papers" type="checkbox" ${BV.papers ? 'checked' : ''} data-on-change="bvPapers(this.checked)"></label>` : ''}
     <h3 class="section-title">Combo bắp nước</h3>${Object.entries(S.combos).map(([k, c]) => `<div class="bv-line"><span>${esc(c.name)}<small>${vnd(c.price)}</small></span>${stepper('combos', k, BV.combos[k] || 0, c.name)}</div>`).join('') || '<div class="hint">Chưa có combo đang bán.</div>'}`;
 }
+const bvSpecial = () => Object.values(BV.types).some(n => n > 0);
+function bvPapers(on) { BV.papers = on; renderTotals(); }
 function bvStep(kind, k, d) {
   const obj = BV[kind], next = (obj[k] || 0) + d;
   if (next < 0) return;
@@ -168,6 +174,7 @@ function bvStep(kind, k, d) {
     if (Object.values(BV.types).reduce((a, b) => a + b, 0) >= normal) return toast('Số vé ưu đãi không vượt quá số ghế thường / VIP đã chọn', 'warn');
   }
   obj[k] = next;
+  if (kind === 'types') BV.papers = false; // đổi vé ưu đãi thì kiểm tra lại giấy tờ
   renderExtras();
   const b = document.querySelector(`#bv-extras [data-on-click="bvStep('${kind}', '${k}', ${d})"]`); if (b) b.focus();
   bvQuote();
@@ -177,6 +184,7 @@ async function findSaleMember() {
   try { BV.member = (await api('admin?action=sale_member&q=' + encodeURIComponent(q))).member; BV.points = 0; renderCart(); bvQuote(); }
   catch (e) { toast(e.message, 'danger'); }
 }
+function bvPhone(v) { BV.phone = v.trim(); }
 function clearSaleMember() { BV.member = null; BV.points = 0; renderCart(); bvQuote(); }
 function setSalePoints(v) { BV.points = Math.max(0, Math.floor(Number(v) || 0)); bvQuote(); }
 function applySaleVoucher() { BV.voucher = val('bv-voucher').toUpperCase(); bvQuote(); }
@@ -212,8 +220,10 @@ function renderCart() {
   const m = BV.member;
   box.innerHTML = `<h3 class="section-title">Thành viên Beta Club</h3>
     ${m ? `<div class="bv-line"><span><b>${esc(m.full_name)}</b><small>${esc(m.phone)} · ${esc(m.tier)} · ${m.points} điểm</small></span><button type="button" class="btn" data-on-click="clearSaleMember()">Bỏ chọn</button></div>
+      <div class="bv-line"><span>Vé HSSV trực tuyến<small>${m.student_until ? 'đã xác minh thẻ, dùng đến ' + esc(dmy(m.student_until)) : 'chưa xác minh thẻ'}</small></span><button type="button" class="btn" data-on-click="verifyStudentCard()">${m.student_until ? 'Xác minh lại' : 'Xác minh thẻ'}</button></div>
       ${m.points ? `<label class="bv-line"><span>Dùng điểm<small>1 điểm = ${vnd(BV.show.point_value)}, tối đa ${Math.round(BV.show.max_share * 100)}% giá trị đơn</small></span><input id="bv-points" type="number" min="0" max="${m.points}" value="${BV.points || ''}" placeholder="0" style="width: 90px;" data-on-change="setSalePoints(this.value)"></label>` : ''}`
       : `<form class="toolbar" data-on-submit="event.preventDefault(); findSaleMember()"><input id="bv-member" aria-label="Số điện thoại hoặc email thành viên" placeholder="SĐT hoặc email đã đăng ký" style="flex: 1; min-width: 0;" autocomplete="off"><button class="btn">Tìm</button></form>`}
+    ${m ? '' : `<label class="bv-line"><span>Số điện thoại khách<small>để gọi báo nếu suất chiếu bị hủy; khách không cho thì để trống</small></span><input id="bv-phone" type="tel" inputmode="tel" value="${esc(BV.phone)}" placeholder="09…" style="width: 140px;" autocomplete="off" data-on-input="bvPhone(this.value)"></label>`}
     <h3 class="section-title">Mã giảm giá</h3>
     <form class="toolbar" data-on-submit="event.preventDefault(); applySaleVoucher()"><input id="bv-voucher" aria-label="Mã giảm giá" value="${esc(BV.voucher)}" placeholder="Nhập mã" style="flex: 1; min-width: 0; text-transform: uppercase;" autocomplete="off"><button class="btn">Áp dụng</button></form>
     <div id="bv-totals"></div>`;
@@ -227,11 +237,12 @@ function renderTotals() {
     q.discount && ['Mã ' + q.voucher, '−' + vnd(q.discount)], q.points_discount && ['Điểm đã dùng (' + q.points_used + ')', '−' + vnd(q.points_discount)]]) : ''}
     ${BV.quoteErr ? `<div class="alert danger" role="alert">${esc(BV.quoteErr)}</div>` : ''}
     <div class="bv-total"><span>Khách phải trả</span><b>${q ? vnd(q.total) : '—'}</b></div>
-    <button type="button" class="btn primary lg block" data-on-click="createSale()" ${q ? '' : 'disabled'}>Giữ ghế và thu tiền</button>`;
+    <button type="button" class="btn primary lg block" data-on-click="createSale()" ${q && !(bvSpecial() && !BV.papers) ? '' : 'disabled'}>Giữ ghế và thu tiền</button>
+    ${q && bvSpecial() && !BV.papers ? '<div class="hint">Đánh dấu "Đã kiểm tra giấy tờ" để bán vé ưu đãi.</div>' : ''}`;
 }
 function createSale() {
   return act(async () => {
-    try { bvStartPay((await post('sale_create', { ...bvPayload(), total: BV.quote.total })).sale); }
+    try { bvStartPay((await post('sale_create', { ...bvPayload(), papers_ok: BV.papers, phone: BV.member ? undefined : BV.phone || undefined, total: BV.quote.total })).sale); }
     catch (e) { bvRefreshSeats(); bvQuote(); throw e; }
     renderSale(); initBanVe();
   });
@@ -329,6 +340,33 @@ function deliverComboDialog() {
     if (!ok) return CANCEL;
     await post('combo_deliver', { code, confirm: true });
   }, 'Đã ghi nhận giao combo');
+}
+
+// ---------------- Đợt 14: thẻ HSSV, chênh lệch vé ưu đãi ----------------
+function verifyStudentCard() {
+  const m = BV.member;
+  return act(async () => {
+    const y = new Date().getFullYear();
+    const r = await uiDialog({ title: 'Xác minh thẻ học sinh, sinh viên', confirmLabel: 'Xác minh', body: 'Thành viên: <b>' + esc(m.full_name) + '</b>. Xem thẻ thật của khách, không chụp và không lưu ảnh thẻ.', fields: [
+      { name: 'match', label: 'Họ tên và ảnh trên thẻ', value: '', options: [['', 'Chọn kết quả đối chiếu'], ['1', 'Đúng khách này'], ['0', 'Không đúng']], validate: (v) => (v === '1' ? '' : v === '0' ? 'Thẻ không đúng người thì không xác minh được' : 'Đối chiếu họ tên và ảnh trước') },
+      { name: 'year', label: 'Năm hết hạn in trên thẻ', required: true, inputmode: 'numeric', placeholder: String(y), hint: 'Thẻ không in năm hết hạn: khách vẫn mua vé ưu đãi tại quầy, không mở ưu đãi trực tuyến', validate: (v) => (!/^\d{4}$/.test(v) ? 'Nhập năm gồm 4 số' : Number(v) < y ? 'Thẻ đã hết hạn' : '') }] });
+    if (!r) return CANCEL;
+    const { member } = await post('student_verify', { customer_id: m.id, name_ok: true, photo_ok: true, card_year: Number(r.year) });
+    if (BV.member && BV.member.id === member.id) { BV.member.student_until = member.student_until; renderCart(); }
+  }, 'Đã xác minh. Khách mua được vé HSSV trực tuyến.');
+}
+function surchargeDialog() {
+  return act(async () => {
+    const code = await uiPrompt({ title: 'Thu chênh lệch vé ưu đãi', body: 'Dùng khi khách mua vé ưu đãi trực tuyến nhưng không có thẻ. Khách trả phần chênh lệch với giá người lớn rồi vào xem.', label: 'Quét mã vạch hoặc nhập mã đơn', required: true, confirmLabel: 'Kiểm tra' });
+    if (!code) return CANCEL;
+    const { order: o } = await post('surcharge', { code });
+    const r = await uiDialog({ title: 'Thu ' + vnd(o.amount) + ' cho đơn ' + o.code, confirmLabel: 'Đã thu đủ', body: kvHtml([['Suất', esc(o.show_time + ' ' + o.show_date)], ...o.seats.map(s => ['Ghế ' + esc(s.seat) + ' · ' + esc(s.label), vnd(s.amount)])]), fields: [
+      { name: 'method', label: 'Thu bằng', value: 'CASH', options: [['CASH', 'Tiền mặt'], ['CARD', 'Quẹt thẻ POS']] },
+      { name: 'pos_ref', label: 'Mã chuẩn chi POS (khi quẹt thẻ)', maxlength: 40, validate: (v, f) => (f.elements.method.value === 'CARD' && v.length < 4 ? 'Nhập mã chuẩn chi trên phiếu POS' : '') }] });
+    if (!r) return CANCEL;
+    await post('surcharge', { code, confirm: true, amount: o.amount, ...r });
+    await initBanVe();
+  }, 'Đã thu chênh lệch. Khách quét lại vé để vào phòng chiếu.');
 }
 
 setInterval(bvTick, 1000);

@@ -626,12 +626,15 @@ const CK_HEAD = {
   ok: '<i class="ph-check-circle" aria-hidden="true"></i> HỢP LỆ – MỜI VÀO',
   used: '<i class="ph-x-circle" aria-hidden="true"></i> KHÔNG HỢP LỆ – VÉ ĐÃ ĐƯỢC SOÁT',
   other: '<i class="ph-warning" aria-hidden="true"></i> VÉ CỦA RẠP KHÁC',
+  check: '<i class="ph-warning" aria-hidden="true"></i> CẦN XÁC NHẬN TRƯỚC KHI VÀO',
   age: '<i class="ph-user" aria-hidden="true"></i> KIỂM TRA ĐỘ TUỔI',
   wait: '<i class="ph-clock" aria-hidden="true"></i> CHƯA TỚI GIỜ VÀO',
   bad: '<i class="ph-x-circle" aria-hidden="true"></i> KHÔNG HỢP LỆ',
   retry: '<i class="ph-warning" aria-hidden="true"></i> CHƯA KIỂM TRA ĐƯỢC – QUÉT LẠI'
 };
-const CK_LABEL = { ok: ['Vào', 'ok'], used: ['Đã soát trước đó', 'danger'], other: ['Rạp khác', 'warn'], age: ['Chờ kiểm tra tuổi', 'warn'], wait: ['Chưa tới giờ', 'warn'], bad: ['Từ chối', 'danger'], retry: ['Lỗi kết nối', 'warn'] };
+const CK_LABEL = { ok: ['Vào', 'ok'], used: ['Đã soát trước đó', 'danger'], other: ['Rạp khác', 'warn'], age: ['Chờ kiểm tra tuổi', 'warn'], check: ['Chờ xác nhận', 'warn'], wait: ['Chưa tới giờ', 'warn'], bad: ['Từ chối', 'danger'], retry: ['Lỗi kết nối', 'warn'] };
+// Chữ trên nút xác nhận nêu đúng việc nhân viên vừa kiểm tra (Đợt 14: thẻ ưu đãi, combo chưa nhận)
+const ckConfirm = (needs) => [needs.includes('age') && 'Đủ điều kiện độ tuổi', needs.includes('card') && 'Thẻ hợp lệ', needs.includes('combo') && 'Khách nhận combo sau'].filter(Boolean).join(' · ') + ', cho vào';
 const ckTime = (ms) => new Date(ms).toLocaleTimeString('vi-VN', { hour12: false });
 async function doCheckin(raw, opts = {}) {
   raw = String(raw || '').trim();
@@ -655,7 +658,7 @@ async function doCheckin(raw, opts = {}) {
   box.innerHTML = `<div class="ck ck-checking"><div class="ck-head">Đang kiểm tra vé…</div><div class="ck-msg mono" style="font-weight: 600;">${esc(raw.slice(0, 28))}</div></div>`;
   let ok = false, data = null, msg = '', status = 0;
   try {
-    data = await api('admin', { method: 'POST', body: JSON.stringify({ action: 'checkin', qr: raw, cinema_id: val('qc-cinema') || undefined, force: opts.force === true ? true : undefined, age_ok: opts.age_ok }),
+    data = await api('admin', { method: 'POST', body: JSON.stringify({ action: 'checkin', qr: raw, cinema_id: val('qc-cinema') || undefined, force: opts.force === true ? true : undefined, age_ok: opts.age_ok, card_ok: opts.card_ok, combo_ok: opts.combo_ok }),
       signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
     ok = true;
   } catch (e) { msg = e.message || ''; data = e.data || null; status = e.status || 0; }
@@ -663,14 +666,14 @@ async function doCheckin(raw, opts = {}) {
   const sm = data && data.summary;
   // Mất mạng / quá 12 giây / máy chủ lỗi 5xx: KHÔNG phải vé hỏng -> báo quét lại, không nói "không hợp lệ"
   const retry = !ok && !sm && (!status || status >= 500);
-  const kind = ok ? 'ok' : retry ? 'retry' : data && data.already ? 'used' : data && data.wrong_cinema ? 'other' : data && data.needs_age ? 'age' : /Chưa đến giờ/i.test(msg) ? 'wait' : 'bad';
+  const kind = ok ? 'ok' : retry ? 'retry' : data && data.already ? 'used' : data && data.wrong_cinema ? 'other' : data && (data.needs || []).length ? (data.needs_age ? 'age' : 'check') : /Chưa đến giờ/i.test(msg) ? 'wait' : 'bad';
   if (kind === 'other') msg = msg.replace(/^VÉ CỦA RẠP KHÁC:\s*/i, 'Vé của rạp ');
   if (kind === 'retry') msg = 'Máy chủ chưa trả lời (' + (status ? 'lỗi ' + status : 'mất kết nối hoặc quá lâu') + ') – vé CHƯA bị từ chối, hãy quét lại.';
   if (ok) ckOkAt.set(raw, Date.now());
   if (kind === 'retry') ckRetryAt.set(raw, Date.now());
   // Camera: tính lại 20 giây kể từ lúc có kết quả (kể cả lượt "vẫn cho vào"); lỗi kết nối thì cho quét lại sau ~3 giây
   ckRecent.set(raw, kind === 'retry' ? Date.now() - 17000 : Date.now());
-  if (kind !== 'age') ckHistory.unshift({ at, kind, code: sm ? sm.code : raw.slice(0, 20), seats: sm ? (sm.kind === 'FNB' ? 'Bắp nước' : (sm.seats || []).join(', ')) : '', room: sm ? sm.room || '' : '' });
+  if (!['age', 'check'].includes(kind)) ckHistory.unshift({ at, kind, code: sm ? sm.code : raw.slice(0, 20), seats: sm ? (sm.kind === 'FNB' ? 'Bắp nước' : (sm.seats || []).join(', ')) : '', room: sm ? sm.room || '' : '' });
   ckHistory = ckHistory.slice(0, 30);
   try { sessionStorage.setItem('beta_ck_hist', JSON.stringify(ckHistory)); } catch (e) {}
   renderCkHistory();
@@ -687,7 +690,8 @@ async function doCheckin(raw, opts = {}) {
         : `${sm.movie_title ? `<div><b>${esc(sm.movie_title)}</b></div>` : ''}
                <div>${esc(sm.cinema || '')}${sm.room ? ' · <b>' + esc(sm.room) + '</b>' : ''} · <b>${esc(sm.show_time || '')}</b> ${esc(sm.show_date || '')}</div>
                <div>Ghế: <span class="ck-big">${esc((sm.seats || []).join(', '))}</span></div>
-               ${items ? `<div>Kèm bắp nước: <b>${items}</b> – giao tại quầy bắp</div>` : ''}`}
+               ${items ? `<div>Kèm bắp nước: <b>${items}</b> – ${sm.combo_delivered_at ? 'đã nhận' : 'CHƯA NHẬN'}</div>` : ''}
+               ${sm.surcharge_paid ? `<div>Đã trả chênh lệch vé ưu đãi: <b>${vnd(sm.surcharge_paid)}</b>, không cần kiểm tra thẻ</div>` : ''}`}
           <div style="font-size: 13px; margin-top: 4px;">Đơn <span class="mono">${esc(sm.code)}</span>${sm.signed ? '' : ' · soát bằng mã đơn (nhập tay)'}${sm.customer_name ? ' · ' + esc(sm.customer_name) : ''}</div>
           ${(sm.special || []).length ? `<div class="ck-special"><i class="ph-warning" aria-hidden="true"></i> Kiểm tra giấy tờ: ${sm.special.map(x => esc(x.seat + ' – ' + x.label)).join(', ')}</div>` : ''}
         </div>` : '';
@@ -699,11 +703,11 @@ async function doCheckin(raw, opts = {}) {
       ? `<div class="ck-repeat">Lần quét mã này lúc ${ckTime(errBefore)} bị lỗi kết nối nên có thể đã được ghi nhận. Nếu giờ soát và tên nhân viên ở trên là của quầy này thì mời vào.</div>` : '';
   // Nút "Vẫn cho vào" gắn đúng mã của khung kết quả này (không dùng biến chung của lượt quét sau)
   const actions = kind === 'other' ? `<div class="ck-actions"><button type="button" class="btn" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { force: true })"><i class="ph-check" aria-hidden="true"></i> Vẫn cho vào (ghi nhận ngoại lệ)</button></div>`
-    : kind === 'age' ? `<div class="ck-actions"><button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: true, force: ${opts.force === true} })"><i class="ph-check" aria-hidden="true"></i> Đủ điều kiện, cho vào</button>
-        <button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: false, force: ${opts.force === true} })"><i class="ph-x" aria-hidden="true"></i> Từ chối</button></div>` : '';
+    : ['age', 'check'].includes(kind) ? `<div class="ck-actions"><button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: true, card_ok: true, combo_ok: true, force: ${opts.force === true} })"><i class="ph-check" aria-hidden="true"></i> ${esc(ckConfirm(data.needs))}</button>
+        ${kind === 'check' ? '' : `<button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: false, force: ${opts.force === true} })"><i class="ph-x" aria-hidden="true"></i> Từ chối vì độ tuổi</button>`}</div>` : '';
   box.innerHTML = `<div class="ck ck-${kind}"><div class="ck-head">${CK_HEAD[kind]}</div>${msg ? `<div class="ck-msg">${esc(msg)}</div>` : ''}${data && data.forced ? '<div class="ck-msg">Đã cho vào dù vé của rạp khác – đã ghi vào nhật ký thao tác.</div>' : ''}${repeat}${body}${actions}</div>`;
-  try { if (navigator.vibrate) navigator.vibrate(ok ? 90 : ['other', 'wait', 'retry', 'age'].includes(kind) ? [60, 50, 60] : [120, 70, 120]); } catch (e) {}
-  if (kind !== 'retry' && kind !== 'age') beep(ok);
+  try { if (navigator.vibrate) navigator.vibrate(ok ? 90 : ['other', 'wait', 'retry', 'age', 'check'].includes(kind) ? [60, 50, 60] : [120, 70, 120]); } catch (e) {}
+  if (!['retry', 'age', 'check'].includes(kind)) beep(ok);
 }
 function renderCkHistory() {
   const box = document.getElementById('ck-history');
@@ -1298,7 +1302,8 @@ async function loadShowtimeList() {
 }
 const createShowtimes = () => act(async () => {
   const r = await post('showtime_create', { movie_id: val('sc-movie'), cinema_id: val('sc-cinema'), date: val('sc-date'), days: val('sc-days'), times: val('sc-times'),
-    format: val('sc-format'), room: val('sc-room'), room_id: val('sc-room-id'), price_standard: val('sc-p1'), price_vip: val('sc-p2'), price_sweetbox: val('sc-p3') });
+    format: val('sc-format'), room: val('sc-room'), room_id: val('sc-room-id'), price_standard: val('sc-p1'), price_vip: val('sc-p2'), price_sweetbox: val('sc-p3'), no_concession: document.getElementById('sc-nocon').checked });
+  document.getElementById('sc-nocon').checked = false;
   // Có suất bị bỏ qua (trùng, đã qua giờ, phòng bận) -> thông báo giữ lại tới khi đóng để kịp đọc
   toast(`Đã tạo ${r.created} suất chiếu.` + (r.skipped.length ? '\nBỏ qua ' + r.skipped.length + ': ' + r.skipped.slice(0, 8).join('; ') + (r.skipped.length > 8 ? '…' : '') : ''), r.skipped.length ? 'warn' : 'ok', r.skipped.length ? 0 : undefined);
   if (r.warning) toast(r.warning, 'warn', 0);
@@ -1443,7 +1448,7 @@ const AUDIT_LABEL = { login: 'Đăng nhập', send_to_accounting: 'Gửi Kế to
   movie_save: 'Lưu phim', ticket_type_save: 'Sửa loại vé', post_save: 'Lưu tin / ưu đãi', post_delete: 'Xóa tin / ưu đãi', price_rule_save: 'Lưu quy tắc giá', price_rule_delete: 'Xóa quy tắc giá', holiday_save: 'Thêm ngày lễ', holiday_delete: 'Xóa ngày lễ', dashboard: 'Xem tổng quan', cinema_save: 'Lưu rạp', showtime_create: 'Tạo suất chiếu', room_save: 'Lưu phòng chiếu', showtime_copy: 'Sao chép lịch chiếu', campaign_create: 'Gửi email ưu đãi', review_hide: 'Ẩn/hiện đánh giá', event_update: 'Cập nhật yêu cầu thuê rạp', invoice_issue: 'Xác nhận đã xuất hóa đơn', invoice_cancel: 'Hủy yêu cầu hóa đơn', showtime_update: 'Sửa suất chiếu', voucher_save: 'Lưu voucher', checkin: 'Soát vé',
   change_password: 'Đổi mật khẩu', totp_setup: 'Tạo mã bảo mật 2 lớp', totp_enable: 'Bật bảo mật 2 lớp', totp_disable: 'Tắt bảo mật 2 lớp', staff_reset_2fa: 'Đặt lại bảo mật 2 lớp của nhân viên', ticket_assign: 'Nhận / trả phiếu', ticket_note: 'Ghi chú nội bộ phiếu', staff_resend_ticket: 'Gửi lại vé cho khách', accounting_paid_batch: 'Đã chi hàng loạt', day_close: 'Chốt sổ ngày', day_reopen: 'Mở lại sổ ngày', payout_csv: 'Xuất bảng kê chuyển khoản', bootstrap_manager: 'Tạo Quản lý đầu tiên',
   showtime_cancel: 'Hủy suất chiếu', counter_refund_paid: 'Xác nhận hoàn tiền tại quầy', invoice_adjust: 'Nhập hóa đơn điều chỉnh', distributor_save: 'Lưu nhà phát hành', contract_save: 'Lưu hợp đồng phát hành', combo_save: 'Lưu combo', param_save: 'Sửa tham số hệ thống',
-  shift_open: 'Mở ca', shift_close: 'Đóng ca', shift_reconcile: 'Đối soát ca', sale_create: 'Lập đơn tại quầy', sale_pay: 'Thu tiền tại quầy', sale_cancel: 'Hủy đơn tại quầy', combo_deliver: 'Giao combo', backup: 'Tải bản sao lưu' };
+  shift_open: 'Mở ca', shift_close: 'Đóng ca', shift_reconcile: 'Đối soát ca', sale_create: 'Lập đơn tại quầy', student_verify: 'Xác minh thẻ HSSV', surcharge: 'Thu chênh lệch vé ưu đãi', showcancel_call: 'Ghi kết quả gọi báo khách', sale_pay: 'Thu tiền tại quầy', sale_cancel: 'Hủy đơn tại quầy', combo_deliver: 'Giao combo', backup: 'Tải bản sao lưu' };
 function renderAudit() {
   // Danh sách lọc theo nhân viên / thao tác dựng từ chính nhật ký (giữ lựa chọn đang chọn)
   const fs = document.getElementById('au-staff'), fa = document.getElementById('au-action');

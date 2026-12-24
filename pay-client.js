@@ -101,6 +101,7 @@ const Pay = {
       if (!r.ok) {
         const err = new Error(j.error || j.message || 'Lỗi hệ thống (' + r.status + ')');
         err.status = r.status;
+        err.data = j;
         throw err;
       }
       Pay._absorb(j);

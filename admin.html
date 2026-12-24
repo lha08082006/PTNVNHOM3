@@ -293,7 +293,7 @@
     .ck .ck-special { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #fef3c7; color: #78350f; font-weight: 800; }
     .ck .ck-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
     .ck .ck-actions .btn { background: #fff; color: #111827; border-color: #fff; }
-    .ck-ok { background: #15803d; } .ck-used { background: #b91c1c; } .ck-bad { background: #dc2626; } .ck-wait { background: #b45309; } .ck-age { background: #1e40af; } .ck-other { background: #7c2d12; }
+    .ck-ok { background: #15803d; } .ck-used { background: #b91c1c; } .ck-bad { background: #dc2626; } .ck-wait { background: #b45309; } .ck-age, .ck-check { background: #1e40af; } .ck-other { background: #7c2d12; }
     .ck-checking { background: var(--surface-sunk); color: var(--text-2); }
     .ck-checking .ck-head { font-size: 20px; }
     .ck-checking .ck-head::before { content: ""; width: 20px; height: 20px; border: 3px solid var(--line-strong); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
@@ -542,7 +542,7 @@
         <div id="cs-refunds"></div>
       </div>
       <div class="card">
-        <h2>Suất chiếu bị hủy <small>30 ngày qua · liên hệ khách để báo hoàn tiền hoặc đổi suất khác</small></h2>
+        <h2>Suất chiếu bị hủy <small>30 ngày qua · bắt buộc gọi điện báo từng khách và ghi kết quả</small></h2>
         <div id="cs-cancels"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" id="cs-customer">
@@ -677,7 +677,7 @@
       </div>
 
       <div class="card" data-dm="lich-chieu">
-        <h2>Suất chiếu <small>tạo nhanh nhiều giờ × nhiều ngày · giá để trống = giá mặc định</small></h2>
+        <h2>Suất chiếu <small>tạo nhanh nhiều giờ × nhiều ngày · giá để trống = theo bảng giá; thiếu giá của một loại ghế thì suất không được tạo</small></h2>
         <form class="form-grid" data-on-submit="event.preventDefault(); createShowtimes()" style="margin-bottom: 14px;">
           <label>Phim<select id="sc-movie" required></select></label>
           <label>Rạp<select id="sc-cinema" required></select></label>
@@ -690,6 +690,7 @@
           <label>Giá ghế thường<input id="sc-p1" type="number" min="0" step="1000" placeholder="45000"></label>
           <label>Giá ghế VIP<input id="sc-p2" type="number" min="0" step="1000" placeholder="50000"></label>
           <label>Giá Sweetbox<input id="sc-p3" type="number" min="0" step="1000" placeholder="100000"></label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input id="sc-nocon" type="checkbox" style="width: auto;"> Suất chiếu sớm / đặc biệt (không bán vé ưu đãi)</label>
           <button class="btn primary">+ Tạo suất chiếu</button>
         </form>
         <div class="toolbar">

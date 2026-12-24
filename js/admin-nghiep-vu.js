@@ -179,8 +179,20 @@ function editCombo(id) {
 }
 
 // ===================== HỦY SUẤT CHIẾU =====================
-const cancelOrdersTable = (orders) => nvTable(['Đơn', 'Khách', 'Ghế', 'Tiền hoàn', 'Trạng thái'], orders.map(o => `<tr><td class="mono">${esc(o.code)}<div class="hint">${o.channel === 'QUAY' ? 'tại quầy' : 'trực tuyến'}</div></td><td>${esc(o.customer_name || '')}<div class="hint">${esc([o.phone, o.email].filter(Boolean).join(' · '))}</div></td><td>${esc(o.seats.join(', '))}</td><td>${vnd(o.amount)}</td>
-  <td>${o.refunded ? pill('Đã hoàn', 'ok') : pill(o.pay_method ? 'Chờ hoàn tại quầy' : 'Đang hoàn', 'warn')}</td></tr>`), 'Suất này không có đơn nào phải hoàn tiền.');
+const CALL_ST = { CAN_GOI: ['Cần gọi', 'danger'], GOI_LAI: ['Gọi lại', 'warn'], SAI_SO: ['Sai số', 'muted'], KHONG_CO_SO: ['Không có số', 'muted'], DA_BAO: ['Đã báo khách', 'ok'] };
+const callCell = (o) => pill(...CALL_ST[o.call_state]) + o.calls.map(c => `<div class="hint">${esc(t(c.at))} · ${esc(c.label)} · ${esc(c.by || '')}${c.note ? ' · ' + esc(c.note) : ''}</div>`).join('')
+  + (['CAN_GOI', 'GOI_LAI', 'SAI_SO'].includes(o.call_state) ? `<div class="row-actions" style="margin-top: 6px;">${o.call_state === 'SAI_SO' ? '' : `<a class="btn" href="tel:${esc(o.phone)}">Gọi ${esc(o.phone)}</a>`}<button type="button" class="btn" data-on-click="logCancelCall('${esc(o.code)}')">Ghi kết quả gọi</button></div>` : '');
+function logCancelCall(code) {
+  return act(async () => {
+    const r = await uiDialog({ title: 'Kết quả gọi khách · ' + code, confirmLabel: 'Lưu', body: 'Báo lý do hủy và cách nhận tiền hoàn: đơn trực tuyến hoàn về nguồn thanh toán, đơn tại quầy hoàn tại quầy. Khách không nghe máy hoặc sai số thì hệ thống gửi thêm email và thông báo.', fields: [
+      { name: 'result', label: 'Kết quả', value: 'DA_BAO', options: [['DA_BAO', 'Đã báo khách'], ['KHONG_NGHE', 'Không nghe máy'], ['SAI_SO', 'Sai số']] }, { name: 'note', label: 'Ghi chú', multiline: true, maxlength: 300 }] });
+    if (!r) return CANCEL;
+    await post('showcancel_call', { order_code: code, ...r });
+    await loadShowCancels();
+  }, 'Đã lưu kết quả gọi');
+}
+const cancelOrdersTable = (orders, calls) => nvTable(['Đơn', 'Khách', 'Ghế', 'Tiền hoàn', 'Trạng thái', ...(calls ? ['Gọi báo khách'] : [])], orders.map(o => `<tr><td class="mono">${esc(o.code)}<div class="hint">${o.channel === 'QUAY' ? 'tại quầy' : 'trực tuyến'}</div></td><td>${esc(o.customer_name || '')}<div class="hint">${esc([o.phone, o.email].filter(Boolean).join(' · '))}</div></td><td>${esc(o.seats.join(', '))}</td><td>${vnd(o.amount)}</td>
+  <td>${o.refunded ? pill('Đã hoàn', 'ok') : pill(o.pay_method ? 'Chờ hoàn tại quầy' : 'Đang hoàn', 'warn')}</td>${calls ? `<td>${callCell(o)}</td>` : ''}</tr>`), 'Suất này không có đơn nào phải hoàn tiền.');
 function cancelShowtime(id) {
   const x = SL.find(s => s.id === id) || {};
   return act(async () => {
@@ -190,15 +202,15 @@ function cancelShowtime(id) {
     if (reason === null) return CANCEL;
     const r = await post('showtime_cancel', { id, reason });
     await loadShowtimeList();
-    await uiDialog({ title: 'Đã hủy suất chiếu', hideCancel: true, confirmLabel: 'Đóng', body: `<p><b>${r.refund_orders}</b> đơn chuyển hoàn tiền, tổng <b>${vnd(r.refund_amount)}</b>.${r.refund_orders ? ' CSKH xem danh sách khách cần liên hệ ở tab Chăm sóc khách hàng.' : ''}</p><div style="max-height: 300px; overflow: auto;">${cancelOrdersTable(r.orders)}</div>` });
+    await uiDialog({ title: 'Đã hủy suất chiếu', hideCancel: true, confirmLabel: 'Đóng', body: `<p><b>${r.refund_orders}</b> đơn chuyển hoàn tiền, tổng <b>${vnd(r.refund_amount)}</b>.${r.refund_orders ? ' CSKH phải gọi báo từng khách theo danh sách ở tab Chăm sóc khách hàng.' : ''}</p><div style="max-height: 300px; overflow: auto;">${cancelOrdersTable(r.orders)}</div>` });
   });
 }
 async function loadShowCancels() {
   if (!can('showcancel.view')) return;
   try {
     const { shows } = await api('admin?action=showcancel_list');
-    document.getElementById('cs-cancels').innerHTML = shows.length ? shows.map(s => `<details class="board-past" ${s.orders.some(o => !o.refunded) ? 'open' : ''}><summary>${esc(s.time)} ${esc(dmy(s.date))} · ${esc(s.movie)} · ${esc(s.cinema)} · ${s.refund_orders} đơn, ${vnd(s.refund_amount)}</summary>
-      <p class="hint">Lý do: ${esc(s.reason)} · ${esc(s.by || '')} hủy lúc ${esc(t(s.at))}</p>${cancelOrdersTable(s.orders)}</details>`).join('') : '<div class="empty">Không có suất nào bị hủy trong 30 ngày qua.</div>';
+    document.getElementById('cs-cancels').innerHTML = shows.length ? shows.map(s => `<details class="board-past" ${s.to_call || s.orders.some(o => !o.refunded) ? 'open' : ''}><summary>${esc(s.time)} ${esc(dmy(s.date))} · ${esc(s.movie)} · ${esc(s.cinema)} · ${s.refund_orders} đơn, ${vnd(s.refund_amount)}${s.to_call ? ' · <b>còn ' + s.to_call + ' khách cần gọi</b>' : ''}</summary>
+      <p class="hint">Lý do: ${esc(s.reason)} · ${esc(s.by || '')} hủy lúc ${esc(t(s.at))}</p>${cancelOrdersTable(s.orders, true)}</details>`).join('') : '<div class="empty">Không có suất nào bị hủy trong 30 ngày qua.</div>';
   } catch (e) { nvErr('cs-cancels', e, 'loadShowCancels'); }
 }
 

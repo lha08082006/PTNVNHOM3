@@ -18,6 +18,8 @@
   12. `migrations/2026-11-29_dot-7-ke-toan-cskh-quay.sql` — Kế toán chốt sổ ngày; CSKH nhận xử lý phiếu, ghi chú nội bộ; chỉ mục tăng tốc màn hình Quầy
   13. `migrations/2026-11-30_dot-9-trang-rap-xep-hang.sql` — trang Rạp (hotline, ảnh, giới thiệu, tiện ích của từng rạp), chỉ mục tính phim bán chạy
   14. `migrations/2026-12-01_dot-10-banner-kho-anh.sql` — banner trang chủ quản lý trong admin, kho ảnh "media" để tải poster / banner / ảnh rạp lên
+  15. `migrations/2026-12-23_dot-12-theo-bai-luan.sql` — bán vé tại quầy, hủy suất, nhà phát hành và hợp đồng, combo, tham số hệ thống
+  16. `migrations/2026-12-24_dot-14-theo-khoa-luan-v23.sql` — xác minh thẻ HSSV, chênh lệch vé ưu đãi, nhật ký gọi báo khách khi hủy suất (chạy sau mục 15)
 
   > **Database mới chạy tới mục 6 (2026-11-23)?** Dán và chạy một lần file `migrations/GOP-dot-2-den-dot-10.sql` (gộp sẵn mục 7 → 14, chạy lại an toàn) thay vì chạy từng file. Cuối file in bảng **Đã có** – mọi dòng phải là `true`; sau đó mở `<tên-miền>/api/health?schema=1` phải thấy `"schema":{"ok":true`.
 

@@ -254,6 +254,11 @@ async function doCheckout() {
       location.href = BetaAuth.loginUrl();
       return;
     }
+    if (err.data && err.data.need_phone) {
+      alert(err.message);
+      location.href = 'account.html';
+      return;
+    }
     if (err.status === 409 && /Giá đơn hàng/.test(err.message)) {
       alert(err.message);
       resetBtn();

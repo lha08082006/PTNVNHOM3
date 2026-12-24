@@ -240,7 +240,9 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 - **Giá do máy chủ tính** từ `catalog.js` + bảng giá trong database; trình duyệt không sửa được số tiền.
 - Giá mặc định ghế: thường 45.000 đ, VIP 50.000 đ, ghế đôi (sweetbox) 100.000 đ.
 - Quy tắc giá theo thứ / ngày lễ / khung giờ (`price_rules`, ưu tiên cao áp sau). Mẫu: T2–T5 45k / 50k / 100k; T6–CN 55k / 60k / 120k; ngày lễ 65k / 70k / 140k; suất sớm trước 10:00 40k / 45k / 90k. Mỗi suất có thể đặt **giá riêng**.
-- Loại vé theo đối tượng (HSSV / U22, trẻ em, người cao tuổi) giảm thẳng vào giá ghế (không áp ghế đôi); quầy được nhắc kiểm tra giấy tờ.
+- Loại vé theo đối tượng (HSSV / U22, trẻ em, người cao tuổi) giảm thẳng vào giá ghế (không áp ghế đôi). **Đợt 14:** trực tuyến chỉ bán vé HSSV cho tài khoản đã xác minh thẻ tại quầy (`customers.student_card_year`, hiệu lực đến 31/12 năm đó), một vé mỗi suất; loại khác mua tại quầy và nhân viên phải xác nhận đã xem giấy tờ. Suất `no_concession` (chiếu sớm / đặc biệt) không bán vé ưu đãi.
+- **Chênh lệch vé ưu đãi:** khách có vé HSSV trực tuyến mà không có thẻ trả phần chênh lệch tại quầy (`orders.surcharge_*`), tính vào ca đã thu; hủy suất thì phần này hoàn tại quầy. Báo cáo doanh thu cộng qua `Flow.withSurcharge`.
+- Suất chỉ được mở bán khi mọi loại ghế của phòng có giá từ quy tắc hoặc giá riêng (`CatalogDB.missingPrices`).
 - Combo bắp nước (ví dụ Combo Solo 69.000 đ) lưu ở bảng `combos`, Quản lý sửa trong admin; `catalog.js` giữ bản mặc định. Đơn cũ giữ giá lúc mua (`orders.combo_prices`).
 - **Beta Club:** hạng Thành viên (5% vé, 3% bắp nước), VIP từ 2 triệu chi tiêu / 365 ngày (7% / 4%), VVIP từ 4 triệu (10% / 5%). 1 điểm = 1.000 đ, dùng tối đa 50% đơn, hết hạn sau 12 tháng, quà sinh nhật 50 điểm. Sổ điểm chỉ ghi thêm, có `ref` duy nhất.
 - Voucher: giới hạn tổng lượt, lượt mỗi khách, thời hạn, điều kiện (đơn tối thiểu, kèm combo, theo thứ, giảm %).
@@ -270,6 +272,7 @@ Storage: kho ảnh công khai `media` (poster, banner, ảnh rạp tải lên t�
 6. `2026-11-23_voucher-dieu-kien-phan-hoi-phieu.sql`
 7. → 14. `2026-11-24` … `2026-12-01` (Đợt 2 → Đợt 10)
 15. `2026-12-23_dot-12-theo-bai-luan.sql` (Đợt 12): 6 bảng mới, cột cho bán tại quầy, hủy suất, hợp đồng. **Chưa chạy trên web thật.**
+16. `2026-12-24_dot-14-theo-khoa-luan-v23.sql` (Đợt 14): cột xác minh HSSV, chênh lệch vé ưu đãi, bảng `show_cancel_calls`. **Chưa chạy trên web thật.**
 
 - `migrations/GOP-dot-2-den-dot-10.sql`: gộp sẵn 7 → 14, không có lệnh xóa, cuối file in bảng **"Đã có"** để tự kiểm tra.
 - `migrations/DU-LIEU-lich-chieu-va-dia-chi-rap.sql`: dữ liệu mẫu – địa chỉ 9 rạp + lịch 14 ngày cho rạp chưa có suất (chạy lại an toàn).
@@ -357,6 +360,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 11 (admin) | Làm lại giao diện `admin.html` sau khi khảo sát các trang quản trị cùng loại: menu trái theo nhóm (điện thoại: menu trượt), đường dẫn chia sẻ được `admin.html#ketoan`, `#danhmuc/lich-chieu`; hộp thoại + thông báo trong trang thay `alert/confirm/prompt`; ngăn kéo chi tiết có "Quay lại". Quầy: 5 trạng thái, chặn vé rạp khác, chế độ quầy. Tổng quan: ô "việc cần xử lý", chọn nhanh kỳ, so với kỳ trước, doanh thu thuần chỉ trừ tiền hoàn do hủy / sự cố. Kế toán: nhắc nguyên tắc 2 người, giữ mã GD đang gõ, gom ngày không phát sinh. Danh mục chia 6 mục con + thanh "Đang sửa". IT: đèn trạng thái từ `/api/health`. Nhân sự: cột bảo mật 2 lớp, lọc nhật ký |
 | Đợt 12 (theo khóa luận) | Bổ sung các màn hình mà Bảng 3.42 (mục 3.4.3) ghi "Một phần" / "Chưa có": bán vé tại quầy theo ca, giao combo, đối soát ca, hủy suất và hoàn tiền, nhà phát hành và chia doanh thu, combo và tham số trong admin, tách vai trò Quản trị / Bán vé / Soát vé, kiểm tra độ tuổi và nhật ký quét vé. Đổi theo khóa luận: cửa soát vé mở trước 30 phút (trước là 2 giờ), Final Check 2 phút/lần (trước là 3), lịch phòng tính thêm 10 phút quảng cáo |
 | Đợt 13 (khóa luận v23, ĐX-07, 12, 13, 14) | Bỏ cấp vé bù, tiền về muộn hoàn ngay; đơn quá 24 giờ thành `FAILED` và báo khách; đối soát 2 phút/lần trong 30 phút đầu; tổng kết ngày và xử lý ngoại lệ cho Kế toán; không bán trùng ghế khi đơn được xử lý trễ. Không đổi cấu trúc database |
+| Đợt 14 (khóa luận v23, ĐX-02, 03, 04, 08, 09, 15, 20) | Xác minh thẻ HSSV tại quầy; quầy xác nhận giấy tờ và lưu số điện thoại; soát vé nhắc thẻ và combo chưa nhận, thu chênh lệch vào ca; CSKH gọi báo khách khi hủy suất và ghi nhật ký; chặn mở bán suất thiếu giá; cảnh báo độ tuổi ở trang chọn ghế |
 
 ---
 

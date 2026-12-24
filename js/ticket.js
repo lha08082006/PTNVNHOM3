@@ -329,7 +329,7 @@ function applyOrderToTicket(ord) {
         const el = document.getElementById('ticket-seats-list');
         const note = document.createElement('div');
         note.style.cssText = 'font-size: 12.5px; font-weight: 700; color: #92400e; margin-top: 4px;';
-        note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + '. Vui lòng mang giấy tờ để nhân viên kiểm tra.';
+        note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + (ord.surcharge_amount ? '. Đã trả chênh lệch tại quầy.' : '. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.');
         el.after(note);
       });
     }

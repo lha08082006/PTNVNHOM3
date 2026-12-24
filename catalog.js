@@ -227,9 +227,9 @@
   // Giá trị mặc định; máy chủ lấy bảng loại vé đang áp dụng trong database (admin > Danh mục > Bảng giá).
   const TICKET_TYPES = {
     ADULT:   { label: 'Người lớn', off: 0, note: '' },
-    STUDENT: { label: 'HSSV / U22', off: 10000, note: 'Xuất trình thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi) khi soát vé' },
+    STUDENT: { label: 'HSSV / U22', off: 10000, note: 'Mang thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi, mua tại quầy)' },
     CHILD:   { label: 'Trẻ em', off: 15000, note: 'Dưới 13 tuổi hoặc cao dưới 1m30; phim phải phù hợp độ tuổi' },
-    SENIOR:  { label: 'Người cao tuổi', off: 15000, note: 'Từ 60 tuổi, xuất trình CCCD khi soát vé' }
+    SENIOR:  { label: 'Người cao tuổi', off: 15000, note: 'Từ 60 tuổi, xuất trình CCCD tại quầy' }
   };
 
   const err = (msg) => Object.assign(new Error(msg), { http: 400 });

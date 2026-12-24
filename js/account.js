@@ -311,6 +311,7 @@ async function loadPoints() {
 (async function init() {
   const u = await BetaAuth.requireLogin();
   document.getElementById('pf-marketing').checked = !!u.marketing_opt_in;
+  document.getElementById('pf-student').textContent = u.student_until ? 'Vé HSSV trực tuyến: đã xác minh thẻ, dùng đến ' + u.student_until.split('-').reverse().join('/') + '.' : 'Học sinh, sinh viên: mang thẻ đến quầy xác minh một lần để mua vé HSSV trực tuyến.';
   if (u.terms_accepted_at) document.getElementById('pv-terms').textContent = 'ngày ' + new Date(u.terms_accepted_at).toLocaleDateString('vi-VN') + ' (phiên bản ' + (u.terms_version || '') + ')';
   document.getElementById('member-card-id').textContent = String(u.id || '').replace(/-/g, '').slice(0, 12).toUpperCase().replace(/(.{4})(?=.)/g, '$1-');
   document.getElementById('member-since').textContent = u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '—';
