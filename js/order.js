@@ -11,9 +11,9 @@ const EXPLAIN = {
   EXPIRED: 'Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.',
   CONFIRMED: 'Thanh toán đã được xác nhận và vé điện tử đã được xuất.',
   CONFIRMED_LATE: 'Giao dịch được ghi nhận trễ nhưng tiền vào trước hạn giữ ghế và ghế vẫn còn trống, nên hệ thống đã cấp vé bù cho bạn.',
-  REFUND_REQUESTED: 'Không thể cấp vé cho đơn này nên hệ thống đang tự gửi lệnh hoàn tiền về tài khoản bạn đã dùng để chuyển khoản (tối đa 24 giờ). Bạn không cần điền form hay gọi CSKH.',
+  REFUND_REQUESTED: 'Không thể cấp vé cho đơn này nên Beta Cinemas đang gửi lệnh hoàn tiền về nguồn bạn đã dùng để thanh toán. Bạn không cần làm gì thêm.',
   REFUNDED: 'Lệnh hoàn tiền đã được gửi. Thời gian tiền về tài khoản tùy ngân hàng (thường 3–7 ngày làm việc).',
-  MANUAL_REVIEW: 'Hệ thống chưa thể tự hoàn tiền cho đơn này. Vui lòng điền biểu mẫu nhận hoàn tiền để CSKH đối chiếu và chuyển Kế toán hoàn tiền thủ công (3–7 ngày làm việc).',
+  MANUAL_REVIEW: 'Beta Cinemas hoàn tiền cho đơn này bằng chuyển khoản. Vui lòng điền biểu mẫu để nhập tài khoản nhận tiền; tiền về sau 3–7 ngày làm việc.',
   CANCELLED: 'Đơn đã hủy và không ghi nhận giao dịch nào. Nếu bạn chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.',
   FAILED: 'Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.'
 };
@@ -32,8 +32,8 @@ function explainOf(o) {
     return (o.status === 'REFUNDED' ? 'Bạn đã hủy vé này và lệnh hoàn tiền đã được gửi. Thời gian tiền về tùy ngân hàng (thường 3–7 ngày làm việc).' : 'Bạn đã hủy vé này. Tiền đang được hoàn về nguồn bạn đã dùng để thanh toán.') + kept;
   }
   if (o.show_cancelled) {
-    if (o.status === 'REFUND_REQUESTED') return 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Hệ thống đang tự hoàn toàn bộ số tiền về tài khoản bạn đã dùng để chuyển khoản, bạn không cần làm thêm thủ tục.';
-    if (o.status === 'EXPIRED' || o.status === 'CANCELLED') return 'Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, hệ thống sẽ tự hoàn.';
+    if (o.status === 'REFUND_REQUESTED') return 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Toàn bộ số tiền đang được hoàn về nguồn bạn đã dùng để thanh toán, bạn không cần làm thêm thủ tục.';
+    if (o.status === 'EXPIRED' || o.status === 'CANCELLED') return 'Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, Beta Cinemas sẽ hoàn lại.';
   }
   if (o.status === 'PENDING' && o.channel === 'QUAY') return 'Đơn được lập tại quầy vé. Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.';
   if (o.status === 'REFUNDED' && (o.refunds || []).some(r => r.counter_method)) return 'Quầy vé đã hoàn tiền cho đơn này.';

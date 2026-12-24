@@ -63,12 +63,12 @@ async function load() {
     document.getElementById('refund-reason-text').textContent = rf ? rf.reason_label : o.status_label;
     document.getElementById('refund-why-manual').textContent = rf && rf.cs_note
       ? 'CSKH yêu cầu cập nhật: ' + rf.cs_note
-      : 'Hệ thống chưa tự hoàn được về tài khoản nguồn (quá hạn 24 giờ hoặc dữ liệu giao dịch cần CSKH đối chiếu).';
+      : 'Beta Cinemas cần tài khoản nhận tiền để chuyển khoản hoàn cho bạn.';
     document.getElementById('refund-tx-ref').textContent = rf && rf.tx_refs ? rf.tx_refs.replace(/\+/g, ', ') : '—';
     if (!rf || !rf.needs_form) {
       if (rf && rf.form_submitted) return lockForm('Beta Cinemas đã nhận tài khoản nhận tiền của đơn này' + (rf.payout_account ? ' (số tài khoản ' + rf.payout_account.acc_masked + ')' : '') + '. CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.');
       if (rf && rf.counter_method) return lockForm('Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.');
-      return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý (tự hoàn tiền về tài khoản đã chuyển trong 24 giờ).');
+      return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý khoản hoàn.');
     }
     await fillSavedAccount();
   } catch (e) {

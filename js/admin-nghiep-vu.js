@@ -45,13 +45,13 @@ function openShiftDetail(code) {
 
 // ===================== KẾ TOÁN: hoàn tiền tại quầy (suất bị hủy) =====================
 async function loadCounterRefunds() {
-  if (!can('refund.pay')) return;
+  if (!can('report.view')) return;
   try {
     const { refunds } = await api('admin?action=counter_refund_list');
     const wait = refunds.filter(r => r.status !== 'DONE'), done = refunds.filter(r => r.status === 'DONE');
     const row = (r) => `<tr><td class="mono">${esc(r.code)}</td><td class="mono"><a href="#" data-on-click="openOrder('${esc(r.order_code)}'); return false;">${esc(r.order_code)}</a><div class="hint">${esc(r.customer_name || '')}</div></td>
       <td>${esc(r.show_time)} ${esc(r.show_date)}<div class="hint">${esc(r.cinema)} · ghế ${esc(r.seats.join(', '))}</div></td><td><b>${vnd(r.amount)}</b></td><td>${esc(PAY_VI[r.counter_method])}${r.pos_ref ? `<div class="hint mono">POS ${esc(r.pos_ref)}</div>` : ''}</td>
-      <td>${r.status === 'DONE' ? pill('Đã hoàn', 'ok') + `<div class="hint">${esc(r.refund_ref || '')} · ${esc(t(r.done_at))}</div>` : `<button type="button" class="btn ok" data-on-click="payCounterRefund('${esc(r.code)}', '${r.counter_method}', ${Number(r.amount)})">Xác nhận đã hoàn</button>`}</td></tr>`;
+      <td>${r.status === 'DONE' ? pill('Đã hoàn', 'ok') + `<div class="hint">${esc(r.refund_ref || '')} · ${esc(t(r.done_at))}</div>` : !can('refund.pay') ? pill('Chờ Kế toán hoàn', 'warn') : `<button type="button" class="btn ok" data-on-click="payCounterRefund('${esc(r.code)}', '${r.counter_method}', ${Number(r.amount)})">Xác nhận đã hoàn</button>`}</td></tr>`;
     const head = ['Hồ sơ', 'Đơn', 'Suất đã hủy', 'Số tiền', 'Đã thu bằng', ''];
     document.getElementById('kt-counter-refunds').innerHTML = nvTable(head, wait.map(row), 'Không có khoản nào chờ hoàn tại quầy.') + (done.length ? `<details class="table-view"><summary>Đã hoàn (${done.length})</summary>${nvTable(head, done.map(row), '')}</details>` : '');
   } catch (e) { nvErr('kt-counter-refunds', e, 'loadCounterRefunds'); }
@@ -181,10 +181,10 @@ function editCombo(id) {
 // ===================== HỦY SUẤT CHIẾU =====================
 const CALL_ST = { CAN_GOI: ['Cần gọi', 'danger'], GOI_LAI: ['Gọi lại', 'warn'], SAI_SO: ['Sai số', 'muted'], KHONG_CO_SO: ['Không có số', 'muted'], DA_BAO: ['Đã báo khách', 'ok'] };
 const callCell = (o) => pill(...CALL_ST[o.call_state]) + o.calls.map(c => `<div class="hint">${esc(t(c.at))} · ${esc(c.label)} · ${esc(c.by || '')}${c.note ? ' · ' + esc(c.note) : ''}</div>`).join('')
-  + (['CAN_GOI', 'GOI_LAI', 'SAI_SO'].includes(o.call_state) ? `<div class="row-actions" style="margin-top: 6px;">${o.call_state === 'SAI_SO' ? '' : `<a class="btn" href="tel:${esc(o.phone)}">Gọi ${esc(o.phone)}</a>`}<button type="button" class="btn" data-on-click="logCancelCall('${esc(o.code)}')">Ghi kết quả gọi</button></div>` : '');
+  + (can('ticket.resolve') && ['CAN_GOI', 'GOI_LAI', 'SAI_SO'].includes(o.call_state) ? `<div class="row-actions" style="margin-top: 6px;">${o.call_state === 'SAI_SO' ? '' : `<a class="btn" href="tel:${esc(o.phone)}">Gọi ${esc(o.phone)}</a>`}<button type="button" class="btn" data-on-click="logCancelCall('${esc(o.code)}')">Ghi kết quả gọi</button></div>` : '');
 function logCancelCall(code) {
   return act(async () => {
-    const r = await uiDialog({ title: 'Kết quả gọi khách · ' + code, confirmLabel: 'Lưu', body: 'Báo lý do hủy và cách nhận tiền hoàn: đơn trực tuyến hoàn về nguồn thanh toán, đơn tại quầy hoàn tại quầy. Khách không nghe máy hoặc sai số thì hệ thống gửi thêm email và thông báo.', fields: [
+    const r = await uiDialog({ title: 'Kết quả gọi khách · ' + code, confirmLabel: 'Lưu', body: 'Báo lý do hủy và cách nhận tiền hoàn: đơn trực tuyến hoàn về ví hoặc tài khoản ngân hàng (khách chưa lưu tài khoản thì điền theo đường dẫn trong thông báo), đơn tại quầy hoàn tại quầy. Khách không nghe máy hoặc sai số thì hệ thống gửi thêm email và thông báo.', fields: [
       { name: 'result', label: 'Kết quả', value: 'DA_BAO', options: [['DA_BAO', 'Đã báo khách'], ['KHONG_NGHE', 'Không nghe máy'], ['SAI_SO', 'Sai số']] }, { name: 'note', label: 'Ghi chú', multiline: true, maxlength: 300 }] });
     if (!r) return CANCEL;
     await post('showcancel_call', { order_code: code, ...r });
@@ -197,7 +197,7 @@ function cancelShowtime(id) {
   const x = SL.find(s => s.id === id) || {};
   return act(async () => {
     const reason = await uiPrompt({ title: 'Hủy suất ' + x.time + ' ' + dmy(x.date) + '?', danger: true, confirmLabel: 'Hủy suất và hoàn tiền', cancelLabel: 'Không hủy',
-      body: kvHtml([['Phim', esc((x.movie || {}).title || '')], ['Phòng', esc(x.room || '')], ['Ghế đã bán / đang giữ', String(x.seats_total - x.seats_free)]]) + '<p>Mọi vé của suất hết hiệu lực. Đơn online tự hoàn về nguồn tiền; đơn mua tại quầy chờ Kế toán hoàn. Khách nhận thông báo. <b>Không hoàn tác được.</b></p>',
+      body: kvHtml([['Phim', esc((x.movie || {}).title || '')], ['Phòng', esc(x.room || '')], ['Ghế đã bán / đang giữ', String(x.seats_total - x.seats_free)]]) + '<p>Mọi vé của suất hết hiệu lực. Đơn trực tuyến được hoàn về ví hoặc tài khoản ngân hàng của khách; đơn mua tại quầy chờ Kế toán hoàn. Khách nhận thông báo. <b>Không hoàn tác được.</b></p>',
       label: 'Lý do hủy (gửi kèm nhật ký)', multiline: true, required: true, minlength: 5 });
     if (reason === null) return CANCEL;
     const r = await post('showtime_cancel', { id, reason });
