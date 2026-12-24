@@ -41,11 +41,17 @@
   --color-warning-soft: #fffbeb;
   --color-warning-line: #fcd34d;
 
-  /* Nhãn độ tuổi (P, T16, T18 dùng màu có sẵn) và ghế đôi */
+  /* Nhãn độ tuổi (P, T16, T18 dùng màu có sẵn) */
   --age-13: #facc15;
+
+  /* Ghế trên sơ đồ nền tối (Đợt B): nền ghế / viền. Bảng giá dùng cùng màu để khách nhận ra loại ghế */
+  --seat-std: #14355c;
+  --seat-std-line: #6b96c8;
+  --seat-vip: #3a3219;          /* viền và chữ: --beta-gold */
   --seat-double: #9d174d;
-  --seat-double-soft: #fce7f3;
-  --seat-double-line: #f472b6;
+  --seat-double-soft: #4d1f3d;
+  --seat-double-line: #f9a8d4;
+  --seat-sold: #1b2f4b;
 
   /* Chữ: một phông, 7 cỡ */
   --font-main: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -523,20 +529,6 @@ textarea {
 
 /* Chữ phụ */
 .m { color: var(--slate-600); font-size: var(--fs-sm); }
-
-/* Thanh bước đặt vé */
-.steps { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); font-weight: 600; color: var(--slate-600); }
-.steps li, .steps a { display: flex; align-items: center; gap: 8px; }
-.steps b {
-  display: flex; align-items: center; justify-content: center; flex: none;
-  width: 28px; height: 28px; border-radius: 50%;
-  background: var(--slate-200); color: var(--slate-700); font-size: var(--fs-sm); font-weight: 800;
-}
-.steps .active { color: var(--beta-navy); font-weight: 800; }
-.steps .active b { background: var(--beta-orange); color: var(--white); }
-.steps .completed { color: var(--color-success); }
-.steps .completed b { background: var(--color-success); color: var(--white); }
-.steps a[aria-disabled="true"] { cursor: default; }
 
 /* Movie Card - Official Beta Cinemas Style */
 .movie-card {
@@ -1067,7 +1059,7 @@ summary:focus-visible,
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* Nút chuyển ngôn ngữ VI / EN (lang.js) – có sẵn trong HTML để không làm xô lệch bố cục */
-.lang-toggle { margin-left: 10px; border: 1.5px solid currentColor; background: transparent; color: inherit; border-radius: var(--radius-full); padding: 0 10px; font: 700 var(--fs-xs)/22px inherit; cursor: pointer; height: 24px; vertical-align: middle; }
+.lang-toggle { margin-left: 10px; border: 1.5px solid currentColor; background: transparent; color: inherit; border-radius: var(--radius-full); padding: 0 10px; font: 700 var(--fs-xs)/22px var(--font-main); cursor: pointer; height: 24px; vertical-align: middle; }
 .lang-toggle:focus-visible { outline: 2px solid var(--beta-navy); outline-offset: 2px; }
 
 /* ==========================================================================
@@ -1267,3 +1259,110 @@ input[type="radio"] { width: 18px; height: 18px; accent-color: var(--beta-orange
 
 /* Nhãn "Sắp có" của phương thức thanh toán chưa mở: luôn trên một dòng */
 .badge-soon, .soon-badge { white-space: nowrap; }
+
+/* ==========================================================================
+   Luồng đặt vé (Đợt B): đầu trang rút gọn, thanh 4 bước, thanh đáy.
+   Dùng ở booking, seats, combo, checkout, gateway, verify, ticket: <body class="flow"> (thêm flow-dark cho nền tối).
+   Pay.flowHead() điền tên trang, dòng rạp / phòng / giờ và liên kết của các bước đã xong.
+   ========================================================================== */
+body.flow { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; padding-bottom: 0; background: var(--slate-50); color: var(--slate-900); }
+body.flow-dark { background: var(--beta-ink); color: var(--white); }
+/* Ô đang được chọn bằng bàn phím không nằm khuất sau thanh đáy */
+html:has(body.flow) { scroll-padding-bottom: 170px; }
+
+.flow-head { background: var(--white); border-bottom: 1px solid var(--slate-200); }
+.flow-dark .flow-head { background: transparent; border-bottom-color: transparent; }
+.flow-bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.flow-back { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin-left: -12px; border-radius: var(--radius-sm); font-size: var(--fs-xl); }
+.flow-back:hover { background: var(--slate-100); }
+.flow-dark .flow-back:hover { background: rgba(255, 255, 255, 0.12); }
+.flow-logo { flex: none; margin-right: 8px; }
+.flow-logo img { width: auto; height: 38px; }
+.flow-name { flex: 1; min-width: 0; padding: 6px 0; }
+.flow-name h1 { overflow: hidden; font: 800 var(--fs-lg)/1.35 var(--font-main); text-overflow: ellipsis; white-space: nowrap; }
+.flow-name p { overflow: hidden; min-height: 1.5em; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.flow-dark .flow-name p { color: var(--slate-300); }
+.flow-clock { flex: none; font: 800 var(--fs-lg)/1.2 var(--font-main); font-variant-numeric: tabular-nums; color: var(--color-danger); }
+.flow-head .lang-toggle { flex: none; margin-left: 0; }
+
+.flow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 2px; padding-bottom: 8px; list-style: none; }
+.flow-steps li > * { display: block; padding: 7px 0 6px; border-top: 4px solid var(--slate-200); color: var(--slate-600); font-size: var(--fs-xs); font-weight: 600; line-height: 1.4; }
+.flow-steps .done > * { border-color: var(--beta-navy); color: var(--beta-navy); }
+.flow-steps .now > * { border-color: var(--beta-orange); color: var(--beta-orange); font-weight: 800; }
+.flow-steps a[href]:hover { text-decoration: underline; }
+.flow-dark .flow-steps li > * { border-color: rgba(255, 255, 255, 0.22); color: var(--slate-300); }
+.flow-dark .flow-steps .done > * { border-color: var(--seat-std-line); color: var(--white); }
+.flow-dark .flow-steps .now > * { border-color: var(--beta-gold); color: var(--beta-gold); }
+
+.flow-main { flex: 1 0 auto; padding-top: 20px; padding-bottom: 24px; }
+
+/* Hai cột: nội dung bên trái, tóm tắt và nút đi tiếp bên phải. Điện thoại: một cột, .flow-pay bám đáy màn hình */
+.flow-cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; gap: 20px 24px; align-items: start; }
+.flow-cols > .flow-rest { grid-column: 1; grid-row: 1 / span 2; }
+.flow-cols > .flow-order { grid-column: 2; grid-row: 1; }
+.flow-cols > .flow-pay { grid-column: 2; grid-row: 2; }
+.flow-cols > .flow-pay.solo { grid-row: 1 / span 2; }
+.flow .ln { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); }
+.flow .ln > :last-child { flex: none; max-width: 70%; text-align: right; }
+
+/* Thanh đáy cả chiều ngang (trang ghế, trang bắp nước) */
+.flow-foot { position: sticky; bottom: 0; z-index: 1000; margin-top: auto; padding: 12px 0; border-top: 1px solid var(--slate-200); background: var(--white); color: var(--slate-900); box-shadow: 0 -8px 24px rgba(6, 26, 51, 0.12); }
+.flow-foot > .container { display: flex; align-items: center; gap: 8px 20px; }
+.flow-foot-info { flex: 1; min-width: 0; }
+.flow-foot-info > p { font-size: var(--fs-md); font-weight: 700; line-height: 1.4; }
+.flow-foot-info > p.m { font-size: var(--fs-sm); font-weight: 400; }
+.flow-total { flex: none; font: 800 var(--fs-xl)/1.2 var(--font-main); white-space: nowrap; }
+.flow-foot .btn { min-width: 200px; }
+
+/* Trang mã VietQR và trang xác minh: hai thẻ cạnh nhau trên máy tính, xếp dọc trên điện thoại */
+.pay-frame { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; max-width: 960px; margin: 0 auto; }
+.pay-frame h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--slate-200); }
+.pay-row:last-of-type { border-bottom: 0; }
+.pay-row dt { color: var(--slate-600); font-size: var(--fs-sm); }
+.pay-row dd { overflow-wrap: anywhere; font-size: var(--fs-md); font-weight: 700; line-height: 1.4; }
+.pay-row .btn { flex: none; min-width: 108px; }
+/* Tên ở trên, giá trị ở dưới, nút sao chép bên phải */
+.pay-row.stack { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+.pay-row.stack > dd:nth-of-type(2) { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 900px) { .pay-frame { grid-template-columns: minmax(0, 1fr); max-width: 560px; } }
+
+/* Nút chuyển giao diện (chỉ có khi chạy ở máy) nằm trên thanh đáy, không che nút đi tiếp */
+body.flow .quick-dock-widget { bottom: 190px !important; }
+
+/* Liên kết dạng chữ trong dòng tóm tắt (Sửa bắp nước, Đổi loại vé) */
+.link { padding: 0; border: 0; background: none; color: var(--beta-navy); font: 700 var(--fs-sm)/1.4 var(--font-main); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:hover { color: var(--beta-orange); }
+
+@media (max-width: 900px) {
+  .flow-cols { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .flow-main:has(.flow-pay) { display: flex; flex-direction: column; padding-bottom: 0; }
+  .flow-main:has(.flow-pay) > .flow-cols { flex: 1; }
+  .flow-cols > .flow-pay { position: sticky; bottom: 0; z-index: 1000; margin: auto -20px 0; padding: 12px 20px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -8px 24px rgba(6, 26, 51, 0.12); }
+  .flow-pay .wide-only { display: none; }
+}
+@media (max-width: 640px) {
+  .flow-logo { display: none; }
+  /* Tên trang cùng hàng với nhãn tuổi và nút ngôn ngữ; dòng rạp, giờ chiếu nằm riêng hàng dưới để không bị cắt */
+  .flow-bar { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 0 10px; min-height: 56px; align-content: center; }
+  .flow-back { grid-row: 1 / span 2; }
+  .flow-name { display: contents; }
+  .flow-name h1 { grid-column: 2; grid-row: 1; align-self: end; }
+  .flow-name p { grid-column: 2 / -1; grid-row: 2; font-size: var(--fs-xs); }
+  .flow-name p:empty { display: none; }
+  .flow-name h1:has(+ p:empty), .flow-name:has(p:empty) + .lang-toggle { grid-row: 1 / span 2; align-self: center; }
+  .flow-bar > :nth-last-child(2):not(.flow-name) { grid-column: 3; grid-row: 1; }
+  .flow-head .lang-toggle { grid-column: 4; grid-row: 1; }
+  .flow-main { padding-top: 14px; }
+  .flow-foot > .container { flex-wrap: wrap; }
+  .flow-foot .btn { width: 100%; }
+}
+/* Máy nhỏ (320 đến 374 px): chữ gọn lại một nấc để tên trang và tên bước không bị cắt */
+@media (max-width: 374px) {
+  .flow-bar { grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 0 8px; }
+  .flow-name h1, .flow-clock { font-size: var(--fs-md); }
+  .flow-steps { gap: 4px; }
+  .flow-steps li > * { white-space: nowrap; }
+  .flow-steps .now > * { letter-spacing: -0.2px; }
+  .flow-pay .btn-lg { padding-right: 14px; padding-left: 14px; }
+}

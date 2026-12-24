@@ -13,240 +13,95 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body {
-      background-color: var(--slate-50);
-      color: var(--slate-900);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .gateway-container {
-      max-width: 580px;
-      margin: 40px auto 80px;
-      padding: 0 20px;
-      width: 100%;
-    }
-    .gateway-card {
-      background: var(--white);
-      color: var(--slate-900);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: 0 15px 35px rgba(0, 81, 152, 0.1);
-      border: 1px solid var(--slate-200);
-    }
-    .gateway-top-header {
-      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 100%);
-      color: white;
-      padding: 24px 28px;
-      text-align: center;
-      position: relative;
-    }
-    .demo-pay-note { margin: 0 auto 14px; max-width: 420px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--beta-orange-soft); border: 1px solid var(--beta-orange-line); color: var(--color-warning); font-size: var(--fs-sm); font-weight: 700; line-height: 1.45; }
-    .qr-box-main {
-      padding: 30px 24px;
-      text-align: center;
-      background: var(--slate-50);
-      border-bottom: 1px solid var(--slate-200);
-    }
-    .qr-frame {
-      width: 220px;
-      height: 220px;
-      margin: 0 auto 16px;
-      background: white;
-      padding: 12px;
-      border-radius: var(--radius-md);
-      border: 2px dashed var(--beta-navy);
-      box-shadow: 0 8px 20px rgba(0, 81, 152, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .qr-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .pulse-radar {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 16px;
-      background: var(--beta-blue-soft);
-      color: var(--beta-navy);
-      border-radius: var(--radius-full);
-      font-size: var(--fs-sm);
-      font-weight: 700;
-    }
-    .radar-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--beta-navy);
-      animation: pulse-dot 1.5s infinite;
-    }
-    @keyframes pulse-dot {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7); }
-      70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(2, 132, 199, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
-    }
-    .info-list-box {
-      padding: 24px 28px;
-    }
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--slate-100);
-      font-size: var(--fs-sm);
-    }
-    .info-row:last-child {
-      border-bottom: none;
-    }
-    .simulation-panel {
-      background: var(--white);
-      border-radius: var(--radius-md);
-      padding: 20px;
-      margin-top: 24px;
-      border: 1px solid var(--slate-200);
-      text-align: center;
-      box-shadow: 0 4px 15px rgba(0, 81, 152, 0.05);
-    }
+    .gw-qr { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .gw-qr .btn { width: 100%; max-width: 320px; }
+    .demo-pay-note { width: 100%; padding: 8px 12px; border: 1px solid var(--beta-orange-line); border-radius: var(--radius-sm); background: var(--beta-orange-soft); color: var(--color-warning); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; }
+    .qr-frame { position: relative; width: 232px; height: 232px; padding: 10px; border: 2px solid var(--beta-navy); border-radius: var(--radius-md); background: var(--white); }
+    .qr-frame img { width: 100%; height: 100%; object-fit: contain; }
+    #qr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; }
+    .gw-amount { display: flex; align-items: baseline; gap: 10px; }
+    .gw-amount strong { font: 800 var(--fs-2xl)/1.2 var(--font-main); }
+    .gw-tip { max-width: 340px; font-size: var(--fs-xs); }
+    .gw-keep { display: flex; gap: 8px; margin-top: 8px; color: var(--color-warning); font-size: var(--fs-sm); line-height: 1.5; }
+    .gw-help { display: flex; flex-direction: column; gap: 10px; }
+    .gw-cancel { align-self: center; min-height: 44px; color: var(--color-danger); }
+
+    .pulse-radar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.5; }
+    .radar-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: pulse-dot 1.5s infinite; }
+    @keyframes pulse-dot { 50% { opacity: 0.35; transform: scale(0.8); } }
+
+    .simulation-panel { padding: 20px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
+    #sandbox-details { max-width: 960px; margin-right: auto; margin-left: auto; }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow">
+  <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Announcement Bar -->
-  <div class="top-notice-bar" style="background: var(--beta-navy-dark); border-bottom: 1px solid rgba(255,255,255,0.1);">
-    <div class="container">
-      <div><span><i class="ph-lock" aria-hidden="true"></i> Thanh toán VietQR Beta Cinemas</span></div>
-      <div class="top-notice-links">
-        <a href="checkout.html">← Quay lại đổi phương thức</a>
-        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="account.html" aria-label="Xem đơn hàng" title="Xem đơn hàng"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Quét mã VietQR</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
+      <strong class="flow-clock" id="gateway-countdown" role="timer" aria-label="Thời gian giữ ghế còn lại">10:00</strong>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><span>Suất</span></li>
+      <li class="done"><span>Ghế</span></li>
+      <li class="done"><span>Bắp nước</span></li>
+      <li class="now" aria-current="step"><span>Thanh toán</span></li>
+    </ol>
+  </header>
 
-  <div class="gateway-container">
-    <div class="gateway-card">
-      <!-- Header -->
-      <div class="gateway-top-header">
-        <img src="images/logo-white-official.png" alt="Beta Cinemas" style="height: 45px;">
-        <h2 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800;">
-          Quét Mã VietQR Chuyển Khoản
-        </h2>
-        <div style="font-size: var(--fs-xs); opacity: 0.9; margin-top: 4px;">
-          Tự động xác nhận giao dịch trong 3 giây
-        </div>
-      </div>
+  <main id="main-content" class="container flow-main">
+    <div class="pay-frame">
 
-      <!-- Thanh đếm ngược thời gian thanh toán & giữ vé chuẩn Cinema -->
-      <div style="background: var(--slate-50); border-bottom: 1px solid var(--slate-200); padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-sm);">
-        <div style="display: flex; align-items: center; gap: 6px; color: var(--slate-600);">
-          <span style="font-size: var(--fs-md);"><i class="ph-hourglass-medium" aria-hidden="true"></i></span> <span>Thời gian giữ vé:</span>
-        </div>
-        <strong id="gateway-countdown" style="font-family: monospace; font-size: var(--fs-md); color: var(--color-danger); font-weight: 800;">10:00</strong>
-      </div>
-
-      <!-- QR Code Box -->
-      <div class="qr-box-main">
+      <section class="card gw-qr" aria-labelledby="gw-amount-label">
         <p class="demo-pay-note" role="note">Đây là website demo của đồ án môn học. Chỉ chuyển khoản nếu bạn thuộc nhóm thực hiện và đang kiểm thử.</p>
         <!-- Chỉ hiện mã QR khi đã có số tiền thật của đơn từ máy chủ (không bao giờ hiện mã mẫu) -->
-        <div class="qr-frame" style="position: relative;">
+        <div class="qr-frame">
           <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Mã QR VietQR của đơn hàng" style="visibility: hidden;">
-          <div id="qr-loading" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600;">Đang tạo mã QR…</div>
+          <div id="qr-loading">Đang tạo mã QR…</div>
         </div>
+        <p class="gw-amount"><span class="m" id="gw-amount-label">Số tiền</span> <strong id="payment-total-amount">—</strong></p>
+        <a id="btn-save-qr" class="btn btn-secondary btn-lg" aria-disabled="true" target="_blank" rel="noopener"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Lưu mã QR</a>
+        <p class="m gw-tip">Dùng một điện thoại: lưu mã QR, mở ứng dụng ngân hàng, chọn quét mã từ ảnh.</p>
+      </section>
 
-        <div style="margin-bottom: 14px;">
-          <div style="font-size: var(--fs-xs); font-weight: 800; color: var(--slate-600); text-transform: uppercase;">Số Tiền Cần Thanh Toán</div>
-          <div id="payment-total-amount" style="font-family: var(--font-main); font-size: var(--fs-2xl); font-weight: 800; color: var(--beta-orange);">
-            —
-          </div>
-        </div>
+      <div class="card-stack">
+        <p class="pulse-radar" role="status"><span class="radar-dot"></span> <span>Đang tải thông tin đơn hàng…</span></p>
 
-        <div class="pulse-radar">
-          <div class="radar-dot"></div>
-          <span>Đang tải thông tin đơn hàng…</span>
-        </div>
-      </div>
-
-      <!-- Info Details -->
-      <div class="info-list-box">
-        <div class="info-row">
-          <span style="color: var(--slate-600);">Ngân hàng thụ hưởng:</span>
-          <strong>MSB (Hàng Hải)</strong>
-        </div>
-
-        <div class="info-row">
-          <span style="color: var(--slate-600);">Chủ tài khoản:</span>
-          <strong>LUONG HONG ANH</strong>
-        </div>
-
-        <div class="info-row">
-          <span style="color: var(--slate-600);">Số tài khoản:</span>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <strong style="font-family: monospace; font-size: var(--fs-md);">96886693088500</strong>
-            <button class="btn btn-outline btn-sm" data-on-click="copyText('96886693088500')">Copy</button>
-          </div>
-        </div>
-
-        <div class="info-row" style="background: var(--beta-orange-soft); padding: 12px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--beta-orange-soft);">
-          <span style="color: var(--color-warning); font-weight: 700;">Nội dung chuyển khoản:</span>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <strong style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-orange);" id="transfer-content">…</strong>
-            <button id="btn-copy-transfer" class="btn btn-primary btn-sm" data-on-click="copyTransferContent()">Copy</button>
-          </div>
-        </div>
-
-        <!-- Khu vực Báo Cáo Lỗi (Thay thế hoàn toàn Chatbot đối soát/khiếu nại) -->
-        <div id="report-error-wrapper" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--slate-300); text-align: center;">
-          <div style="display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-xs); color: var(--slate-600); margin-bottom: 8px;">
-            <span>Đã trừ tiền nhưng chưa nhận được vé?</span>
-            <span id="report-countdown-hint" style="font-size: var(--fs-xs); color: var(--color-danger); font-weight: 700;">
-              Khả dụng sau: <span id="report-unlock-time" style="font-family: monospace;">02:00</span>
-            </span>
-          </div>
-          <button id="btn-report-error" type="button" disabled data-on-click="handleReportError()" style="
-            width: 100%;
-            background: var(--slate-50);
-            border: 1.5px solid var(--slate-300);
-            color: var(--slate-600);
-            padding: 10px 14px;
-            border-radius: var(--radius-sm);
-            font-size: var(--fs-sm);
-            font-weight: 700;
-            cursor: not-allowed;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            opacity: 0.65;
-            transition: all 0.3s ease;
-          ">
-            <span id="btn-report-icon"><i class="ph-hourglass-medium" aria-hidden="true"></i></span>
-            <span id="btn-report-text">Báo Cáo Lỗi: Đã chuyển tiền nhưng chưa có vé (<span id="btn-report-timer" style="font-family: monospace;">02:00</span>)</span>
-          </button>
-          <div id="report-error-status" style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 6px; display: none;"></div>
-        </div>
+        <section class="card" aria-label="Thông tin chuyển khoản">
+          <h2>Hoặc chuyển khoản thủ công</h2>
+          <dl>
+            <div class="pay-row stack"><dt>Nội dung chuyển khoản</dt><dd id="transfer-content">…</dd><dd><button type="button" class="btn btn-primary" id="btn-copy-transfer" aria-label="Sao chép nội dung chuyển khoản" data-on-click="copyTransferContent(this)">Sao chép</button></dd></div>
+            <div class="pay-row stack"><dt>Số tài khoản</dt><dd>96886693088500</dd><dd><button type="button" class="btn btn-outline" aria-label="Sao chép số tài khoản" data-on-click="copyText(this, '96886693088500')">Sao chép</button></dd></div>
+            <div class="pay-row stack"><dt>Ngân hàng</dt><dd data-no-i18n>MSB (Hàng Hải)</dd></div>
+            <div class="pay-row stack"><dt>Chủ tài khoản</dt><dd data-no-i18n>LUONG HONG ANH</dd></div>
+          </dl>
+          <p class="gw-keep"><i class="ph-warning" aria-hidden="true"></i> <span>Giữ nguyên nội dung <strong id="note-order-code">…</strong> để hệ thống xuất vé tự động.</span></p>
+        </section>
 
         <!-- Đợt 4: thanh toán bằng ví / thẻ (chỉ hiện các cổng đã bật trên máy chủ) -->
-        <div id="alt-pay" hidden style="margin-top: 14px; border-top: 1px dashed var(--slate-300); padding-top: 12px;">
-          <div style="font-size: var(--fs-sm); font-weight: 700; color: var(--slate-700); margin-bottom: 8px;">Hoặc thanh toán bằng ví / thẻ</div>
-          <div id="alt-pay-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
-          <p id="alt-pay-msg" role="alert" style="font-size: var(--fs-xs); color: var(--color-danger); margin: 6px 0 0;"></p>
-        </div>
+        <section class="card" id="alt-pay" hidden>
+          <h2>Hoặc thanh toán bằng ví / thẻ</h2>
+          <div id="alt-pay-list" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;"></div>
+          <p id="alt-pay-msg" role="alert" style="font-size: var(--fs-sm); color: var(--color-danger); margin-top: 6px;"></p>
+        </section>
 
-        <!-- Khách đổi ý trước khi chuyển khoản: hủy để nhả ghế ngay -->
-        <button type="button" id="btn-cancel-order" data-on-click="cancelThisOrder(this)"
-          style="width: 100%; margin-top: 10px; background: var(--white); border: 1.5px solid var(--color-danger-line); color: var(--color-danger); padding: 9px 14px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 700; cursor: pointer;">
-          <i class="ph-x" aria-hidden="true"></i> Hủy đơn & nhả ghế (chưa chuyển khoản)
-        </button>
-
-        <div style="font-size: var(--fs-xs); color: var(--color-danger); margin-top: 12px; line-height: 1.5; font-weight: 600;">
-          <i class="ph-warning" aria-hidden="true"></i> Lưu ý: Quý khách vui lòng giữ nguyên nội dung <strong id="note-order-code">…</strong> để hệ thống tự động xuất vé ngay tức thì!
-        </div>
+        <!-- Báo lỗi mở sau 2 phút (BR-10); hủy đơn dành cho khách đổi ý trước khi chuyển khoản -->
+        <section class="card gw-help">
+          <h2>Đã chuyển tiền mà chưa có vé?</h2>
+          <p class="m" id="report-countdown-hint">Nút báo lỗi mở sau <strong id="report-unlock-time">02:00</strong>. Trong lúc chờ, vé thường tự về.</p>
+          <button id="btn-report-error" type="button" class="btn btn-outline" disabled data-on-click="handleReportError()">Báo lỗi: chưa nhận được vé</button>
+          <p id="report-error-status" class="m" role="status" hidden></p>
+          <button type="button" id="btn-cancel-order" class="link gw-cancel" data-on-click="cancelThisOrder(this)">Chưa chuyển khoản, hủy đơn và nhả ghế</button>
+        </section>
       </div>
     </div>
 
@@ -294,8 +149,7 @@
       </div>
     </div>
     </details>
-  </div>
-  </div>
+  </main>
 
     <!-- FLOATING QUICK SWITCHER (Nút góc thu gọn / mở rộng giống Chatbot) -->
   <div id="quick-dock-widget" class="quick-dock-widget">

@@ -111,13 +111,13 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `booking.html` | Chọn suất theo phim: 7 ngày tới + ô "Ngày khác" |
 | `schedule.html` | Lịch chiếu theo rạp và ngày, lọc định dạng |
 | `rap.html` | Danh sách rạp và trang chi tiết rạp (`?id=`): địa chỉ, hotline, ảnh, tiện ích, phòng, suất 7 ngày |
-| `seats.html` | Sơ đồ ghế theo phòng, **Chọn giúp tôi** (ghế đẹp nhất), giữ ghế 10 phút khi thanh toán |
-| `combo.html`, `bap-nuoc.html` | Chọn combo kèm vé; mua bắp nước riêng (xem menu không cần đăng nhập) |
-| `checkout.html` | Xác nhận đơn, voucher, điểm Beta Club, đồng ý điều khoản |
-| `gateway.html` | Trang VietQR: mã QR, số tiền, nội dung `BC…`, đồng hồ 10 phút, trạng thái đối soát; bảng **Sandbox** chỉ hiện trên máy (`localhost`) |
+| `seats.html` | Sơ đồ ghế theo phòng (nền tối, nút phóng to), **Chọn giúp tôi** (ghế đẹp nhất), giữ ghế 10 phút khi thanh toán |
+| `combo.html`, `bap-nuoc.html` | Chọn combo kèm vé (nơi duy nhất chọn combo trong luồng đặt vé); mua bắp nước riêng (xem menu không cần đăng nhập) |
+| `checkout.html` | Tóm tắt đơn (nút **Sửa bắp nước** về trang combo), voucher, điểm Beta Club, đồng ý điều khoản |
+| `gateway.html` | Trang VietQR: mã QR, nút **Lưu mã QR**, số tiền, nội dung `BC…`, đồng hồ 10 phút, trạng thái đối soát; bảng **Sandbox** chỉ hiện trên máy (`localhost`) |
 | `underpay.html` / `overpay.html` | Chuyển thiếu (chuyển bù) / chuyển thừa (vé đã cấp + hoàn phần thừa) |
 | `verify.html` | Đang xác minh giao dịch |
-| `ticket.html` | Vé điện tử: **mã vạch soát vé**, lưu ảnh vé, thêm vào lịch, mời bạn, gửi lại email, in |
+| `ticket.html` | Vé điện tử: **mã vạch soát vé** ở trên cùng, giờ, phòng, ghế, lời nhắc combo chưa nhận, lưu ảnh vé, thêm vào lịch, mời bạn, gửi lại email, in |
 | `order.html`, `account.html` | Theo dõi đơn; tài khoản thành viên (đơn, điểm, hạng, yêu thích, dữ liệu cá nhân) |
 | `refund.html`, `refund-track.html` | Biểu mẫu nhận hoàn tiền (khi phải xử lý thủ công); theo dõi hoàn tiền |
 | `ticket-cancelled.html`, `ticket-refunded.html` | Chi tiết đơn đã hủy / đã hoàn |
@@ -322,10 +322,10 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 
 | Lệnh | Kiểm tra |
 |---|---|
-| `npm test` | 100 kiểm thử nghiệp vụ (3 tầng, phân quyền, giá, ghế, Beta Club, cổng ví, Supabase giả 1.000 dòng…) |
-| `npm run test:e2e` | 11 bước trên trình duyệt thật: đăng ký → phim → ghế → combo → VietQR (sandbox) → vé mã vạch → quầy soát → điện thoại / mua vé nhanh / admin. `E2E_SHOTS=<thư mục>` để chụp màn hình |
+| `npm test` | 101 kiểm thử nghiệp vụ (3 tầng, phân quyền, giá, ghế, Beta Club, cổng ví, Supabase giả 1.000 dòng…) |
+| `npm run test:e2e` | 15 bước trên trình duyệt thật: đăng ký → phim → ghế → combo → VietQR (sandbox) → vé mã vạch → quầy soát → điện thoại / mua vé nhanh / admin. `E2E_SHOTS=<thư mục>` để chụp màn hình |
 | `npm run test:pages` | 33 trang × 2 cỡ màn hình: lỗi JS, tràn ngang, CSP; quét mã nguồn trang khách tìm màu, cỡ chữ, bo góc viết thẳng và chữ kỹ thuật còn hiện cho khách. `PAGE_LANG=en` cho tiếng Anh; `PAGE_BASE=https://…` chạy thẳng trên web thật (chỉ xem) |
-| `npm run test:a11y -- --all` | Trợ năng (axe-core) 18 trang |
+| `npm run test:a11y -- --all` | Trợ năng (axe-core) 22 trang |
 | `node tools/i18n-extract.js <url> en` | Liệt kê câu chưa dịch (chỉ chạy ở máy) |
 | `npm run backup` | Sao lưu dữ liệu |
 
@@ -367,7 +367,8 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 13 (khóa luận v23, ĐX-07, 12, 13, 14) | Bỏ cấp vé bù, tiền về muộn hoàn ngay; đơn quá 24 giờ thành `FAILED` và báo khách; đối soát 2 phút/lần trong 30 phút đầu; tổng kết ngày và xử lý ngoại lệ cho Kế toán; không bán trùng ghế khi đơn được xử lý trễ. Không đổi cấu trúc database |
 | Đợt 14 (khóa luận v23, ĐX-02, 03, 04, 08, 09, 15, 20) | Xác minh thẻ HSSV tại quầy; quầy xác nhận giấy tờ và lưu số điện thoại; soát vé nhắc thẻ và combo chưa nhận, thu chênh lệch vào ca; CSKH gọi báo khách khi hủy suất và ghi nhật ký; chặn mở bán suất thiếu giá; cảnh báo độ tuổi ở trang chọn ghế |
 | Đợt 15 (khóa luận v23, ĐX-10, 16, 17, 18, 19, 21) | Ba hạng thẻ xét theo năm, tỷ lệ tích điểm mới, 1 điểm = 1 đ, combo sinh nhật tại quầy; khách tự hủy vé trực tuyến, trả và thu hồi điểm, trừ phần điểm thiếu vào tiền hoàn |
-| Đợt A giao diện (24/12/2026) | Trang khách dùng chung một bộ biến màu, 7 cỡ chữ, 3 mức bo góc và một kiểu nút, nhãn tuổi, thẻ, ô nhập, thanh bước (trước đó trang đặt vé, chọn ghế, thanh toán có bộ màu đỏ riêng); từ trang combo tới trang vé, đầu trang hiện đúng rạp của đơn; câu chữ dễ hiểu ở trang xác minh và lịch sử đơn; bỏ dấu Bộ Công Thương vì web là đồ án. Không đổi database và nghiệp vụ. Đợt B (luồng mua vé trên điện thoại) làm tiếp |
+| Đợt A giao diện (24/12/2026) | Trang khách dùng chung một bộ biến màu, 7 cỡ chữ, 3 mức bo góc và một kiểu nút, nhãn tuổi, thẻ, ô nhập, thanh bước (trước đó trang đặt vé, chọn ghế, thanh toán có bộ màu đỏ riêng); từ trang combo tới trang vé, đầu trang hiện đúng rạp của đơn; câu chữ dễ hiểu ở trang xác minh và lịch sử đơn; bỏ dấu Bộ Công Thương vì web là đồ án. Không đổi database và nghiệp vụ |
+| Đợt B giao diện (24/12/2026) | Luồng đặt vé trên điện thoại: bảy trang từ chọn suất đến vé dùng chung đầu trang rút gọn, thanh 4 bước Suất / Ghế / Bắp nước / Thanh toán (bấm bước đã xong để quay lại, không mất lựa chọn) và nút đi tiếp luôn ở đáy màn hình; sơ đồ ghế nền tối, ghế đã bán có dấu ×, phóng to 44 px; combo chỉ chọn ở một trang; VietQR lưu được mã, sao chép bằng nút 44 px; vé để mã vạch lên đầu, bỏ dữ liệu mẫu trong HTML. Không đổi database và nghiệp vụ |
 
 ---
 
@@ -406,5 +407,6 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - Không bao giờ đưa khóa bí mật vào mã nguồn, commit hay tài liệu.
 - Commit message tiếng Việt, mô tả lý do; kết thúc bằng dòng `Co-Authored-By` theo quy ước của trợ lý.
 - **Không viết script / sự kiện thẳng trong HTML** (CSP chặn): mã trang để ở `js/<trang>.js` (script thường, đúng thứ tự như cũ); nút gọi hàm bằng `data-on-click="tenHam('a', this)"` (cả `data-on-change` / `-input` / `-submit` / `-keydown`), ảnh lỗi dùng `data-fallback="images/x.png"` (hoặc `hide` / `none` / `badge`). Giá trị `data-on-*` chỉ là lời gọi hàm (không gán biến, không `if`) – cần phức tạp hơn thì viết một hàm có tên. Hàm khai báo bằng `const`/`let` phải gán thêm lên `window`. `npm run test:pages` quét mã nguồn và báo mọi vi phạm.
-- **Giao diện trang khách lấy màu, cỡ chữ, bo góc từ biến trong `css/prototype-theme.css`** (`--beta-*`, `--slate-*`, `--color-*`, `--fs-*`, `--radius-*`), không viết `#mã-màu` hay `px` cỡ chữ vào trang. Thành phần dùng chung: nút `.btn` + `-primary` (cam, một nút chính mỗi màn hình) / `-secondary` / `-outline` / `-on-dark` / `-danger`, cỡ `-lg` / `-sm`; thẻ `.card`; ô nhập `.form-input`; thanh bước `.steps`; nút số lượng `.qty-btn`; nhãn tuổi luôn gọi `Pay.ageBadge()` / `Pay.setAge()`. `npm run test:pages` báo lỗi khi vi phạm. `admin.html` có bộ biến riêng; `404.html`, `offline.html` tự chứa CSS.
+- **Giao diện trang khách lấy màu, cỡ chữ, bo góc từ biến trong `css/prototype-theme.css`** (`--beta-*`, `--slate-*`, `--color-*`, `--fs-*`, `--radius-*`), không viết `#mã-màu` hay `px` cỡ chữ vào trang. Thành phần dùng chung: nút `.btn` + `-primary` (cam, một nút chính mỗi màn hình) / `-secondary` / `-outline` / `-on-dark` / `-danger`, cỡ `-lg` / `-sm`; thẻ `.card`; ô nhập `.form-input`; nút số lượng `.qty-btn`; nhãn tuổi luôn gọi `Pay.ageBadge()` / `Pay.setAge()`. `npm run test:pages` báo lỗi khi vi phạm. `admin.html` có bộ biến riêng; `404.html`, `offline.html` tự chứa CSS.
+- **Trang trong luồng đặt vé** (`booking`, `seats`, `combo`, `checkout`, `gateway`, `verify`, `ticket`) dùng `<body class="flow">`, thêm `flow-dark` cho nền tối; đầu trang `.flow-head` viết sẵn trong HTML và điền bằng `Pay.flowHead({ title, sub, age, back, steps })`; liên kết giữa các bước lấy từ `Pay.flowUrls(suất, { seats, types, combos })` để không mất lựa chọn; hai cột `.flow-cols` (điện thoại: `.flow-pay` bám đáy), thanh đáy `.flow-foot`, hai thẻ `.pay-frame`; màu ghế `--seat-*`; nút sao chép gọi `Pay.copy(nút, chữ)`. Ảnh vẽ bằng canvas (Lưu ảnh vé) không đọc được `var(--…)`, phải ghi mã màu.
 - Mỗi tính năng có kiểm thử trong `tools/smoke-test.js` (và e2e khi đụng luồng giao diện); chạy `npm test` trước khi đẩy.

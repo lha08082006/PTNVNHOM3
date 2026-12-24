@@ -25,11 +25,8 @@ if (params.get('sandbox') === '1' || params.get('test') === '1') {
   if (sbEl) sbEl.open = true;
 }
 
-function copyText(str) {
-  navigator.clipboard.writeText(str);
-  alert('Đã sao chép: ' + str);
-}
-function copyTransferContent() { copyText(orderCode); }
+function copyText(btn, str) { Pay.copy(btn, str); }
+function copyTransferContent(btn) { Pay.copy(btn, orderCode); }
 const fmt = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
 
 function setRadar(html, bg, color) {
@@ -45,8 +42,13 @@ function updateQrCode(amount) {
   if (!qrImg || !(amount > 0)) return;
   if (qrImg.getAttribute('src') !== src) {
     qrImg.onload = () => { qrImg.style.visibility = 'visible'; const l = document.getElementById('qr-loading'); if (l) l.remove(); };
-    qrImg.onerror = () => { const l = document.getElementById('qr-loading'); if (l) l.textContent = 'Không tải được mã QR – vui lòng chuyển khoản theo số tài khoản và nội dung bên dưới.'; };
+    qrImg.onerror = () => { const l = document.getElementById('qr-loading'); if (l) l.textContent = 'Không tải được mã QR. Bạn chuyển khoản thủ công theo thông tin trên trang này.'; };
     qrImg.src = src;
+    // Lưu mã QR: SePay trả ảnh dạng tệp tải về khi có download=true; trình duyệt nào không tải thì mở ảnh ở thẻ mới để khách giữ tay và lưu
+    const save = document.getElementById('btn-save-qr');
+    save.href = src + '&download=true';
+    save.download = 'VietQR-' + orderCode + '.png';
+    save.removeAttribute('aria-disabled');
   }
 }
 
@@ -60,35 +62,27 @@ function go(url, delay = 900) {
 function unlockReportButton() {
   if (isReportUnlocked || isReportSubmitted || hasRedirected) return;
   isReportUnlocked = true;
-  const btn = document.getElementById('btn-report-error');
-  if (btn) {
-    btn.disabled = false;
-    Object.assign(btn.style, { opacity: '1', cursor: 'pointer', background: 'var(--white)', borderColor: 'var(--color-danger)', color: 'var(--color-danger)', boxShadow: '0 2px 8px rgba(220, 38, 38, 0.12)' });
-  }
-  document.getElementById('btn-report-icon').innerHTML = '<i class=ph-megaphone aria-hidden=true></i>';
-  document.getElementById('btn-report-text').innerHTML = 'Báo Cáo Lỗi: Tôi đã chuyển tiền nhưng chưa có vé';
-  document.getElementById('report-countdown-hint').innerHTML = '<span style="color: var(--color-success); font-weight: 700;">● Có thể gửi báo cáo ngay</span>';
+  document.getElementById('btn-report-error').disabled = false;
+  document.getElementById('report-countdown-hint').textContent = 'Gửi báo lỗi để hệ thống kiểm tra lại với ngân hàng ngay.';
 }
 window.unlockReportButton = unlockReportButton;
 
 async function handleReportError() {
   if (!isReportUnlocked || isReportSubmitted) return;
   isReportSubmitted = true;
-  const btn = document.getElementById('btn-report-error');
-  if (btn) { btn.disabled = true; btn.style.opacity = '0.55'; btn.style.cursor = 'not-allowed'; }
-  document.getElementById('btn-report-icon').innerHTML = '<i class=ph-hourglass-medium aria-hidden=true></i>';
-  document.getElementById('btn-report-text').innerHTML = 'Đang gửi báo cáo và tra cứu cổng thanh toán...';
-  const statusText = document.getElementById('report-error-status');
+  const btn = document.getElementById('btn-report-error'), label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Đang gửi báo lỗi…';
   try {
     const r = await Pay.reportIssue(orderCode);
-    statusText.style.display = 'block';
-    statusText.innerHTML = `<i class=ph-check aria-hidden=true></i> Đã tạo phiếu hỗ trợ <strong>#${r.ticket_code}</strong> kèm đầy đủ thông tin đơn – bạn không cần cung cấp lại. Đang chuyển sang màn hình xác minh giao dịch...`;
+    const out = document.getElementById('report-error-status');
+    out.hidden = false;
+    out.innerHTML = `<i class=ph-check aria-hidden=true></i> Đã tạo phiếu hỗ trợ <strong>#${r.ticket_code}</strong> kèm đầy đủ thông tin đơn, bạn không cần cung cấp lại. Đang chuyển sang trang xác minh…`;
     go('verify.html?order=' + encodeURIComponent(orderCode), 1200);
   } catch (e) {
     isReportSubmitted = false;
-    if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; }
-    document.getElementById('btn-report-icon').innerHTML = '<i class=ph-megaphone aria-hidden=true></i>';
-    document.getElementById('btn-report-text').innerHTML = 'Báo Cáo Lỗi: Tôi đã chuyển tiền nhưng chưa có vé';
+    btn.disabled = false;
+    btn.textContent = label;
     alert('Chưa gửi được báo cáo: ' + e.message + '. Vui lòng thử lại hoặc gửi yêu cầu ở Trung tâm hỗ trợ.');
   }
 }
@@ -119,6 +113,7 @@ function render(o) {
   if (alt && o && o.status !== 'PENDING') alt.hidden = true;
   order = o;
   if (hasRedirected) return;
+  Pay.flowHead({ back: 'order.html?code=' + encodeURIComponent(o.code), sub: 'Đơn ' + o.code });
   document.getElementById('transfer-content').textContent = o.code;
   document.getElementById('note-order-code').textContent = o.code;
   const need = o.status === 'PENDING' ? o.remaining_amount : o.total;
@@ -133,7 +128,7 @@ function render(o) {
       return go('underpay.html?order=' + o.code, 1200);
     }
     // BR-07: hiển thị trạng thái rà soát ngầm của Tầng 1
-    setRadar(`<div class="radar-dot"></div><span><strong>${o.status_label}</strong> · ${o.status_sublabel}</span>`);
+    setRadar(`<span class="radar-dot"></span><span><strong>${o.status_label}</strong> · ${o.status_sublabel}</span>`);
     if (o.seconds_since_created >= 120) unlockReportButton();
     return;
   }
@@ -154,7 +149,6 @@ setInterval(() => {
   const sinceStart = order.seconds_since_created + (order.seconds_left - secondsLeft);
   const unlockIn = Math.max(0, 120 - sinceStart);
   if (!isReportUnlocked) {
-    document.getElementById('btn-report-timer').textContent = fmt(unlockIn);
     document.getElementById('report-unlock-time').textContent = fmt(unlockIn);
     if (unlockIn === 0) unlockReportButton();
   }

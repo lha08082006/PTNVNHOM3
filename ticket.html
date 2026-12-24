@@ -6,6 +6,7 @@
   <script src="lang.js"></script>
   <title>Vé Xem Phim Điện Tử (E-Ticket) - Beta Cinemas</title>
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#061a33">
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,429 +14,151 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Cinematic Boarding Pass Ticket */
-    .ticket-wrapper {
-      max-width: 680px;
-      margin: 36px auto 60px;
-    }
-    .cinema-ticket-card {
-      background: white;
-      border-radius: var(--radius-md);
-      box-shadow: 0 15px 40px rgba(0, 81, 152, 0.1);
-      border: 1px solid var(--slate-200);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      overflow: hidden;
-    }
-    .ticket-main-side {
-      padding: 36px 40px 24px;
-      position: relative;
-    }
-    .ticket-tear-line {
-      position: relative;
-      border-top: 2px dashed var(--slate-300);
-      margin: 12px 0 0;
-    }
-    .ticket-tear-line::before, .ticket-tear-line::after {
-      content: '';
-      position: absolute;
-      width: 28px;
-      height: 28px;
-      background: var(--slate-50);
-      border-radius: 50%;
-      top: -14px;
-      z-index: 10;
-      box-shadow: inset 0 0 0 1px var(--slate-200);
-    }
-    .ticket-tear-line::before {
-      left: -14px;
-    }
-    .ticket-tear-line::after {
-      right: -14px;
-    }
-    .ticket-barcode-side {
-      background: var(--slate-50);
-      padding: 24px 35px 32px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
+    .tk { display: grid; grid-template-columns: minmax(0, 480px) 280px; gap: 16px 28px; align-items: start; justify-content: center; }
+    .tk-paid { color: var(--color-success-line); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+
+    .tk-card { overflow: hidden; border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); }
+    .tk-code { padding: 20px 16px 14px; text-align: center; }
+    #ticket-barcode { min-height: 96px; }
+    #ticket-barcode svg { width: 100%; max-width: 420px; height: 96px; }
+    #ticket-barcode-num { margin-top: 6px; font: 800 var(--fs-lg)/1.4 ui-monospace, "Courier New", monospace; letter-spacing: 2px; }
+    #ticket-checkin-state { margin-top: 6px; color: var(--color-warning); font-size: var(--fs-sm); font-weight: 800; }
+    .tk-lock { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 8px 0; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
+
+    /* Đường xé vé: hai nửa vòng tròn cùng màu nền trang ở hai mép */
+    .tk-tear { position: relative; height: 24px; }
+    .tk-tear::before { content: ''; position: absolute; top: 11px; right: 20px; left: 20px; border-top: 2px dashed var(--slate-300); }
+    .tk-tear::after { content: ''; position: absolute; inset: 0 -12px; background: radial-gradient(circle 12px at 12px 12px, var(--beta-ink) 11.5px, transparent 12px), radial-gradient(circle 12px at calc(100% - 12px) 12px, var(--beta-ink) 11.5px, transparent 12px); }
+
+    .tk-body { display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 16px; }
+    .tk-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .tk-title h2 { font: 800 var(--fs-lg)/1.35 var(--font-main); }
+    .tk-title .badge { flex: none; margin-top: 2px; }
+    .tk-cells { display: flex; gap: 8px 14px; justify-content: space-around; padding: 12px; border-radius: var(--radius-sm); background: var(--slate-100); text-align: center; }
+    .tk-cells dt { color: var(--slate-600); font-size: var(--fs-sm); }
+    .tk-cells dd { font: 800 var(--fs-xl)/1.35 var(--font-main); }
+    .tk-cells.many { flex-wrap: wrap; }
+    .tk-cells.many > :last-child { flex: 1 0 100%; }
+    .tk-place { font-size: var(--fs-sm); line-height: 1.6; }
+    .tk-place strong { font-size: var(--fs-md); }
+    .tk-place .link { display: inline-flex; align-items: center; min-height: 32px; }
+    .tk-note { padding: 10px 14px; border: 1px solid var(--color-warning-line); border-radius: var(--radius-sm); background: var(--color-warning-soft); font-size: var(--fs-sm); line-height: 1.5; }
+    .tk-note.done { border-color: var(--color-success-line); background: var(--color-success-soft); }
+    .tk-more summary { display: flex; align-items: center; min-height: 44px; margin-bottom: -6px; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+    .tk-more summary::after { content: '+'; margin-left: auto; font-size: var(--fs-lg); }
+    .tk-more[open] summary::after { content: '−'; }
+    .tk-more dd { font-size: var(--fs-sm); text-align: right; }
+
+    .tk-acts { display: flex; flex-direction: column; gap: 12px; }
+    .tk-links { display: flex; flex-direction: column; }
+    .tk-links .link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--white); }
+    .tk-links .link:hover { color: var(--beta-gold); }
+
+    @media (max-width: 900px) {
+      .tk { grid-template-columns: minmax(0, 480px); }
+      .tk-acts { flex-flow: row wrap; }
+      .tk-acts .btn { flex: 1; padding-right: 12px; padding-left: 12px; }
+      .tk-links { flex: 1 0 100%; flex-flow: row wrap; justify-content: center; gap: 0 20px; }
     }
 
-    .ticket-brand {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--slate-100);
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .ticket-movie-title {
-      font-family: var(--font-main);
-      font-size: var(--fs-xl);
-      font-weight: 800;
-      color: var(--beta-navy);
-      line-height: 1.25;
-      margin-bottom: 6px;
-    }
-    .ticket-info-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 20px 28px;
-      margin-bottom: 20px;
-    }
-    .ticket-field-label {
-      font-size: var(--fs-xs);
-      font-weight: 700;
-      color: var(--slate-600);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
-    }
-    .ticket-field-value {
-      font-family: var(--font-main);
-      font-size: var(--fs-md);
-      font-weight: 800;
-      color: var(--slate-900);
-    }
+    @media (max-width: 374px) { .tk-paid { font-size: var(--fs-xs); } }
 
-    /* Barcode simulation */
-    .barcode-svg {
-      width: 100%;
-      max-width: 440px;
-      height: 64px;
-      display: inline-block;
-    }
-
-    @media (max-width: 640px) {
-      .ticket-wrapper {
-        padding: 0 12px;
-      }
-      .ticket-main-side {
-        padding: 24px 20px;
-      }
-      .ticket-barcode-side {
-        padding: 20px 16px 24px;
-      }
-      .ticket-info-grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-      }
-    }
-
-    /* In vé: chỉ giữ tấm vé, bỏ menu, footer, các nút */
+    /* In vé: chỉ giữ tấm vé trên nền trắng */
     @media print {
-      body { background: var(--white) !important; }
-      .top-header-official, .header-main-official, .footer-official, #quick-dock-widget,
-      .ticket-actions, .betabot-fab, .no-print { display: none !important; }
-      .ticket-wrapper { max-width: 100% !important; padding: 0 !important; }
-      * { box-shadow: none !important; }
-      #ticket-barcode { break-inside: avoid; }
+      body.flow { min-height: 0; background: var(--white); }
+      .flow-head, .tk-acts, .tk-more summary, #ticket-map, #quick-dock-widget, .betabot-fab, .no-print { display: none !important; }
+      .tk { display: block; }
+      .tk-card { max-width: 480px; margin: 0 auto; border: 1px solid var(--slate-300); }
+      .tk-tear::after { display: none; }
+      .tk-title .badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .tk-card, #ticket-barcode { break-inside: avoid; }
     }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow flow-dark">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="account.html" aria-label="Đơn hàng của tôi" title="Đơn hàng của tôi"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-white-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Vé của tôi</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
-      <div class="top-auth-links">
-        
-        <span>|</span>
-        <a href="account.html">Thành viên</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
-      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <span class="tk-paid" id="ticket-pay-status-note"></span>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
   </header>
 
-  <!-- Main Ticket Presentation -->
-  <main id="main-content" class="container">
-    <div class="ticket-wrapper">
-      
-      <!-- Alert Message -->
-      <div style="text-align: center; margin-bottom: 28px;">
-        <div style="width: 58px; height: 58px; background: var(--color-success-soft); color: var(--color-success); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--fs-xl); margin: 0 auto 14px; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);">
-          <i class="ph-check" aria-hidden="true"></i>
+  <main id="main-content" class="container flow-main">
+    <div class="tk">
+
+      <article class="tk-card" id="printable-ticket" aria-label="Vé điện tử">
+        <!-- Mã vạch ở trên cùng: đến cửa phòng chiếu mở vé là đưa quét được ngay, không phải cuộn -->
+        <section class="tk-code" aria-label="Mã vạch soát vé">
+          <div id="ticket-barcode" role="img" aria-label="Mã vạch vé vào cửa"></div>
+          <p id="ticket-barcode-num" data-no-i18n></p>
+          <p id="ticket-scan-hint" class="m">Đưa mã này cho nhân viên ở cửa phòng chiếu</p>
+          <p id="ticket-checkin-state" role="status" hidden></p>
+        </section>
+
+        <div class="tk-tear" aria-hidden="true"></div>
+
+        <section class="tk-body" aria-labelledby="ticket-movie-title">
+          <div class="tk-title"><h2 id="ticket-movie-title">—</h2><span id="ticket-movie-age" hidden></span></div>
+          <dl class="tk-cells" id="ticket-cells">
+            <div><dt>Giờ chiếu</dt><dd id="ticket-showtime">—</dd></div>
+            <div><dt>Phòng</dt><dd id="ticket-hall-name">—</dd></div>
+            <div><dt>Ghế</dt><dd id="ticket-seats-list">—</dd></div>
+          </dl>
+          <div class="tk-place">
+            <p><strong id="ticket-date">—</strong></p>
+            <p><span id="ticket-cinema-name">—</span><span id="ticket-cinema-address"></span></p>
+            <a id="ticket-map" class="link" target="_blank" rel="noopener" hidden>Chỉ đường</a>
+          </div>
+
+          <div class="tk-note" id="ticket-combo-row" hidden>
+            <p><strong id="ticket-combo-detail"></strong></p>
+            <p id="ticket-combo-state" class="m"></p>
+          </div>
+          <p class="tk-note" id="ticket-special-note" hidden></p>
+          <p class="tk-note" id="excess-refund-banner" hidden></p>
+
+          <details class="tk-more" id="ticket-more">
+            <summary>Chi tiết vé</summary>
+            <dl>
+              <div class="pay-row"><dt>Mã đơn</dt><dd id="ticket-order-code-foot" data-no-i18n>—</dd></div>
+              <div class="pay-row"><dt>Định dạng</dt><dd id="ticket-badge-format">—</dd></div>
+              <div class="pay-row" id="ticket-class-row"><dt>Hạng ghế</dt><dd id="ticket-seat-class">—</dd></div>
+              <div class="pay-row"><dt>Tổng tiền</dt><dd id="ticket-total-price">—</dd></div>
+              <div class="pay-row"><dt>Đặt lúc</dt><dd id="ticket-created-at" data-no-i18n>—</dd></div>
+              <div class="pay-row" data-owner><dt>Người đặt</dt><dd id="ticket-card-customer" data-no-i18n>—</dd></div>
+              <div class="pay-row" data-owner><dt>Số điện thoại</dt><dd id="ticket-customer-phone" data-no-i18n>—</dd></div>
+              <div class="pay-row" data-owner><dt>Email nhận vé</dt><dd id="ticket-customer-email" data-no-i18n>—</dd></div>
+            </dl>
+            <p class="m">Mỗi vé chỉ được soát một lần. Đừng gửi ảnh mã vạch cho người khác.</p>
+          </details>
+        </section>
+      </article>
+
+      <div class="tk-acts">
+        <button type="button" class="btn btn-primary btn-lg" id="btn-save-ticket" data-owner data-on-click="saveTicketImage()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Lưu ảnh vé</button>
+        <!-- Thêm vào lịch điện thoại, mời bạn đi cùng (lời mời không kèm mã vạch) -->
+        <button type="button" class="btn btn-on-dark btn-lg" id="btn-add-cal" hidden data-on-click="addToCalendar()"><i class="ph-calendar" aria-hidden="true"></i> Thêm vào lịch</button>
+        <div class="tk-links">
+          <button type="button" class="link" id="btn-invite" hidden data-on-click="inviteFriends(this)">Mời bạn đi cùng</button>
+          <button type="button" class="link" id="btn-resend-ticket" data-owner data-on-click="resendThisTicket(this)">Gửi lại vé qua email</button>
+          <button type="button" class="link" data-on-click="window.print()">In vé</button>
+          <a class="link" id="btn-order-detail" href="account.html">Hóa đơn, hủy vé</a>
+          <a class="link" href="home.html">Về trang chủ</a>
         </div>
-        <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-navy); margin-bottom: 6px;">
-          Đặt Vé Thành Công!
-        </h1>
-        <p style="font-size: var(--fs-sm); color: var(--slate-600); max-width: 580px; margin: 0 auto;" id="ticket-sent-info">
-          Cảm ơn bạn đã đặt vé tại Beta Cinemas. Vé điện tử đã sẵn sàng. Thông tin vé và mã soát vé đã được gửi về email <strong style="color: var(--slate-900);" id="ticket-customer-email"></strong> của khách hàng <strong style="color: var(--beta-navy);" id="ticket-customer-name"></strong> (SĐT <strong style="color: var(--slate-900);" id="ticket-customer-phone"></strong>).
-        </p>
-      </div>
-
-      <!-- BOARDING PASS CINEMA TICKET -->
-      <!-- BANNER CẢNH BÁO HOÀN TIỀN THỪA (TÌNH HUỐNG LỖI 2) -->
-      <div id="excess-refund-banner" style="display: none; background: var(--color-success-soft); border: 1.5px solid var(--color-success-line); border-radius: var(--radius-md); padding: 18px 24px; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(16,185,129,0.1);">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="font-size: var(--fs-xl);"><i class="ph-coins" aria-hidden="true"></i></div>
-            <div>
-              <div style="font-weight: 800; font-size: var(--fs-md); color: var(--color-success);">BẠN ĐÃ CHUYỂN THỪA TIỀN VÉ</div>
-              <div style="font-size: var(--fs-sm); color: var(--color-success); margin-top: 2px;">
-                Đơn hàng đã được xuất vé thành công. Số tiền thừa <strong id="excess-amount-val" style="color: var(--beta-orange);">0 đ</strong> sẽ được hoàn trả lại cho bạn.
-              </div>
-            </div>
-          </div>
-          <a id="btn-claim-excess" href="refund.html" class="btn btn-success btn-sm">
-            Nhận Tiền Thừa Ngay →
-          </a>
-        </div>
-      </div>
-
-      <div class="cinema-ticket-card" id="printable-ticket">
-        
-        <!-- THÂN VÉ CHÍNH -->
-        <div class="ticket-main-side">
-          <div class="ticket-brand">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <img src="images/logo-official.png" alt="Beta Cinemas" style="height: 44px;">
-              <span style="font-family: var(--font-main); font-weight: 800; font-size: var(--fs-md); color: var(--beta-navy); letter-spacing: 0.5px;">BETA CINEMAS</span>
-            </div>
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <span id="ticket-badge-format" class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-weight: 800; font-size: var(--fs-xs); padding: 4px 10px; border-radius: var(--radius-sm);">2D PHỤ ĐỀ</span>
-              <span class="badge badge-vip" style="background: var(--color-warning-soft); color: var(--color-warning); border: 1px solid var(--color-warning-line); font-weight: 800; font-size: var(--fs-xs); padding: 4px 10px; border-radius: var(--radius-sm);" id="ticket-seat-class">VÉ ĐIỆN TỬ</span>
-            </div>
-          </div>
-
-          <h2 class="ticket-movie-title" id="ticket-movie-title">
-            LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ
-          </h2>
-
-          <div class="ticket-info-grid">
-            <div>
-              <div class="ticket-field-label">Cụm Rạp Chiếu</div>
-              <div class="ticket-field-value" id="ticket-cinema-name" style="color: var(--beta-navy);">Beta Thanh Xuân (Hà Nội)</div>
-              <div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 2px;" id="ticket-cinema-address">Tầng B1, Golden West, Lê Văn Thiêm</div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Phòng Chiếu</div>
-              <div class="ticket-field-value" id="ticket-hall-name">PHÒNG 01 (Dolby Atmos)</div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Thời Gian Chiếu</div>
-              <div class="ticket-field-value" id="ticket-showtime" style="color: var(--beta-orange);">18:30 • Hôm nay</div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Định Dạng Phim</div>
-              <div class="ticket-field-value" id="ticket-movie-format" style="color: var(--beta-navy);">
-                2D Phụ đề Tiếng Anh
-              </div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Vị Trí Ghế Ngồi</div>
-              <div class="ticket-field-value" id="ticket-seats-list" style="font-size: var(--fs-lg); color: var(--beta-navy);">
-                F07, F08 (2 Ghế VIP)
-              </div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Tổng Tiền Thanh Toán</div>
-              <div class="ticket-field-value" id="ticket-total-price" style="font-size: var(--fs-lg); color: var(--beta-orange);">
-                180.000 đ
-              </div>
-              <div id="ticket-pay-status-note" style="font-size: var(--fs-xs); color: var(--color-success); font-weight: 700; margin-top: 3px;">
-                <i class="ph-check" aria-hidden="true"></i> Đã thanh toán (VietQR)
-              </div>
-            </div>
-
-            <div>
-              <div class="ticket-field-label">Chủ Vé / Khách Hàng</div>
-              <div class="ticket-field-value" id="ticket-card-customer" style="font-size: var(--fs-md); color: var(--beta-navy); font-weight: 800;">
-              </div>
-              <div style="font-size: var(--fs-xs); color: var(--beta-navy); font-weight: 700; margin-top: 3px;">
-                Thành viên Beta Club
-              </div>
-            </div>
-          </div>
-
-          <!-- Bắp Nước Kèm Theo -->
-          <div style="background: var(--slate-50); border-radius: var(--radius-md); padding: 14px 18px; border: 1px solid var(--slate-200); display: flex; justify-content: space-between; align-items: center;" id="ticket-combo-row">
-            <div>
-              <div style="font-size: var(--fs-xs); font-weight: 800; color: var(--slate-600); text-transform: uppercase;">Combo Bắp Nước Nhận Tại Quầy:</div>
-              <div style="font-size: var(--fs-sm); font-weight: 700; color: var(--slate-900); margin-top: 2px;" id="ticket-combo-detail">Đang tải thông tin combo...</div>
-            </div>
-            <span style="font-size: var(--fs-xs); background: var(--beta-blue-soft); color: var(--beta-navy); padding: 5px 12px; border-radius: var(--radius-sm); font-weight: 800; flex-shrink: 0;">Chưa nhận</span>
-          </div>
-        </div>
-
-        <!-- ĐƯỜNG XÉ VÉ RĂNG CƯA / ĐỤC LỖ -->
-        <div class="ticket-tear-line"></div>
-
-        <!-- MÃ VẠCH SOÁT VÉ VÀO CỬA ĐẶT Ở DƯỚI PHIẾU THANH TOÁN -->
-        <div class="ticket-barcode-side">
-          <div style="font-size: var(--fs-xs); font-weight: 800; color: var(--slate-600); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-            <span><i class="ph-ticket" aria-hidden="true"></i></span>
-            <span>MÃ VẠCH SOÁT VÉ VÀO CỬA</span>
-          </div>
-
-          <!-- BARCODE CODE-128 SVG -->
-          <div style="background: white; padding: 16px 24px 12px; border-radius: var(--radius-md); border: 1.5px solid var(--slate-300); box-shadow: 0 2px 8px rgba(0,0,0,0.04); width: 100%; max-width: 480px; margin-bottom: 12px;">
-            <div id="ticket-barcode" role="img" aria-label="Mã vạch vé vào cửa" style="display: flex; justify-content: center; padding: 6px 0; min-height: 84px;"></div>
-            <div id="ticket-checkin-state" style="display: none; margin-top: 8px; font-weight: 800; color: var(--color-warning);"></div>
-            <div style="font-family: 'Courier New', Courier, monospace; font-size: var(--fs-md); font-weight: 800; color: var(--slate-900); letter-spacing: 5px; margin-top: 8px;" id="ticket-barcode-num">
-              BC 2610 2798 54
-            </div>
-          </div>
-
-          <div style="font-size: var(--fs-xs); color: var(--slate-600); line-height: 1.5; max-width: 480px; margin-top: 4px;">
-            Đưa mã vạch này cho nhân viên soát vé tại cửa phòng chiếu (tăng độ sáng màn hình nếu khó quét). Mỗi vé chỉ được soát một lần – không chia sẻ ảnh mã vạch cho người khác.
-          </div>
-          <div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 8px;">
-            Mã đơn: <strong id="ticket-order-code-foot">—</strong> • Đặt lúc: <strong id="ticket-created-at">—</strong>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Tiện ích vé: Lưu, In, Chia sẻ -->
-      <div class="ticket-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 30px;">
-        <button type="button" class="btn btn-primary" id="btn-save-ticket" data-on-click="saveTicketImage()">
-          <i class="ph-tray-arrow-down" aria-hidden="true"></i> Lưu Ảnh Vé Về Điện Thoại
-        </button>
-        <!-- Đợt 5: thêm vào lịch điện thoại, mời bạn đi cùng (không chia sẻ mã vạch) -->
-        <button type="button" class="btn btn-outline" id="btn-add-cal" hidden data-on-click="addToCalendar()">
-          <i class="ph-calendar" aria-hidden="true"></i> Thêm Vào Lịch
-        </button>
-        <button type="button" class="btn btn-outline" id="btn-invite" hidden data-on-click="inviteFriends()">
-          <i class="ph-paper-plane-right" aria-hidden="true"></i> Mời Bạn Đi Cùng
-        </button>
-        <button type="button" class="btn btn-outline" id="btn-resend-ticket" data-on-click="resendThisTicket(this)">
-          <i class="ph-envelope" aria-hidden="true"></i> Gửi Lại Vé Qua Email
-        </button>
-        <button class="btn btn-outline" data-on-click="window.print()">
-          <i class="ph-printer" aria-hidden="true"></i> In Vé Ra Giấy
-        </button>
-        <a href="account.html" class="btn btn-outline">
-          <i class="ph-ticket" aria-hidden="true"></i> Xem Trong Mục Đơn Hàng Của Tôi
-        </a>
-        <a href="home.html" class="btn btn-outline">
-          <i class="ph-house" aria-hidden="true"></i> Về Trang Chủ
-        </a>
       </div>
 
     </div>
   </main>
-
-  <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->
-  <footer class="footer-official">
-    <div class="container">
-      <div class="footer-official-grid">
-        
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
-        <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
-            Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
-            Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
-          </p>
-        </div>
-
-        <!-- Cột 2: Cụm Rạp Beta -->
-        <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
-          <ul class="footer-official-links">
-            <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Mỹ Đình (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Quang Trung (TP.HCM)</a></li>
-            <li><a href="schedule.html">Beta Ung Văn Khiêm (TP.HCM)</a></li>
-            <li><a href="schedule.html">Beta Thái Nguyên</a></li>
-            <li><a href="schedule.html">Beta Bắc Giang</a></li>
-          </ul>
-        </div>
-
-        <!-- Cột 3: Quy Định & Điều Khoản -->
-        <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
-          <ul class="footer-official-links">
-            <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
-            <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
-            <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
-            <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
-            <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
-            <li><a href="bap-nuoc.html">Mua bắp nước online</a></li>
-          </ul>
-        </div>
-
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
-        <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-          </div>
-        </div>
-
-      </div>
-
-      <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
-      </div>
-    </div>
-  </footer>
 
     <!-- FLOATING QUICK SWITCHER (Nút góc thu gọn / mở rộng giống Chatbot) -->
   <div id="quick-dock-widget" class="quick-dock-widget">

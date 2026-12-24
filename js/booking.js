@@ -13,11 +13,12 @@ const addDays = (date, n) => { const [y, m, d] = date.split('-').map(Number); re
 const cinemaName = () => (CINEMAS.find(c => c.id === cinemaId) || {}).name || '';
 
 function renderMovie(m) {
-  document.getElementById('detail-movie-title').textContent = m.title;
+  document.getElementById('detail-movie-title').textContent = m.shortTitle || m.title;
   Pay.setAge(document.getElementById('detail-movie-age'), m.age);
   document.getElementById('detail-movie-meta').textContent = m.meta;
   document.getElementById('detail-movie-poster').src = m.poster;
   document.getElementById('summary-movie').textContent = m.shortTitle || m.title;
+  Pay.flowHead({ back: '/phim/' + encodeURIComponent(movieKey) });
 }
 
 // Dải ngày gọn (Đợt 11): 7 ngày tới vừa một hàng, ngày rạp không có suất làm mờ; ngày xa hơn chọn ở ô "Ngày khác"
@@ -56,7 +57,6 @@ function renderDates() {
 
 function updateSummary() {
   document.getElementById('summary-cinema').textContent = cinemaName();
-  document.getElementById('cinema-name-tag').textContent = cinemaName();
   const btn = document.getElementById('btn-submit-seats');
   if (selected) {
     document.getElementById('summary-showtime').textContent = selected.date_label + ' · ' + selected.time;
@@ -64,9 +64,7 @@ function updateSummary() {
     document.getElementById('summary-available-count').textContent = selected.seats_free;
     btn.href = 'seats.html?showtime=' + encodeURIComponent(selected.id);
     btn.removeAttribute('aria-disabled');
-    btn.textContent = 'Chọn ghế →';
-    const step = document.getElementById('step-seats');
-    if (step) { step.href = btn.href; step.removeAttribute('aria-disabled'); }
+    btn.textContent = 'Chọn ghế';
   } else {
     document.getElementById('summary-showtime').textContent = 'Chưa chọn suất';
     document.getElementById('summary-format').textContent = '—';
@@ -74,8 +72,6 @@ function updateSummary() {
     btn.removeAttribute('href');
     btn.setAttribute('aria-disabled', 'true');
     btn.textContent = 'Chọn suất chiếu trước';
-    const step = document.getElementById('step-seats');
-    if (step) { step.removeAttribute('href'); step.setAttribute('aria-disabled', 'true'); }
   }
 }
 
@@ -90,17 +86,17 @@ async function loadShowtimes() {
     const byFormat = {};
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
     box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `
-          <div style="margin-top: 4px;">
-            <p style="font-weight: 700; margin-bottom: 10px; font-size: var(--fs-sm); color: var(--slate-900);">${esc(fmt)}</p>
+          <div>
+            <h3>${esc(fmt)}</h3>
             <div class="g">${list.map(st => {
           const used = Math.round((1 - st.seats_free / st.seats_total) * 100);
           const low = st.seats_free > 0 && st.seats_free <= 12;
           return st.seats_free <= 0
-            ? `<button class="sl" disabled><b>${st.time}</b><span class="bar"><i style="width: 100%; background: var(--slate-600);"></i></span><span class="m" style="font-size: var(--fs-xs); color: var(--color-danger);">Hết vé</span></button>`
+            ? `<button class="sl" disabled><b>${st.time}</b><span class="bar"><i style="width: 100%; background: var(--slate-600);"></i></span><span class="m">Hết vé</span></button>`
             : `<button class="sl${low ? ' lo' : ''}" data-id="${esc(st.id)}" data-on-click="pickShowtime('${esc(st.id)}')">
                      <b>${st.time}</b><span class="bar"><i style="width: ${used}%;"></i></span>
-                     <span class="m" style="font-size: var(--fs-xs);${low ? ' color: var(--color-warning);' : ''}">${low ? 'Sắp hết · ' : ''}${st.seats_free}/${st.seats_total} ghế</span>
-                     ${st.end_time ? `<span class="m" style="font-size: var(--fs-xs);">~${st.end_time} kết thúc</span>` : ''}
+                     <span class="m">${low ? 'Sắp hết · ' : ''}${st.seats_free}/${st.seats_total} ghế</span>
+                     ${st.end_time ? `<span class="m">~${st.end_time} kết thúc</span>` : ''}
                    </button>`;
         }).join('')}</div>
           </div>`).join('');
@@ -112,7 +108,7 @@ async function loadShowtimes() {
 
 function pickShowtime(id) {
   selected = (window.__showtimes || []).find(s => s.id === id) || null;
-  document.querySelectorAll('#showtime-groups .sl').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  document.querySelectorAll('#showtime-groups .sl[data-id]').forEach(b => { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', String(b.dataset.id === id)); });
   updateSummary();
 }
 
@@ -148,6 +144,9 @@ function pickShowtime(id) {
     // Ngày mặc định: ngày gần nhất rạp đang chọn có suất
     const firstAtCinema = week.showtimes.find(x => x.cinema_id === cinemaId);
     selectedDate = firstAtCinema ? firstAtCinema.date : today;
+    // Quay lại từ bước Ghế: mở đúng ngày khách đang xem
+    const wanted = params.get('date');
+    if (WEEK.some(x => x.cinema_id === cinemaId && x.date === wanted)) selectedDate = wanted;
     renderDates();
     await loadShowtimes();
   } catch (e) {

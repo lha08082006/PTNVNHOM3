@@ -97,6 +97,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.select('#ap-count', '2');
       await p.click('#ap-go');
       const seats = await p.$eval('#checkout-selected-seats', el => el.textContent.trim());
+      expect(await p.$eval('.flow-steps .now', el => el.textContent.trim()) === 'Ghế', 'Thanh 4 bước không ở bước Ghế');
       expect(/^[FG]\d+, [FG]\d+$/.test(seats), 'Ghế được chọn: ' + seats);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
       expect(/combo\.html/.test(p.url()), 'Không sang bước combo');
@@ -108,9 +109,30 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(add, 'Không thấy nút thêm combo');
       await add.click();
       await sleep(200);
-      // Nút công cụ dev (quick-dock, chỉ hiện ở localhost) có thể đè lên nút – bấm bằng DOM
-      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.$eval('#btn-next-checkout', el => el.click())]);
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
       expect(/checkout\.html/.test(p.url()), 'Không sang trang thanh toán');
+    });
+
+    await step('Quay lại sửa bắp nước rồi sang thanh toán: giữ ghế, giữ số combo; trang thanh toán không có ô chọn combo', async () => {
+      await sleep(500);
+      expect(await p.$$eval('main .qty-btn', l => l.length) === 0, 'Trang thanh toán vẫn còn ô chọn combo');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-edit-combos')]);
+      await sleep(500);
+      expect(/combo\.html/.test(p.url()) && await p.$eval('#qty-solo', el => el.textContent) === '1', 'Mất số combo đã chọn khi quay lại');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
+      expect(/checkout\.html/.test(p.url()) && /solo/.test(decodeURIComponent(p.url())), 'Không quay lại được trang thanh toán');
+    });
+
+    await step('Điện thoại 390×844: nút Thanh toán nằm trong màn hình, chưa tích ô đồng ý thì nhắc ngay tại chỗ', async () => {
+      await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await sleep(500);
+      const box = await p.$eval('#btn-submit-pay', el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, y: scrollY }; });
+      expect(box.y === 0 && box.top > 0 && box.bottom <= 844, 'Nút Thanh toán không nằm trong màn hình: ' + JSON.stringify(box));
+      await p.click('#btn-submit-pay');
+      await sleep(200);
+      expect(/đồng ý/.test(await p.$eval('#terms-msg', el => el.textContent)) && /checkout\.html/.test(p.url()), 'Không nhắc tích ô đồng ý');
+      await p.setViewport({ width: 1280, height: 900 });
+      await sleep(300);
     });
 
     await step('Đồng ý điều khoản, bấm Thanh toán -> trang VietQR', async () => {
@@ -121,6 +143,9 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-submit-pay')]);
       expect(/gateway\.html\?order=BC\d{10}/.test(p.url()), 'Không sang trang VietQR: ' + p.url());
       st.code = new URL(p.url()).searchParams.get('order');
+      await p.waitForFunction(() => /download=true/.test(document.getElementById('btn-save-qr').href), { timeout: 8000 });
+      const save = await p.$eval('#btn-save-qr', a => a.href);
+      expect(save.includes('des=' + st.code) && /amount=\d+/.test(save), 'Liên kết lưu mã QR sai: ' + save);
     });
 
     await step('Ngân hàng báo đã nhận tiền (sandbox) -> tự sang trang vé có mã vạch', async () => {
@@ -128,6 +153,12 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(r.status === 200, 'Sandbox lỗi: ' + JSON.stringify(r.data));
       await p.waitForFunction(() => /ticket\.html/.test(location.href), { timeout: 15000 });
       await p.waitForSelector('#ticket-barcode svg', { timeout: 10000 });
+      await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await p.waitForFunction(() => document.getElementById('ticket-hall-name').textContent !== '—', { timeout: 5000 });
+      const tk = await p.evaluate(() => { const b = document.querySelector('#ticket-cells').getBoundingClientRect(); return { bar: document.querySelector('#ticket-barcode svg').getBoundingClientRect().bottom, cells: b.bottom, text: document.querySelector('#ticket-cells').textContent.replace(/\s+/g, ' '), combo: document.querySelector('#ticket-combo-row').textContent }; });
+      expect(tk.bar < 844 && tk.cells < 844, 'Mã vạch, giờ, phòng, ghế phải thấy ngay không cần cuộn: ' + JSON.stringify(tk));
+      expect(/Combo Solo/.test(tk.combo) && /Chưa nhận/.test(tk.combo), 'Thiếu lời nhắc combo chưa nhận');
+      await p.setViewport({ width: 1280, height: 900 });
       if (SHOTS) { await sleep(500); await p.screenshot({ path: path.join(SHOTS, 'e2e-ticket.png'), fullPage: true }); }
       const tok = await p.evaluate(() => localStorage.getItem('BETA_AUTH_TOKEN'));
       const v = await api('/api/order-status?code=' + st.code, { headers: { Authorization: 'Bearer ' + tok } });

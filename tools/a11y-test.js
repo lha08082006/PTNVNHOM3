@@ -9,7 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const SHOW_ALL = process.argv.includes('--all');
-const PAGES = ['home', 'schedule', 'gia-ve', 'tin-tuc', 'bap-nuoc', 'thue-rap', 'rap', 'rap?id=beta-my-dinh', 'support', 'auth', 'policy', 'offline', 'account', 'phim/suzume', 'seats', 'checkout', 'order', 'ticket'];
+const PAGES = ['home', 'schedule', 'gia-ve', 'tin-tuc', 'bap-nuoc', 'thue-rap', 'rap', 'rap?id=beta-my-dinh', 'support', 'auth', 'policy', 'offline', 'account', 'phim/suzume', 'booking', 'seats', 'combo', 'checkout', 'gateway', 'verify', 'order', 'ticket'];
 const EXTERNAL = /fonts\.googleapis|fonts\.gstatic|qr\.sepay\.vn|img\.vietqr|youtube\.com|ytimg\.com/;
 const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium']
   .filter(Boolean).find(p => { try { return fs.existsSync(p); } catch (e) { return false; } });
@@ -50,9 +50,11 @@ async function startServer() {
       const sts = (await j('/api/catalog?action=showtimes&days=7')).showtimes; const st = sts[sts.length - 1];
       const o = await j('/api/create-order', { method: 'POST', headers: H, body: JSON.stringify({ showtime_id: st.id, seats: ['D4'] }) });
       await j('/api/simulate-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario: 'OK', order_code: o.code }) });
-      return { st: st.id, code: o.code };
+      const o2 = await j('/api/create-order', { method: 'POST', headers: H, body: JSON.stringify({ showtime_id: st.id, seats: ['E4'] }) }); // chưa thanh toán: trang VietQR, trang xác minh
+      return { st: st.id, code: o.code, pend: o2.code, movie: st.movie_key, cinema: st.cinema_id };
     });
-    const url = (name) => name === 'seats' ? '/seats.html?showtime=' + ctx.st : name === 'checkout' ? `/checkout.html?showtime=${ctx.st}&seats=D6` : name === 'order' ? '/order.html?code=' + ctx.code
+    const url = (name) => name === 'booking' ? `/booking.html?movie=${ctx.movie}&cinema=${ctx.cinema}` : name === 'combo' ? `/combo.html?showtime=${ctx.st}&seats=D6`
+      : name === 'gateway' || name === 'verify' ? `/${name}.html?order=${ctx.pend}` : name === 'seats' ? '/seats.html?showtime=' + ctx.st : name === 'checkout' ? `/checkout.html?showtime=${ctx.st}&seats=D6` : name === 'order' ? '/order.html?code=' + ctx.code
       : name === 'ticket' ? '/ticket.html?order=' + ctx.code : name.startsWith('phim/') ? '/' + name : '/' + name + '.html';
     for (const name of PAGES) {
       await p.goto(srv.url + url(name), { waitUntil: 'networkidle2' });

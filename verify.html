@@ -20,253 +20,84 @@
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    body {
-      background: var(--slate-50);
-      color: var(--slate-900);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      font-family: var(--font-main);
-    }
+    .vf-top { display: flex; gap: 14px; align-items: center; }
+    .vf-top h2 { font-size: var(--fs-lg); }
+    .sp { flex: none; width: 44px; height: 44px; border: 4px solid var(--slate-200); border-top-color: var(--beta-orange); border-radius: 50%; animation: sp 1s linear infinite; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .vf-state h3 { margin: 18px 0 8px; font: 700 var(--fs-sm)/1.4 var(--font-main); }
+    #tier1-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; list-style: none; font-size: var(--fs-sm); }
+    #tier1-steps li { display: flex; gap: 8px; align-items: center; color: var(--slate-600); }
+    #tier1-steps .done { color: var(--color-success); }
+    #tier1-steps .now { color: var(--beta-navy); font-weight: 700; }
+    #tier1-leave { margin-top: 14px; padding: 14px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.55; }
+    .vf-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .vf-acts .btn { flex: 1 1 auto; padding-right: 14px; padding-left: 14px; }
 
-    /* Stepper Styling */
-    .st-step {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: var(--fs-sm);
-      color: var(--slate-600);
-    }
-
-    .st-step.active {
-      color: var(--beta-navy);
-      font-weight: 700;
-    }
-
-    .st-badge {
-      display: flex;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      align-items: center;
-      justify-content: center;
-      font-size: var(--fs-sm);
-      font-weight: 800;
-    }
-
-    .st-badge.done {
-      background: var(--color-success);
-      color: white;
-    }
-
-    .st-badge.current {
-      background: var(--beta-orange);
-      color: white;
-    }
-
-    /* Spinner Animation */
-    @keyframes sp {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    .sp {
-      width: 64px;
-      height: 64px;
-      border: 5px solid var(--slate-200);
-      border-top-color: var(--beta-orange);
-      border-radius: 50%;
-      animation: sp 1s linear infinite;
-      margin: 0 auto;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .sp {
-        animation: none;
-      }
-    }
-
-    /* Verify White Card */
-    .verify-card {
-      background: var(--white);
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      box-shadow: 0 15px 40px -10px rgba(0, 81, 152, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-      padding: 40px 32px;
-      width: 520px;
-      max-width: 100%;
-      margin: 24px auto 32px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      text-align: center;
-    }
-
-    .info-list-verify {
-      width: 100%;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: var(--slate-50);
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      padding: 16px 20px;
-      margin: 8px 0;
-      font-size: var(--fs-sm);
-    }
-
-    .ln-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .ln-label {
-      color: var(--slate-600);
-    }
-
-    /* Live pulse animation */
-    @keyframes live-pulse {
-      0% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.3; transform: scale(1.3); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-
-    .pulse-dot {
-      color: var(--color-success);
-      display: inline-block;
-      animation: live-pulse 1.8s infinite ease-in-out;
-    }
-
-    /* Simulation Panel */
-    .simulation-panel-verify {
-      max-width: 520px;
-      margin: 0 auto 50px;
-      background: white;
-      border: 1px dashed var(--slate-300);
-      border-radius: var(--radius-md);
-      padding: 18px 24px;
-      text-align: center;
-    }
+    .simulation-panel-verify { max-width: 960px; margin: 24px auto 0; padding: 18px 24px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
   </style>
   <script src="js/actions.js"></script>
 </head>
 
-<body>
+<body class="flow">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="account.html" aria-label="Quay lại mã QR" title="Quay lại mã QR"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Đang xác minh</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
+      <strong class="flow-clock" id="verify-countdown" role="timer" aria-label="Thời gian giữ ghế còn lại"></strong>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" src="images/logo-official.png" alt="Beta Cinemas">
-      </a>
-
-      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
-      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
-    </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><span>Suất</span></li>
+      <li class="done"><span>Ghế</span></li>
+      <li class="done"><span>Bắp nước</span></li>
+      <li class="now" aria-current="step"><span>Thanh toán</span></li>
+    </ol>
   </header>
 
-  <main id="main-content" class="container" style="padding-top: 28px; flex: 1;">
+  <main id="main-content" class="container flow-main">
 
-    
-
-    <!-- SECTION CARD: ĐANG XÁC MINH GIAO DỊCH (CHUẨN NỀN TRẮNG) -->
-    <section class="verify-card">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;">
-        
-        <!-- Animated Spinner -->
-        <div class="sp" role="img" aria-label="Đang xử lý"></div>
-
-        <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-navy); margin: 0;">
-          Đang xác minh giao dịch
-        </h1>
-
-        <p style="color: var(--slate-600); font-size: var(--fs-sm); margin: 0;">
-          Mã đơn <strong id="verify-order-code" style="color: var(--beta-orange); font-family: monospace; font-size: var(--fs-md);">…</strong>
-        </p>
-
-        <p style="color: var(--slate-600); font-size: var(--fs-sm); margin: 0; line-height: 1.5;">
-          Hệ thống đang đối chiếu với ngân hàng và tự cập nhật khi có kết quả.
-        </p>
-
-        <!-- Khung Thông Tin Giao Dịch -->
-        <div class="info-list-verify">
-          <div class="ln-row">
-            <span class="ln-label">Số tiền cần thanh toán</span>
-            <strong id="verify-amount" style="color: var(--beta-navy); font-size: var(--fs-md); font-weight: 800;">—</strong>
-          </div>
-          <div class="ln-row">
-            <span class="ln-label">Nội dung chuyển khoản</span>
-            <strong id="verify-content" style="color: var(--beta-orange); font-family: monospace; font-size: var(--fs-md);">…</strong>
-          </div>
-          <div class="ln-row">
-            <span class="ln-label">Thời gian giữ ghế còn lại</span>
-            <span id="verify-countdown" style="color: var(--color-danger); font-weight: 800; font-family: monospace; font-size: var(--fs-md);">06:12</span>
+    <div class="pay-frame">
+      <section class="card vf-state">
+        <div class="vf-top">
+          <div class="sp" role="img" aria-label="Đang xử lý"></div>
+          <div>
+            <h2 id="verify-state" role="status">Đang tải đơn hàng…</h2>
+            <p class="m">Trang tự cập nhật khi có kết quả · kiểm tra gần nhất <strong id="sec-counter">0</strong> giây trước</p>
           </div>
         </div>
-
-        <!-- Trạng thái cập nhật thời gian thực -->
-        <p aria-live="polite" style="font-size: var(--fs-sm); color: var(--slate-600); margin: 4px 0;">
-          <span class="pulse-dot">●</span> Tự cập nhật khi có kết quả · kiểm tra gần nhất <strong id="sec-counter" style="color: var(--beta-navy);">3</strong> giây trước
-        </p>
-
         <!-- Tiến trình rà soát Tầng 1 (BR-07) -->
-        <div style="margin: 16px 0; padding: 14px 16px; border-radius: var(--radius-md); background: var(--slate-50); border: 1px solid var(--slate-200); text-align: left;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <strong style="font-size: var(--fs-sm); color: var(--beta-navy);"><i class="ph-magnifying-glass" aria-hidden="true"></i> Hệ thống đang tự kiểm tra với ngân hàng</strong>
-            <span id="tier1-now" style="font-size: var(--fs-xs); color: var(--slate-600);"></span>
-          </div>
-          <ol id="tier1-steps" style="margin: 0; padding-left: 18px; font-size: var(--fs-sm); color: var(--slate-700); line-height: 1.8;"></ol>
-          <div id="tier1-leave" style="display: none; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-xs);">
-            Ngân hàng chưa báo kết quả. <strong>Bạn có thể rời trang</strong>, hệ thống vẫn tiếp tục kiểm tra.
-            Nếu bạn đã chuyển tiền, khoản tiền sẽ được <strong>hoàn lại</strong> và bạn sẽ nhận được thông báo trong vòng 24 giờ, không cần điền form hay gọi CSKH.
-            <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-              <a id="btn-track-order" href="order.html" class="btn btn-primary btn-sm">Theo dõi đơn hàng →</a>
-              <a href="home.html" class="btn btn-outline btn-sm">Về trang chủ</a>
-            </div>
+        <h3><i class="ph-magnifying-glass" aria-hidden="true"></i> Hệ thống đang tự kiểm tra với ngân hàng</h3>
+        <ol id="tier1-steps"></ol>
+        <p class="m" id="tier1-now"></p>
+        <div id="tier1-leave" hidden>
+          <p>Ngân hàng chưa báo kết quả. <strong>Bạn có thể rời trang</strong>, hệ thống vẫn tiếp tục kiểm tra.
+          Nếu bạn đã chuyển tiền, khoản tiền sẽ được <strong>hoàn lại</strong> và bạn sẽ nhận được thông báo trong vòng 24 giờ, không cần điền form hay gọi CSKH.</p>
+          <div class="vf-acts">
+            <a id="btn-track-order" href="order.html" class="btn btn-primary">Theo dõi đơn hàng</a>
+            <a href="home.html" class="btn btn-outline">Về trang chủ</a>
           </div>
         </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%;">
-          <a href="gateway.html" id="btn-verify-back-qr" class="btn btn-outline">← Quay lại mã QR</a>
+      </section>
+
+      <section class="card" aria-label="Thông tin chuyển khoản">
+        <h2>Thông tin chuyển khoản</h2>
+        <dl>
+          <div class="pay-row stack"><dt>Số tiền</dt><dd id="verify-amount">—</dd></div>
+          <div class="pay-row stack"><dt>Nội dung chuyển khoản</dt><dd id="verify-content">…</dd><dd><button type="button" class="btn btn-outline" aria-label="Sao chép nội dung chuyển khoản" data-on-click="copyContent(this)">Sao chép</button></dd></div>
+        </dl>
+        <div class="vf-acts">
+          <a href="gateway.html" id="btn-verify-back-qr" class="btn btn-outline">Mở lại mã QR</a>
           <a href="betabot.html" id="btn-verify-bot" class="btn btn-outline"><i class="ph-robot" aria-hidden="true"></i> Nhắn BetaBot</a>
         </div>
-
-      </div>
-    </section>
+      </section>
+    </div>
 
     <!-- BẢNG ĐIỀU KHIỂN MÔ PHỎNG WEBHOOK SANDBOX -->
     <div class="simulation-panel-verify" id="verify-sandbox">

@@ -384,6 +384,43 @@ const Pay = {
     });
   },
 
+  // Luồng đặt vé (Đợt B): đầu trang rút gọn dùng chung. title: tên trang hoặc tên phim; sub: rạp · phòng · ngày giờ;
+  // back: nơi nút quay lại dẫn tới; steps: địa chỉ của các bước đã xong [suất, ghế, bắp nước]
+  flowHead({ title, sub, age, back, steps } = {}) {
+    const $ = (id) => document.getElementById(id);
+    if (title && $("flow-title")) $("flow-title").textContent = title;
+    if (sub && $("flow-sub")) $("flow-sub").textContent = sub;
+    if (age !== undefined) Pay.setAge($("flow-age"), age);
+    if (back && $("flow-back")) $("flow-back").href = back;
+    document.querySelectorAll(".flow-steps .done a").forEach((a, i) => { if ((steps || [])[i]) a.href = steps[i]; });
+  },
+  // Địa chỉ ba bước đầu, giữ nguyên ghế, loại vé, bắp nước khách đã chọn khi đi tới đi lui
+  flowUrls(st, { seats = "", types = {}, combos = {} } = {}) {
+    const q = new URLSearchParams({ showtime: st.id });
+    if (seats) q.set("seats", seats);
+    if (Object.keys(types).length) q.set("types", JSON.stringify(types));
+    if (Object.keys(combos).length) q.set("combos", JSON.stringify(combos));
+    return {
+      booking: "booking.html?" + new URLSearchParams({ movie: st.movie_key || "", cinema: st.cinema_id || "", date: st.date || "" }),
+      seats: "seats.html?" + q, combo: "combo.html?" + q, checkout: "checkout.html?" + q
+    };
+  },
+  // Nút sao chép: báo ngay trên nút, không mở hộp thoại
+  async copy(btn, text) {
+    try { await navigator.clipboard.writeText(text); } catch (e) { alert("Chưa sao chép được. Bạn giữ tay vào dòng chữ để sao chép: " + text); return; }
+    btn.dataset.label = btn.dataset.label || btn.textContent;
+    btn.textContent = "Đã sao chép";
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 2000);
+  },
+  // Số bắp nước khách đã chọn, truyền qua URL: ?combos={"solo":1}
+  combosFromUrl() {
+    try {
+      const o = JSON.parse(new URLSearchParams(location.search).get("combos") || "{}");
+      return Object.fromEntries(Object.entries(o).filter(([, v]) => Number.isInteger(+v) && +v > 0).map(([k, v]) => [k, +v]));
+    } catch (e) { return {}; }
+  },
+
   // Đồng bộ hóa thông tin phim & hóa đơn trên giao diện động
   renderInvoice(ord) {
     if (!ord) return;

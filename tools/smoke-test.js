@@ -2655,6 +2655,29 @@ async function test(name, fn) {
     assert.deepStrictEqual(bad, []);
   });
 
+  await test('Giao diện (Đợt B): các trang mua vé cùng một đầu trang, đúng bước; đi tới đi lui không mất ghế, loại vé, bắp nước', async () => {
+    const Pay = require('../pay-client');
+    const page = (n) => require('fs').readFileSync(require('path').join(__dirname, '..', n + '.html'), 'utf8');
+    const now = { booking: 'Suất', seats: 'Ghế', combo: 'Bắp nước', checkout: 'Thanh toán', gateway: 'Thanh toán', verify: 'Thanh toán' };
+    for (const [n, step] of Object.entries(now)) {
+      const html = page(n);
+      assert.ok(html.includes('id="flow-title"') && html.includes('id="flow-back"'), n + ': thiếu đầu trang rút gọn');
+      assert.ok(html.includes(`<li class="now" aria-current="step"><span>${step}</span></li>`), n + ': sai bước hiện tại');
+      assert.ok(!html.includes('header-main-official') && !html.includes('footer-official'), n + ': còn menu hoặc chân trang đầy đủ');
+    }
+    assert.ok(!page('checkout').includes('qty-btn'), 'Trang thanh toán không còn ô chọn combo');
+    const tk = page('ticket');
+    assert.ok(tk.indexOf('id="ticket-barcode"') < tk.indexOf('id="ticket-movie-title"'), 'Mã vạch phải ở trên cùng của vé');
+    assert.ok(!/Dolby Atmos|180\.000|F07/.test(tk), 'Trang vé không được chứa dữ liệu mẫu');
+
+    const u = Pay.flowUrls({ id: 'st1', movie_key: 'suzume', cinema_id: 'beta-my-dinh', date: '2026-12-25' }, { seats: 'F6,F7', types: { F6: 'STUDENT' }, combos: { solo: 2 } });
+    const q = (s) => new URLSearchParams(s.split('?')[1]);
+    assert.deepStrictEqual([q(u.booking).get('movie'), q(u.booking).get('cinema'), q(u.booking).get('date')], ['suzume', 'beta-my-dinh', '2026-12-25']);
+    for (const k of ['seats', 'combo', 'checkout']) {
+      assert.deepStrictEqual([q(u[k]).get('showtime'), q(u[k]).get('seats'), JSON.parse(q(u[k]).get('types')), JSON.parse(q(u[k]).get('combos'))], ['st1', 'F6,F7', { F6: 'STUDENT' }, { solo: 2 }]);
+    }
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);

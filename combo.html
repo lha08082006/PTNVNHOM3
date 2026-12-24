@@ -13,241 +13,65 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Stepper */
-
-    /* Combo Item Card */
-    .combo-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 24px;
-      margin: 30px 0 80px;
-    }
-    .combo-card {
-      background: white;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--slate-200);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-      transition: all 0.25s ease;
-    }
-    .combo-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--slate-300);
-    }
-    .combo-img-wrap {
-      height: 180px;
-      background: var(--slate-50);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
-    }
-    .combo-img-wrap img {
-      max-height: 150px;
-      object-fit: contain;
-      transition: transform 0.3s;
-    }
-    .combo-card:hover .combo-img-wrap img {
-      transform: scale(1.08);
-    }
-    .combo-badge {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      background: var(--beta-orange);
-      color: white;
-      font-size: var(--fs-xs);
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: var(--radius-full);
-      text-transform: uppercase;
-    }
-    .combo-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      flex-grow: 1;
-    }
-    .combo-title {
-      font-family: var(--font-main);
-      font-size: var(--fs-md);
-      font-weight: 800;
-      color: var(--slate-900);
-      margin-bottom: 6px;
-    }
-    .combo-desc {
-      font-size: var(--fs-sm);
-      color: var(--slate-600);
-      margin-bottom: 20px;
-      line-height: 1.5;
-    }
-    .combo-footer {
-      margin-top: auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 14px;
-      border-top: 1px solid var(--slate-100);
-    }
-    .combo-price {
-      font-family: var(--font-main);
-      font-size: var(--fs-lg);
-      font-weight: 800;
-      color: var(--beta-orange);
-    }
-
-    /* Counter Control */
-    .quantity-control {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .qty-value {
-      font-family: var(--font-main);
-      font-size: var(--fs-sm);
-      font-weight: 800;
-      min-width: 20px;
-      text-align: center;
-    }
-
-    /* Sticky Bottom Bar */
-    .sticky-booking-bar {
-      position: sticky;
-      bottom: 0;
-      background: white;
-      border-top: 2px solid var(--slate-200);
-      box-shadow: 0 -10px 25px rgba(0,0,0,0.06);
-      padding: 16px 0;
-      z-index: 1000;
-    }
-
-    /* Điện thoại: thanh đáy 2 hàng (tổng tiền / 2 nút), không bị bóp chữ */
+    .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+    .combo-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .combo-card.on { border-color: var(--beta-orange); box-shadow: 0 0 0 1.5px var(--beta-orange); }
+    .combo-img { width: 100%; height: 150px; background: var(--slate-100); object-fit: contain; }
+    .combo-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 14px 16px; }
+    .combo-body h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .combo-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: auto; padding-top: 8px; }
+    .combo-price { font-size: var(--fs-md); font-weight: 800; white-space: nowrap; }
+    .combo-qty { display: flex; align-items: center; gap: 6px; }
+    .combo-qty b { min-width: 24px; text-align: center; font-size: var(--fs-md); }
+    /* Điện thoại: mỗi món một hàng ngang, ảnh nhỏ bên trái */
     @media (max-width: 640px) {
-      .sticky-booking-bar { padding: 10px 0; }
-      .sticky-booking-bar .container { flex-wrap: wrap; gap: 8px 12px; padding: 0 16px; }
-      .sticky-booking-bar .container > div:first-child { display: none; }
-      .sticky-booking-bar .container > div:nth-child(2) {
-        margin-right: 0 !important; text-align: left !important; width: 100%;
-        display: flex; justify-content: space-between; align-items: baseline;
-      }
-      #total-amount-display { font-size: var(--fs-lg) !important; }
-      .sticky-booking-bar .container > div:last-child { width: 100%; gap: 8px !important; }
-      #btn-back-seats { flex: 0 0 auto; padding: 0 14px; font-size: var(--fs-sm); }
-      #btn-next-checkout { flex: 1; justify-content: center; font-size: var(--fs-sm); padding: 0 12px; min-height: 44px; }
+      .combo-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .combo-card { flex-direction: row; align-items: stretch; }
+      .combo-img { flex: none; width: 84px; height: auto; object-fit: cover; }
+      .combo-body { padding: 10px 12px; }
+      .combo-body .m { font-size: var(--fs-xs); }
+      .combo-buy { padding-top: 4px; }
     }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="seats.html" aria-label="Quay lại chọn ghế" title="Quay lại chọn ghế"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Chọn bắp nước</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
-      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
-    </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><a href="booking.html">Suất</a></li>
+      <li class="done"><a href="seats.html">Ghế</a></li>
+      <li class="now" aria-current="step"><span>Bắp nước</span></li>
+      <li><span>Thanh toán</span></li>
+    </ol>
   </header>
 
-  <!-- Main Combo Selection Area -->
-  <main id="main-content" class="container" style="padding-top: 40px;">
-    
-    <div class="section-header">
-      <div class="section-title-wrap">
-        <div class="section-subtitle">Ẩm Thực Điện Ảnh</div>
-        <h1 class="section-title">Chọn Combo Bắp Nước Ưu Đãi</h1>
-      </div>
-      <div style="font-size: var(--fs-sm); color: var(--slate-600);">
-        Nhận bắp nước tại quầy Concession trước giờ chiếu
-      </div>
-    </div>
-
-    <!-- Tóm tắt ghế đã chọn -->
-    <div style="background: var(--beta-blue-soft); border-radius: var(--radius-md); padding: 14px 20px; border: 1.5px solid var(--beta-blue-line); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-      <div>
-        <div style="font-size: var(--fs-sm); font-weight: 800; color: var(--beta-navy); margin-bottom: 3px;" id="combo-movie-display">
-          LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ · T18
-        </div>
-        <div style="font-size: var(--fs-sm); color: var(--slate-700);">
-          <span style="color: var(--beta-navy); font-weight: 700;">Ghế giữ chỗ:</span>
-          <strong id="combo-seat-summary" style="color: var(--slate-900); margin-left: 4px;">D5, D6 (2 Ghế VIP)</strong> • <span id="combo-cinema-showtime">Beta Thanh Xuân · 12:15</span>
-        </div>
-      </div>
-      <div id="combo-ticket-total-display" style="font-family: var(--font-main); font-weight: 800; color: var(--beta-navy); font-size: var(--fs-md);">
-        Tiền vé: 90.000 đ
-      </div>
-    </div>
-
-    <!-- Combo Grid -->
-    <!-- Danh sách combo dựng từ catalog.js (cùng nguồn với trang Thanh toán và máy chủ) -->
+  <main id="main-content" class="container flow-main">
+    <p class="m">Không bắt buộc. Nhận tại quầy bắp nước trước giờ chiếu.</p>
+    <!-- Danh sách món dựng từ catalog.js (cùng nguồn với máy chủ). Khách chỉ chọn bắp nước ở bước này -->
     <div class="combo-grid" id="combo-grid"></div>
   </main>
 
-  <!-- Sticky Bottom Summary Bar -->
-  <div class="sticky-booking-bar">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <div style="font-size: var(--fs-xs); color: var(--slate-600); font-weight: 700; text-transform: uppercase;">Chi Tiết Đơn Hàng:</div>
-        <div style="font-size: var(--fs-sm); font-weight: 700; color: var(--slate-900);" id="order-summary-detail">
-          2 Vé VIP (130.000 đ) + 1 Combo Solo (69.000 đ)
-        </div>
+  <!-- Thanh đáy: ghế, món đã chọn, tổng tiền, đi tiếp -->
+  <div class="flow-foot">
+    <div class="container">
+      <div class="flow-foot-info">
+        <p id="combo-seat-summary">&nbsp;</p>
+        <p class="m" id="order-summary-detail" aria-live="polite">&nbsp;</p>
       </div>
-
-      <div style="text-align: right; margin-right: 20px;">
-        <div style="font-size: var(--fs-xs); color: var(--slate-600); font-weight: 700; text-transform: uppercase;">Tổng Thanh Toán:</div>
-        <div style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-orange);" id="total-amount-display">
-          199.000 đ
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 12px;">
-        <a id="btn-back-seats" href="seats.html" class="btn btn-outline">
-          ← Quay Lại Ghế
-        </a>
-        <a id="btn-next-checkout" href="checkout.html" class="btn btn-primary btn-lg">
-          Tiếp Tục Thanh Toán →
-        </a>
-      </div>
+      <strong class="flow-total" id="total-amount-display">0 đ</strong>
+      <a id="btn-next-checkout" class="btn btn-primary btn-lg" aria-disabled="true">Tiếp tục</a>
     </div>
   </div>
 

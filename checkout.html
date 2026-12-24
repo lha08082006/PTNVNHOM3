@@ -14,351 +14,151 @@
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    body {
-      margin: 0;
-      background: var(--slate-50);
-      color: var(--slate-900);
-      font-family: var(--font-main);
-      padding-bottom: 70px;
-    }
+    .co-movie { display: flex; gap: 14px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--slate-200); }
+    .co-movie img { flex: none; width: 64px; height: 94px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; }
+    .co-movie h2 { margin-bottom: 4px; font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .co-lines { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
+    .co-lines .ln > :last-child { font-weight: 700; white-space: nowrap; }
+    .co-lines .off { color: var(--color-success); }
+    #summary-combos-box { display: flex; flex-direction: column; gap: 10px; }
+    #btn-edit-combos { align-self: flex-start; }
 
-    .f {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      color: var(--slate-600);
-    }
+    .flow-rest h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .co-row { display: flex; gap: 10px; align-items: center; }
+    .co-check { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); line-height: 1.45; cursor: pointer; }
+    .co-check input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
+    .co-check a { color: var(--beta-navy); font-weight: 700; text-decoration: underline; }
+    #points-box:not(:has(#points-use:checked)) .co-row { display: none; }
+    #points-box { padding-top: 14px; border-top: 1px solid var(--slate-200); }
 
-    .g {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+    .pm { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 2px solid var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-blue-soft); font-size: var(--fs-sm); }
+    .pm input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--beta-navy); }
+    .pm b { display: block; font-size: var(--fs-md); }
+    .co-soon summary { width: fit-content; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+    .co-soon ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; list-style: none; }
+    .co-soon li { padding: 6px 12px; border: 1px solid var(--slate-200); border-radius: var(--radius-full); color: var(--slate-600); font-size: var(--fs-sm); }
+    .co-policy { font-size: var(--fs-xs); line-height: 1.6; }
+    .co-policy a { color: var(--beta-navy); font-weight: 700; }
 
-    .pm {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      padding: 14px;
-      border: 1.5px solid var(--slate-200);
-      border-radius: var(--radius-sm);
-      background: var(--white);
-      cursor: pointer;
-      transition: all 0.2s;
+    .co-pay { display: flex; flex-direction: column; gap: 12px; }
+    .co-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .co-total span { font-weight: 700; }
+    .co-total strong { font: 800 var(--fs-xl)/1.2 var(--font-main); white-space: nowrap; }
+    #terms-msg { color: var(--color-danger); font-size: var(--fs-sm); font-weight: 600; }
+    /* Điện thoại: ô đồng ý, tổng tiền và nút luôn nằm ở đáy màn hình */
+    @media (max-width: 900px) {
+      .co-pay { gap: 10px; }
+      .co-go { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+      .co-total { flex-direction: column; gap: 0; }
+      .co-total span { color: var(--slate-600); font-size: var(--fs-xs); font-weight: 400; }
+      .co-total strong { font-size: var(--fs-xl); }
     }
-    .pm:has(input:checked) {
-      border-color: var(--beta-orange);
-      background: var(--beta-orange-soft);
-      box-shadow: 0 0 0 1.5px var(--beta-orange);
-    }
-    /* Chữ phụ trong ô phương thức đang chọn: đủ tương phản trên nền hồng nhạt (WCAG AA) */
-    .pm:has(input:checked) .m { color: var(--slate-600); }
-    .pm input {
-      margin-top: 3px;
-    }
-
-    /* Nhãn "Sắp có" của phương thức chưa mở: luôn nằm trọn trên một dòng (không tách "Sắp" / "có" ở 1366px) */
-    .soon-badge {
-      display: inline-block;
-      white-space: nowrap;
-      border: 1px solid var(--slate-300);
-      border-radius: var(--radius-md);
-      padding: 2px 10px;
-      font-size: var(--fs-xs);
-      font-weight: 700;
-      color: var(--slate-600);
-      margin-left: 6px;
-    }
-
-    .ln {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    /* Combo Item Compact Row */
-    .combo-item-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--slate-100);
-    }
-    .combo-item-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .combo-thumb {
-      flex: none;
-      width: 58px;
-      height: 58px;
-      border-radius: var(--radius-sm);
-      overflow: hidden;
-      background: var(--slate-100);
-      border: 1px solid var(--slate-200);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-    }
-    .combo-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    @media (max-width: 768px) {
-      .checkout-main-container {
-        padding: 20px 16px !important;
-      }
-    }
+    @media (min-width: 901px) { .co-go { display: flex; flex-direction: column; gap: 14px; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow">
+  <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="combo.html" aria-label="Quay lại chọn bắp nước" title="Quay lại chọn bắp nước"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Thanh toán</span></h1>
+        <p id="flow-sub" data-hold>Ghế được giữ 10 phút khi bạn bấm Thanh toán</p>
       </div>
-      <div class="top-auth-links">
-        
-        <span>|</span>
-        <a href="account.html">Thành viên</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
-      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
-    </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><a href="booking.html">Suất</a></li>
+      <li class="done"><a href="seats.html">Ghế</a></li>
+      <li class="done"><a href="combo.html">Bắp nước</a></li>
+      <li class="now" aria-current="step"><span>Thanh toán</span></li>
+    </ol>
   </header>
 
-  <!-- Main Container -->
-  <div class="checkout-main-container" style="max-width: 1360px; margin: 0 auto; padding: 32px 48px; display: flex; flex-direction: column; gap: 24px;">
-    
-    <!-- Thanh Header Thông Báo Giữ Ghế -->
-    <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-      <div>
-        <h2 style="font-size: var(--fs-xl); font-weight: 800; margin-bottom: 4px;">Thanh toán</h2>
-        <p class="m" data-hold>Bấm "Thanh toán ngay" để khóa ghế đúng 10 phút và nhận mã VietQR. Hết giờ ghế sẽ được nhả.</p>
-      </div>
-      <p role="timer" style="font-size: var(--fs-xl); font-weight: 800; color: var(--color-warning); display: flex; align-items: baseline; gap: 8px;">
-        <span id="countdown-timer">10:00</span>
-        <span class="m" style="font-weight: 400; font-size: var(--fs-sm);">giữ ghế sau khi bấm thanh toán</span>
-      </p>
-    </div>
+  <main id="main-content" class="container flow-main">
+    <div class="flow-cols">
 
-    <!-- Bố Cục 2 Cột: Bắp Nước & Thanh Toán Gộp Chung (Bên Trái) | Tóm Tắt (Bên Phải) -->
-    <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start;">
-      
-      <!-- CỘT TRÁI: BẮP NƯỚC (GỘP) + KHUYẾN MÃI + PHƯƠNG THỨC THANH TOÁN -->
-      <div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 18px;">
-        
-        <!-- KHỐI 1: BẮP NƯỚC (TÙY CHỌN) - GIỮ NGUYÊN CHI TIẾT & BỐ CỤC, THU NHỎ VỪA VẶN -->
-        <section class="card" style="display: flex; flex-direction: column; gap: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="font-size: var(--fs-lg); font-weight: 800;"><i class="ph-popcorn" aria-hidden="true"></i> Bắp nước (tùy chọn)</h3>
-            <span class="m" style="font-size: var(--fs-sm);">Nhận tại quầy Concession</span>
+      <!-- Đơn đang đặt: chỉ xem lại. Đổi bắp nước ở bước trước (nút Sửa) -->
+      <section class="card flow-order" aria-label="Tóm tắt đơn hàng">
+        <div class="co-movie">
+          <img id="summary-movie-poster" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+          <div style="min-width: 0;">
+            <h2><span id="summary-movie-title">Đang tải đơn…</span> <span id="summary-movie-age" class="badge" hidden></span></h2>
+            <p class="m" id="summary-cinema-hall"></p>
+            <p class="m" id="summary-showtime"></p>
+            <p class="m" id="summary-format"></p>
           </div>
+        </div>
+        <div class="co-lines">
+          <p class="ln"><span class="m" id="summary-seat-label"></span><span id="summary-seat-amount">—</span></p>
+          <div id="summary-combos-box"></div>
+          <a class="link" id="btn-edit-combos" href="combo.html">Sửa bắp nước</a>
+          <p class="ln off" id="summary-discount-row" hidden><span>Giảm giá Voucher</span><span id="summary-discount-amount"></span></p>
+          <p class="ln off" id="summary-points-row" hidden><span>Dùng điểm Beta Club</span><span id="summary-points-amount"></span></p>
+          <p class="ln"><span class="m">Phí tiện ích</span><span class="off">Miễn phí</span></p>
+        </div>
+      </section>
 
-          <!-- Danh sách combo dựng từ catalog.js -->
-          <div id="checkout-combo-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
-        </section>
-
-        <!-- KHỐI 2: KHUYẾN MÃI (VOUCHER) -->
-        <section class="card" style="display: flex; flex-direction: column; gap: 12px;">
-          <h3 style="font-size: var(--fs-md); font-weight: 800;"><i class="ph-ticket" aria-hidden="true"></i> Khuyến mãi</h3>
-          <div style="display: flex; gap: 10px;">
-            <input class="form-input" aria-label="Nhập mã voucher" type="text" id="voucher-input" placeholder="Nhập mã voucher" style="flex: 1;">
-            <button class="btn btn-primary" data-on-click="applyVoucher()">
-              Áp dụng
-            </button>
+      <div class="flow-rest card-stack">
+        <section class="card card-stack">
+          <h2><label for="voucher-input">Mã giảm giá</label></h2>
+          <div>
+            <div class="co-row">
+              <input class="form-input" type="text" id="voucher-input" placeholder="Nhập mã voucher" autocomplete="off" autocapitalize="characters" style="flex: 1; min-width: 0;">
+              <button type="button" class="btn btn-outline" data-on-click="applyVoucher()">Áp dụng</button>
+            </div>
+            <p id="voucher-msg" class="m" role="status" style="margin-top: 6px;"></p>
           </div>
-          <p id="voucher-msg" class="m" style="font-size: var(--fs-sm);">Nhập voucher thành viên để nhận ưu đãi giảm giá đơn hàng.</p>
           <!-- Beta Club: dùng điểm trả tiền (Đợt 2) -->
-          <div id="points-box" hidden style="border-top: 1px dashed var(--slate-200); padding-top: 12px;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); font-weight: 700; cursor: pointer;">
-              <input type="checkbox" id="points-use" data-on-change="calcTotal()"> Dùng điểm Beta Club
-              <span class="m" style="font-weight: 500;">(có <b id="points-have">0</b> điểm · 1 điểm = <span id="points-rate">1 đ</span>)</span>
+          <div id="points-box" hidden>
+            <label class="co-check">
+              <input type="checkbox" id="points-use" data-on-change="calcTotal()">
+              <span><b>Dùng điểm Beta Club</b> <span class="m">(có <b id="points-have">0</b> điểm · 1 điểm = <span id="points-rate">1 đ</span>)</span></span>
             </label>
-            <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-              <input class="form-input" aria-label="Số điểm muốn dùng" type="number" id="points-input" min="0" step="1" value="0" data-on-input="calcTotal()" style="width: 120px;">
+            <div class="co-row" style="margin-top: 8px;">
+              <input class="form-input" aria-label="Số điểm muốn dùng" type="number" inputmode="numeric" id="points-input" min="0" step="1" value="0" data-on-input="calcTotal()" style="width: 120px;">
               <span class="m" style="font-size: var(--fs-xs);" id="points-hint"></span>
             </div>
           </div>
         </section>
 
-        <!-- KHỐI 3: PHƯƠNG THỨC THANH TOÁN (THEO MOCKUP MỚI) -->
-        <section class="card" style="display: flex; flex-direction: column; gap: 14px;">
-          <h3 style="font-size: var(--fs-md); font-weight: 800;"><i class="ph-credit-card" aria-hidden="true"></i> Phương thức thanh toán</h3>
-
-          <!-- Phương thức chính: Chuyển khoản VietQR -->
+        <section class="card card-stack">
+          <h2>Phương thức thanh toán</h2>
           <label class="pm">
             <input type="radio" name="payment_method" value="vietqr" checked>
-            <span>
-              <b style="font-size: var(--fs-md); color: var(--slate-900);">Chuyển khoản VietQR</b>
-              <br>
-              <span class="m">Quét mã bằng app ngân hàng bất kỳ hỗ trợ VietQR (Vietcombank, MB, Techcombank, BIDV, VPBank...)</span>
-            </span>
+            <span><b>Chuyển khoản VietQR</b> <span class="m">Quét mã bằng ứng dụng ngân hàng bất kỳ</span></span>
           </label>
-
-          <p class="m" style="font-weight: 700; margin-top: 6px;">Phương thức khác</p>
-          
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
-            <label class="pm" style="opacity: .5; cursor: not-allowed;">
-              <input type="radio" name="payment_method" disabled>
-              <span>
-                <b>MoMo</b> 
-                <span class="soon-badge">Sắp có</span>
-              </span>
-            </label>
-
-            <label class="pm" style="opacity: .5; cursor: not-allowed;">
-              <input type="radio" name="payment_method" disabled>
-              <span>
-                <b>ZaloPay</b> 
-                <span class="soon-badge">Sắp có</span>
-              </span>
-            </label>
-
-            <label class="pm" style="opacity: .5; cursor: not-allowed;">
-              <input type="radio" name="payment_method" disabled>
-              <span>
-                <b>VNPay</b> 
-                <span class="soon-badge">Sắp có</span>
-              </span>
-            </label>
-
-            <label class="pm" style="opacity: .5; cursor: not-allowed;">
-              <input type="radio" name="payment_method" disabled>
-              <span>
-                <b>Thẻ ATM (NAPAS)</b> 
-                <span class="soon-badge">Sắp có</span>
-              </span>
-            </label>
-
-            <label class="pm" style="opacity: .5; cursor: not-allowed;">
-              <input type="radio" name="payment_method" disabled>
-              <span>
-                <b>Thẻ Visa / Master</b> 
-                <span class="soon-badge">Sắp có</span>
-              </span>
-            </label>
-          </div>
+          <details class="co-soon">
+            <summary>Phương thức khác (sắp có)</summary>
+            <ul data-no-i18n><li>MoMo</li><li>ZaloPay</li><li>VNPay</li><li>ATM NAPAS</li><li>Visa / Mastercard</li></ul>
+          </details>
         </section>
 
-      </div>
-
-      <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG (STICKY SIDEBAR CHUẨN MOCKUP) -->
-      <aside class="card" style="flex: 0 1 380px; width: 100%; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="font-size: var(--fs-lg); font-weight: 800; border-bottom: 1px solid var(--slate-200); padding-bottom: 10px;">
-          Tóm tắt đơn hàng
-        </h3>
-
-        <!-- Movie Header Info -->
-        <div style="display: flex; gap: 12px; align-items: flex-start;">
-          <div role="img" aria-label="Poster phim" style="flex: none; width: 64px; height: 96px; border-radius: var(--radius-sm); overflow: hidden; background: linear-gradient(160deg, var(--beta-orange), var(--seat-double)); box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
-            <img loading="lazy" id="summary-movie-poster" src="images/400x633-145627-230926-40.jpg" alt="Poster" style="width: 100%; height: 100%; object-fit: cover;">
-          </div>
-          <div>
-            <h3 style="font-size: var(--fs-md); font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-              <span id="summary-movie-title">LINH GIỚI ĐẠI CHIẾN</span>
-              <span id="summary-movie-age" class="badge badge-age-18">T18</span>
-            </h3>
-            <p class="m" id="summary-format" style="font-size: var(--fs-sm);">2D Phụ đề</p>
-            <p class="m" id="summary-cinema-hall" style="font-size: var(--fs-sm);">Beta Thanh Xuân · Phòng 01</p>
-            <p class="m" id="summary-showtime" style="font-size: var(--fs-sm); color: var(--color-warning);">Hôm nay · 12:15</p>
-          </div>
-        </div>
-
-        <!-- Chi tiết các khoản thanh toán -->
-        <div style="border-top: 1px solid var(--slate-200); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm);">
-          <p class="ln">
-            <span class="m" id="summary-seat-label">Ghế thường D5, D6 × 2</span>
-            <span id="summary-seat-amount" style="font-weight: 700;">90.000 đ</span>
-          </p>
-
-          <!-- Danh sách combo đã chọn động -->
-          <div id="summary-combos-box" style="display: flex; flex-direction: column; gap: 8px;">
-            <!-- Render động khi bấm tăng giảm combo -->
-          </div>
-
-          <p class="ln" id="summary-discount-row" style="display: none; color: var(--color-success);">
-            <span>Giảm giá Voucher</span>
-            <span id="summary-discount-amount" style="font-weight: 700;">-20.000 đ</span>
-          </p>
-
-          <p class="ln" id="summary-points-row" style="display: none; color: var(--color-success);">
-            <span>Dùng điểm Beta Club</span>
-            <span id="summary-points-amount" style="font-weight: 700;"></span>
-          </p>
-
-          <p class="ln">
-            <span class="m">Phí tiện ích</span>
-            <span style="color: var(--color-success); font-weight: 700;">Miễn phí</span>
-          </p>
-        </div>
-
-        <!-- Tổng Cộng -->
-        <p class="ln" style="border-top: 1px solid var(--slate-200); padding-top: 12px; font-weight: 800; font-size: var(--fs-xl); margin: 0;">
-          <span>Tổng cộng</span>
-          <span id="summary-total-amount" style="color: var(--color-warning);">90.000 đ</span>
-        </p>
-        <p class="m" style="font-size: var(--fs-xs); margin-top: -6px;">Đã gồm VAT</p>
-
-        <!-- Đồng ý điều khoản -->
-        <label style="display: flex; gap: 10px; font-size: var(--fs-sm); align-items: flex-start; cursor: pointer; margin-top: 4px; line-height: 1.4;">
-          <input type="checkbox" id="terms-checkbox" style="margin-top: 2px;">
-          <span>Tôi đồng ý <a href="policy.html#dieu-khoan" target="_blank" rel="noopener">điều khoản mua vé</a> và xác nhận người xem đủ độ tuổi theo <a href="policy.html#do-tuoi" target="_blank" rel="noopener">nhãn phim</a><span id="terms-age-label"></span></span>
-        </label>
-
-        <!-- Nút Thanh Toán Ngay -->
-        <button id="btn-submit-pay" class="btn btn-primary btn-lg" data-on-click="doCheckout()" style="width: 100%;">
-          Thanh toán ngay
-        </button>
-
-        <!-- Nút Quay Lại -->
-        <a href="seats.html" id="btn-back-seats" class="btn btn-outline">
-          ← Quay lại chọn ghế
-        </a>
-
-        <!-- Ghi chú chính sách vé -->
-        <p class="m" style="font-size: var(--fs-xs); line-height: 1.5; margin-top: 4px; border-top: 1px solid var(--slate-200); padding-top: 10px;">
+        <p class="m co-policy">
           Vé không đổi sang suất khác. Bạn tự hủy được vé trước giờ chiếu ít nhất 45 phút, <a href="policy.html#hoan-tien" target="_blank" rel="noopener">xem điều kiện hủy và hoàn tiền</a>.
           <br>Bị trừ tiền mà chưa có vé? <a href="betabot.html">Nhắn BetaBot</a> để được kiểm tra.
         </p>
-      </aside>
+      </div>
+
+      <section class="card flow-pay co-pay" aria-label="Xác nhận và thanh toán">
+        <label class="co-check">
+          <input type="checkbox" id="terms-checkbox" aria-describedby="terms-msg">
+          <span>Tôi đồng ý <a href="policy.html#dieu-khoan" target="_blank" rel="noopener">điều khoản mua vé</a> và xác nhận người xem đủ độ tuổi theo <a href="policy.html#do-tuoi" target="_blank" rel="noopener">nhãn phim</a><span id="terms-age-label"></span></span>
+        </label>
+        <p id="terms-msg" role="alert"></p>
+        <div class="co-go">
+          <p class="co-total"><span>Tổng cộng</span><strong id="summary-total-amount">—</strong></p>
+          <button type="button" id="btn-submit-pay" class="btn btn-primary btn-lg" data-on-click="doCheckout()">Thanh toán</button>
+        </div>
+        <p class="m wide-only" style="font-size: var(--fs-xs);">Đã gồm VAT</p>
+      </section>
 
     </div>
-
-  </div>
+  </main>
 
     <!-- FLOATING QUICK SWITCHER (Nút góc thu gọn / mở rộng giống Chatbot) -->
   <div id="quick-dock-widget" class="quick-dock-widget">
