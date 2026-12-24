@@ -852,3 +852,16 @@ alter table customers add column if not exists birthday_gift_year int;
 alter table customers add column if not exists birthday_gift_at timestamptz;
 alter table customers add column if not exists birthday_gift_by text;
 alter table customers add column if not exists birthday_gift_note text;
+
+-- ===================== Đợt 16: tài khoản ngân hàng khách lưu sẵn để nhận tiền hoàn =====================
+-- Bảng riêng, không nằm trong customers: chỗ nào đọc hồ sơ khách cũng không vô tình lấy kèm số tài khoản.
+create table if not exists customer_bank_accounts (
+  id          uuid primary key default gen_random_uuid(),
+  customer_id uuid unique not null references customers(id),   -- mỗi khách một tài khoản
+  bank_name   text not null,
+  acc_number  text not null check (acc_number ~ '^[0-9]{6,20}$'),
+  acc_name    text not null,
+  updated_at  timestamptz not null default now(),
+  created_at  timestamptz not null default now()
+);
+alter table customer_bank_accounts enable row level security;
