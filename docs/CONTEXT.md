@@ -244,7 +244,10 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 - **Chênh lệch vé ưu đãi:** khách có vé HSSV trực tuyến mà không có thẻ trả phần chênh lệch tại quầy (`orders.surcharge_*`), tính vào ca đã thu; hủy suất thì phần này hoàn tại quầy. Báo cáo doanh thu cộng qua `Flow.withSurcharge`.
 - Suất chỉ được mở bán khi mọi loại ghế của phòng có giá từ quy tắc hoặc giá riêng (`CatalogDB.missingPrices`).
 - Combo bắp nước (ví dụ Combo Solo 69.000 đ) lưu ở bảng `combos`, Quản lý sửa trong admin; `catalog.js` giữ bản mặc định. Đơn cũ giữ giá lúc mua (`orders.combo_prices`).
-- **Beta Club:** hạng Thành viên (5% vé, 3% bắp nước), VIP từ 2 triệu chi tiêu / 365 ngày (7% / 4%), VVIP từ 4 triệu (10% / 5%). 1 điểm = 1.000 đ, dùng tối đa 50% đơn, hết hạn sau 12 tháng, quà sinh nhật 50 điểm. Sổ điểm chỉ ghi thêm, có `ref` duy nhất.
+- **Beta Club (Đợt 15, Bảng PL1.3 khóa luận):** Thường (3% vé, 10% bắp nước), VIP từ 3 triệu (5% / 15%), VVIP từ 6 triệu (7% / 15%). Chi tiêu = tiền thực trả trong năm dương lịch. Lên hạng ngay, giữ đến hết năm sau; hết hạn mà năm đó không đủ ngưỡng thì xuống một hạng. Hạng **không lưu trong database**: `Points.tierFrom` dựng lại từ các đơn đã xuất vé, nên đơn bị hoàn thì thẻ tự về đúng hạng cũ.
+- **Điểm:** 1 điểm = 1 đ (`GIA_TRI_DIEM`), dùng tối đa 50% đơn ở cả hai kênh, hết hạn sau 12 tháng, điểm cũ dùng trước, nhắc trước 30 ngày. Sổ điểm chỉ ghi thêm, có `ref` duy nhất; `Points.replay` chạy lại sổ để biết từng lô còn bao nhiêu. Điểm trả lại giữ hạn cũ nhưng còn ít nhất 30 ngày.
+- **Combo sinh nhật:** nhận tại quầy trong tháng sinh nhật, mỗi năm một lần (`customers.birthday_gift_*`), không lập đơn, không tính doanh thu. Khách khai ngày sinh một lần, sau đó chỉ CSKH sửa.
+- **Khách tự hủy vé (`lib/customer-cancel.js`):** đơn vé trực tuyến, trước giờ chiếu ít nhất `HAN_HUY_VE_PHUT` (45) phút, chưa soát, chưa nhận combo, chưa thu chênh lệch; 2 / 3 / 4 lần mỗi tháng theo hạng. `orders.customer_cancel_at` là khóa, `cancel_reason = KHACH_HUY` chỉ ghi khi hủy xong, `cancel_deduct` là tiền giữ lại do điểm tích từ đơn đã được dùng (tính là doanh thu trong đối soát). Hoàn tiền đi tiếp như đơn bị rạp hủy suất.
 - Voucher: giới hạn tổng lượt, lượt mỗi khách, thời hạn, điều kiện (đơn tối thiểu, kèm combo, theo thứ, giảm %).
 
 ---
@@ -273,6 +276,8 @@ Storage: kho ảnh công khai `media` (poster, banner, ảnh rạp tải lên t�
 7. → 14. `2026-11-24` … `2026-12-01` (Đợt 2 → Đợt 10)
 15. `2026-12-23_dot-12-theo-bai-luan.sql` (Đợt 12): 6 bảng mới, cột cho bán tại quầy, hủy suất, hợp đồng. **Chưa chạy trên web thật.**
 16. `2026-12-24_dot-14-theo-khoa-luan-v23.sql` (Đợt 14): cột xác minh HSSV, chênh lệch vé ưu đãi, bảng `show_cancel_calls`. **Chưa chạy trên web thật.**
+17. `2026-12-24_dot-15-thanh-vien-huy-ve.sql` (Đợt 15): cột hủy vé, combo sinh nhật, lý do hoàn `KHACH_HUY`; giữ `GIA_TRI_DIEM` = 1000 cho tới file 18. **Chưa chạy trên web thật.**
+18. `2026-12-25_dot-15b-doi-gia-tri-diem.sql`: đổi 1 điểm về 1 đ và nhân số dư cũ. **Chạy SAU khi web thật đã có code Đợt 15**, không chạy trước.
 
 - `migrations/GOP-dot-2-den-dot-10.sql`: gộp sẵn 7 → 14, không có lệnh xóa, cuối file in bảng **"Đã có"** để tự kiểm tra.
 - `migrations/DU-LIEU-lich-chieu-va-dia-chi-rap.sql`: dữ liệu mẫu – địa chỉ 9 rạp + lịch 14 ngày cho rạp chưa có suất (chạy lại an toàn).
@@ -361,6 +366,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 12 (theo khóa luận) | Bổ sung các màn hình mà Bảng 3.42 (mục 3.4.3) ghi "Một phần" / "Chưa có": bán vé tại quầy theo ca, giao combo, đối soát ca, hủy suất và hoàn tiền, nhà phát hành và chia doanh thu, combo và tham số trong admin, tách vai trò Quản trị / Bán vé / Soát vé, kiểm tra độ tuổi và nhật ký quét vé. Đổi theo khóa luận: cửa soát vé mở trước 30 phút (trước là 2 giờ), Final Check 2 phút/lần (trước là 3), lịch phòng tính thêm 10 phút quảng cáo |
 | Đợt 13 (khóa luận v23, ĐX-07, 12, 13, 14) | Bỏ cấp vé bù, tiền về muộn hoàn ngay; đơn quá 24 giờ thành `FAILED` và báo khách; đối soát 2 phút/lần trong 30 phút đầu; tổng kết ngày và xử lý ngoại lệ cho Kế toán; không bán trùng ghế khi đơn được xử lý trễ. Không đổi cấu trúc database |
 | Đợt 14 (khóa luận v23, ĐX-02, 03, 04, 08, 09, 15, 20) | Xác minh thẻ HSSV tại quầy; quầy xác nhận giấy tờ và lưu số điện thoại; soát vé nhắc thẻ và combo chưa nhận, thu chênh lệch vào ca; CSKH gọi báo khách khi hủy suất và ghi nhật ký; chặn mở bán suất thiếu giá; cảnh báo độ tuổi ở trang chọn ghế |
+| Đợt 15 (khóa luận v23, ĐX-10, 16, 17, 18, 19, 21) | Ba hạng thẻ xét theo năm, tỷ lệ tích điểm mới, 1 điểm = 1 đ, combo sinh nhật tại quầy; khách tự hủy vé trực tuyến, trả và thu hồi điểm, trừ phần điểm thiếu vào tiền hoàn |
 
 ---
 
@@ -382,7 +388,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - Thông tin phim trong mỗi suất chiếu được trả kèm đầy đủ (payload lớn khi lấy lịch nhiều rạp – trang Giá vé đã chuyển sang `price_summary`).
 
 **Kế hoạch tiếp (theo định vị "rẻ nhất, nhanh nhất, không mất tiền oan"):**
-- **Đợt 11 – rẻ & nhanh:** đặt vé không cần tài khoản, ưu đãi chỉ có trên web, đặt lại 1 chạm, đo phễu chuyển đổi. Chờ chốt 3 chính sách: (1) có cho đặt không cần tài khoản? (2) mức ưu đãi riêng web? (3) có cho hủy vé đổi điểm (ví dụ trước 2 giờ, hoàn 100% bằng điểm)?
+- **Đợt 11 – rẻ & nhanh:** đặt vé không cần tài khoản, ưu đãi chỉ có trên web, đặt lại 1 chạm, đo phễu chuyển đổi. Chờ chốt 3 chính sách: (1) có cho đặt không cần tài khoản? (2) mức ưu đãi riêng web? (3) đã có từ Đợt 15: hủy vé hoàn tiền trước giờ chiếu 45 phút.
 - **Đợt 16 – an tâm:** hiện cam kết hoàn tiền, nút chat Zalo, trang theo dõi hoàn tiền rõ hơn, bật ví khi có hợp đồng.
 - **Đợt 17 – nội dung:** Góc điện ảnh (bài bình luận phim), popup khuyến mãi, SEO, dịch nốt tiếng Anh.
 

@@ -188,7 +188,7 @@ function calcTotal() {
     const cap = Math.min(POINTS_HAVE, BetaCatalog.maxPointsFor(afterVoucher));
     const inp = document.getElementById('points-input');
     inp.max = cap;
-    document.getElementById('points-hint').textContent = 'Tối đa ' + cap + ' điểm cho đơn này';
+    document.getElementById('points-hint').textContent = 'Tối đa ' + cap.toLocaleString('vi-VN') + ' điểm cho đơn này';
     if (document.getElementById('points-use').checked) {
       let n = Math.floor(Number(inp.value) || 0);
       if (!n) n = cap;
@@ -200,7 +200,7 @@ function calcTotal() {
   const pRow = document.getElementById('summary-points-row');
   if (pRow) {
     pRow.style.display = pointsUsed ? 'flex' : 'none';
-    document.getElementById('summary-points-amount').textContent = '-' + new Intl.NumberFormat('vi-VN').format(pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE) + ' đ (' + pointsUsed + ' điểm)';
+    document.getElementById('summary-points-amount').textContent = '-' + new Intl.NumberFormat('vi-VN').format(pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE) + ' đ (' + pointsUsed.toLocaleString('vi-VN') + ' điểm)';
   }
   const finalTotal = Math.max(0, afterVoucher - pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE);
   document.getElementById('summary-total-amount').textContent = new Intl.NumberFormat('vi-VN').format(finalTotal) + ' đ';

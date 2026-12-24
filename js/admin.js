@@ -598,7 +598,7 @@ async function loadDashboard() {
     .concat([[`Đổi điểm Beta Club <span class="hint">${numTxt(d.points_promo.points)} điểm</span>`, d.points_promo.orders, vnd(d.points_promo.discount), vnd(d.points_promo.revenue), d.points_promo.cancelled]]), '');
   document.getElementById('db-refunds').innerHTML = tbl(['Lý do', 'Hồ sơ', 'Số tiền'], d.refunds_by_reason.map(x => [esc(x.label), x.count, vnd(x.amount)]), 'Không có khoản hoàn tiền nào trong kỳ.');
   const lo = d.loyalty;
-  document.getElementById('db-loyalty').innerHTML = tbl(['Hạng mục', 'Điểm', 'Quy ra tiền'], [['Tích từ đơn', lo.earned], ['Quà sinh nhật', lo.birthday], ['Đã dùng', lo.redeemed], ['Hết hạn', lo.expired]].map(([a, b]) => [a, numTxt(b), vnd(b * d.point_value)]), '');
+  document.getElementById('db-loyalty').innerHTML = tbl(['Hạng mục', 'Điểm', 'Quy ra tiền'], [['Tích từ đơn', lo.earned], lo.birthday && ['Quà sinh nhật (chính sách cũ)', lo.birthday], ['Đã dùng', lo.redeemed], ['Hết hạn', lo.expired]].filter(Boolean).map(([a, b]) => [a, numTxt(b), vnd(b * d.point_value)]), '');
   // Suất 3 ngày tới: 8 suất đầu, phần còn lại thu gọn
   const upHead = '<thead><tr><th>Suất</th><th>Phim</th><th>Rạp</th><th style="width: 34%;">Lấp đầy</th></tr></thead>';
   const upRow = (x) => `<tr><td><b>${esc(x.time)}</b> <span class="hint">${esc(x.date_label)}</span></td><td>${esc(x.movie)}</td><td>${esc(x.cinema)}</td>
@@ -1244,7 +1244,7 @@ function cmParam() {
   const s = val('cm-seg'), wrap = document.getElementById('cm-param-wrap'), p = document.getElementById('cm-param');
   wrap.hidden = !['TIER', 'FAV_MOVIE', 'INACTIVE'].includes(s);
   document.getElementById('cm-param-label').textContent = s === 'TIER' ? 'Hạng' : s === 'FAV_MOVIE' ? 'Phim' : 'Không đặt vé trong';
-  p.innerHTML = s === 'TIER' ? '<option value="VIP">VIP</option><option value="VVIP">VVIP</option><option value="MEMBER">Thành viên</option>'
+  p.innerHTML = s === 'TIER' ? '<option value="VIP">VIP</option><option value="VVIP">VVIP</option><option value="MEMBER">Thường</option>'
     : s === 'FAV_MOVIE' ? (CAT ? CAT.movies : []).map(m => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('')
     : '<option value="30">30 ngày</option><option value="60" selected>60 ngày</option><option value="90">90 ngày</option>';
 }
@@ -1448,7 +1448,7 @@ const AUDIT_LABEL = { login: 'Đăng nhập', send_to_accounting: 'Gửi Kế to
   movie_save: 'Lưu phim', ticket_type_save: 'Sửa loại vé', post_save: 'Lưu tin / ưu đãi', post_delete: 'Xóa tin / ưu đãi', price_rule_save: 'Lưu quy tắc giá', price_rule_delete: 'Xóa quy tắc giá', holiday_save: 'Thêm ngày lễ', holiday_delete: 'Xóa ngày lễ', dashboard: 'Xem tổng quan', cinema_save: 'Lưu rạp', showtime_create: 'Tạo suất chiếu', room_save: 'Lưu phòng chiếu', showtime_copy: 'Sao chép lịch chiếu', campaign_create: 'Gửi email ưu đãi', review_hide: 'Ẩn/hiện đánh giá', event_update: 'Cập nhật yêu cầu thuê rạp', invoice_issue: 'Xác nhận đã xuất hóa đơn', invoice_cancel: 'Hủy yêu cầu hóa đơn', showtime_update: 'Sửa suất chiếu', voucher_save: 'Lưu voucher', checkin: 'Soát vé',
   change_password: 'Đổi mật khẩu', totp_setup: 'Tạo mã bảo mật 2 lớp', totp_enable: 'Bật bảo mật 2 lớp', totp_disable: 'Tắt bảo mật 2 lớp', staff_reset_2fa: 'Đặt lại bảo mật 2 lớp của nhân viên', ticket_assign: 'Nhận / trả phiếu', ticket_note: 'Ghi chú nội bộ phiếu', staff_resend_ticket: 'Gửi lại vé cho khách', accounting_paid_batch: 'Đã chi hàng loạt', day_close: 'Chốt sổ ngày', day_reopen: 'Mở lại sổ ngày', payout_csv: 'Xuất bảng kê chuyển khoản', bootstrap_manager: 'Tạo Quản lý đầu tiên',
   showtime_cancel: 'Hủy suất chiếu', counter_refund_paid: 'Xác nhận hoàn tiền tại quầy', invoice_adjust: 'Nhập hóa đơn điều chỉnh', distributor_save: 'Lưu nhà phát hành', contract_save: 'Lưu hợp đồng phát hành', combo_save: 'Lưu combo', param_save: 'Sửa tham số hệ thống',
-  shift_open: 'Mở ca', shift_close: 'Đóng ca', shift_reconcile: 'Đối soát ca', sale_create: 'Lập đơn tại quầy', student_verify: 'Xác minh thẻ HSSV', surcharge: 'Thu chênh lệch vé ưu đãi', showcancel_call: 'Ghi kết quả gọi báo khách', sale_pay: 'Thu tiền tại quầy', sale_cancel: 'Hủy đơn tại quầy', combo_deliver: 'Giao combo', backup: 'Tải bản sao lưu' };
+  shift_open: 'Mở ca', shift_close: 'Đóng ca', shift_reconcile: 'Đối soát ca', sale_create: 'Lập đơn tại quầy', birthday_gift: 'Tặng combo sinh nhật', customer_birthday: 'Sửa ngày sinh khách hàng', student_verify: 'Xác minh thẻ HSSV', surcharge: 'Thu chênh lệch vé ưu đãi', showcancel_call: 'Ghi kết quả gọi báo khách', sale_pay: 'Thu tiền tại quầy', sale_cancel: 'Hủy đơn tại quầy', combo_deliver: 'Giao combo', backup: 'Tải bản sao lưu' };
 function renderAudit() {
   // Danh sách lọc theo nhân viên / thao tác dựng từ chính nhật ký (giữ lựa chọn đang chọn)
   const fs = document.getElementById('au-staff'), fa = document.getElementById('au-action');
@@ -1701,9 +1701,9 @@ async function openCustomer(id, back) {
   document.getElementById('d-body').innerHTML = `
         <div class="kv">
           <span>Email / SĐT</span><b>${esc(c.email)} · <span class="mono">${esc(c.phone || '—')}</span></b>
-          <span>Thành viên từ</span><span>${t(c.created_at)}${c.birthday ? ' · sinh ' + esc(c.birthday.split('-').reverse().join('/')) : ''}</span>
+          <span>Thành viên từ</span><span>${t(c.created_at)}${c.birthday ? ' · sinh ' + esc(c.birthday.split('-').reverse().join('/')) : ''}${can('ticket.resolve') && !c.deleted ? ` <button class="btn" data-on-click="editBirthday('${esc(c.id)}', '${esc(c.birthday || '')}')">Sửa ngày sinh</button>` : ''}</span>
           <span>Email ưu đãi</span><span>${c.marketing_opt_in ? 'Đồng ý nhận' : 'Không nhận'}</span>
-          ${d.points ? `<span>Beta Club</span><span>Hạng <b>${esc(d.points.tier)}</b> · ${d.points.balance} điểm${d.points.expiring_soon ? ' · ' + d.points.expiring_soon + ' điểm sắp hết hạn' : ''}</span>` : ''}
+          ${d.points ? `<span>Beta Club</span><span>Hạng <b>${esc(d.points.tier)}</b>${d.points.tier_until ? ' đến ' + esc(d.points.tier_until.split('-').reverse().join('/')) : ''} · ${numTxt(d.points.balance)} điểm${d.points.expiring_soon ? ' · ' + numTxt(d.points.expiring_soon) + ' điểm sắp hết hạn' : ''}</span>` : ''}
         </div>
         <div class="kpis">${[[s.paid_orders + '/' + s.orders, 'Đơn đã xuất vé'], [vnd(s.spend), 'Tổng chi tiêu'], [s.refunds, 'Hồ sơ hoàn tiền'], [s.open_tickets, 'Phiếu đang mở']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
         <h3 style="font-size: 13px; color: #005198;">ĐƠN HÀNG</h3>
@@ -1718,6 +1718,17 @@ async function openCustomer(id, back) {
         ${d.invoices.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">HÓA ĐƠN</h3>${d.invoices.map(i => `<div class="hint mono">${esc(i.order_code)} · ${esc(i.status)} ${esc(i.company_name || '')} ${esc(i.invoice_no || '')}</div>`).join('')}` : ''}`;
   showDrawer();
   } catch (e) { if (drawerKey === key) toast('Không mở được hồ sơ khách: ' + e.message, 'danger'); }
+}
+// Đợt 15 (ĐX-19): khách không tự sửa được ngày sinh đã khai
+function editBirthday(id, cur) {
+  return act(async () => {
+    const r = await uiDialog({ title: 'Sửa ngày sinh', confirmLabel: 'Lưu', body: 'Chỉ sửa khi khách đã xuất trình giấy tờ có ngày sinh. Thao tác được ghi nhật ký.', fields: [
+      { name: 'birthday', label: 'Ngày sinh', type: 'date', value: cur, required: true },
+      { name: 'note', label: 'Giấy tờ đã đối chiếu', required: true, minlength: 5, maxlength: 200, placeholder: 'VD: CCCD, gọi video ngày 24/12' }] });
+    if (!r) return CANCEL;
+    await post('customer_birthday', { customer_id: id, ...r });
+    drawerKey = null; await openCustomer(id);
+  }, 'Đã sửa ngày sinh');
 }
 async function staffResend(code, btn) {
   btn.disabled = true;
@@ -1999,7 +2010,7 @@ function closeTx(ref) { return act(async () => {
 
 // Phần nặng (sổ ngày, tiền không khớp, hóa đơn) chỉ tải khi đang mở tab Kế toán và tối đa 1 lần mỗi phút
 let ktHeavyAt = 0;
-const REASON_VI = { LATE: 'Tiền về sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền', HUY_SUAT: 'Rạp hủy suất chiếu' };
+const REASON_VI = { LATE: 'Tiền về sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền', HUY_SUAT: 'Rạp hủy suất chiếu', KHACH_HUY: 'Khách tự hủy vé' };
 const reasonVi = (k) => REASON_VI[k] || k || '';
 // Nguyên tắc 2 người: người gửi hồ sơ sang Kế toán không được tự duyệt chi (máy chủ cũng chặn)
 const mineSent = (r) => !!r && ((r.review_log || []).filter(x => x.role === 'NHÂN VIÊN').pop() || {}).actor_id === (ME && ME.id);

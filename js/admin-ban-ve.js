@@ -219,8 +219,9 @@ function renderCart() {
   const box = bvId('bv-cart'); if (!box) return;
   const m = BV.member;
   box.innerHTML = `<h3 class="section-title">Thành viên Beta Club</h3>
-    ${m ? `<div class="bv-line"><span><b>${esc(m.full_name)}</b><small>${esc(m.phone)} · ${esc(m.tier)} · ${m.points} điểm</small></span><button type="button" class="btn" data-on-click="clearSaleMember()">Bỏ chọn</button></div>
+    ${m ? `<div class="bv-line"><span><b>${esc(m.full_name)}</b><small>${esc(m.phone)} · ${esc(m.tier)} · ${numTxt(m.points)} điểm</small></span><button type="button" class="btn" data-on-click="clearSaleMember()">Bỏ chọn</button></div>
       <div class="bv-line"><span>Vé HSSV trực tuyến<small>${m.student_until ? 'đã xác minh thẻ, dùng đến ' + esc(dmy(m.student_until)) : 'chưa xác minh thẻ'}</small></span><button type="button" class="btn" data-on-click="verifyStudentCard()">${m.student_until ? 'Xác minh lại' : 'Xác minh thẻ'}</button></div>
+      ${m.birthday_gift ? `<div class="bv-line"><span>Combo sinh nhật<small>${m.birthday_gift.taken ? 'đã nhận năm nay' : 'sinh ngày ' + esc(dmy(m.birthday_gift.birthday)) + ', chưa nhận năm nay'}</small></span>${m.birthday_gift.taken ? '' : '<button type="button" class="btn" data-on-click="giveBirthdayCombo()">Tặng combo</button>'}</div>` : ''}
       ${m.points ? `<label class="bv-line"><span>Dùng điểm<small>1 điểm = ${vnd(BV.show.point_value)}, tối đa ${Math.round(BV.show.max_share * 100)}% giá trị đơn</small></span><input id="bv-points" type="number" min="0" max="${m.points}" value="${BV.points || ''}" placeholder="0" style="width: 90px;" data-on-change="setSalePoints(this.value)"></label>` : ''}`
       : `<form class="toolbar" data-on-submit="event.preventDefault(); findSaleMember()"><input id="bv-member" aria-label="Số điện thoại hoặc email thành viên" placeholder="SĐT hoặc email đã đăng ký" style="flex: 1; min-width: 0;" autocomplete="off"><button class="btn">Tìm</button></form>`}
     ${m ? '' : `<label class="bv-line"><span>Số điện thoại khách<small>để gọi báo nếu suất chiếu bị hủy; khách không cho thì để trống</small></span><input id="bv-phone" type="tel" inputmode="tel" value="${esc(BV.phone)}" placeholder="09…" style="width: 140px;" autocomplete="off" data-on-input="bvPhone(this.value)"></label>`}
@@ -234,7 +235,7 @@ function renderTotals() {
   const q = BV.quote;
   box.innerHTML = `<h3 class="section-title">Tổng tiền</h3>${q ? kvHtml([
     ['Ghế', esc(q.seats.map(s => s.id).join(', '))], ['Tiền vé', vnd(q.seat_total)], q.combo_total && ['Combo', vnd(q.combo_total)],
-    q.discount && ['Mã ' + q.voucher, '−' + vnd(q.discount)], q.points_discount && ['Điểm đã dùng (' + q.points_used + ')', '−' + vnd(q.points_discount)]]) : ''}
+    q.discount && ['Mã ' + q.voucher, '−' + vnd(q.discount)], q.points_discount && ['Điểm đã dùng (' + numTxt(q.points_used) + ')', '−' + vnd(q.points_discount)]]) : ''}
     ${BV.quoteErr ? `<div class="alert danger" role="alert">${esc(BV.quoteErr)}</div>` : ''}
     <div class="bv-total"><span>Khách phải trả</span><b>${q ? vnd(q.total) : '—'}</b></div>
     <button type="button" class="btn primary lg block" data-on-click="createSale()" ${q && !(bvSpecial() && !BV.papers) ? '' : 'disabled'}>Giữ ghế và thu tiền</button>
@@ -315,7 +316,7 @@ function ticketHtml(s) {
     <p><b>${esc(s.show_time)} · ${esc(s.show_date)}</b><br>${esc([s.room, s.format].filter(Boolean).join(' · '))}</p>
     <p class="tk-seat">Ghế ${esc(s.seats.map(x => x.id).join(', '))}</p>
     <table data-rt="1">${s.seats.map(x => row('Vé ' + x.id + type(x), vnd(x.price))).join('')}${s.combos.map(c => row(c.qty + ' × ' + c.name, vnd(c.amount))).join('')}
-      ${s.voucher ? row('Mã giảm giá', s.voucher) : ''}${s.points_used ? row('Điểm đã dùng', String(s.points_used)) : ''}<tr class="tk-sum"><td>Tổng cộng</td><td>${vnd(s.total)}</td></tr>
+      ${s.voucher ? row('Mã giảm giá', s.voucher) : ''}${s.points_used ? row('Điểm đã dùng', numTxt(s.points_used)) : ''}<tr class="tk-sum"><td>Tổng cộng</td><td>${vnd(s.total)}</td></tr>
       ${s.pay_method === 'CASH' ? row('Khách đưa', vnd(s.cash_received)) + row('Tiền thừa', vnd(s.change)) : row('Thẻ, mã POS', s.pos_ref || '')}</table>
     <div class="tk-bar">${BetaBarcode.svg(s.barcode, { height: 60 })}</div><p class="mono">${esc(s.code)}</p>
     <p>${esc(t(s.paid_at))} · ${esc(s.sold_by || '')}</p><p>Đưa mã vạch này cho nhân viên soát vé khi vào phòng chiếu.</p></div>`;
@@ -354,6 +355,18 @@ function verifyStudentCard() {
     const { member } = await post('student_verify', { customer_id: m.id, name_ok: true, photo_ok: true, card_year: Number(r.year) });
     if (BV.member && BV.member.id === member.id) { BV.member.student_until = member.student_until; renderCart(); }
   }, 'Đã xác minh. Khách mua được vé HSSV trực tuyến.');
+}
+// Đợt 15 (ĐX-19): không lập đơn, không thu tiền, chỉ ghi đã nhận
+function giveBirthdayCombo() {
+  const m = BV.member;
+  return act(async () => {
+    const r = await uiDialog({ title: 'Tặng combo sinh nhật', confirmLabel: 'Đã giao combo', body: 'Thành viên: <b>' + esc(m.full_name) + '</b>, sinh ngày <b>' + esc(dmy(m.birthday_gift.birthday)) + '</b>. Xem giấy tờ có ngày sinh của khách. Quà không lập đơn và không thu tiền.', fields: [
+      { name: 'match', label: 'Ngày sinh trên giấy tờ', value: '', options: [['', 'Chọn kết quả đối chiếu'], ['1', 'Đúng'], ['0', 'Không đúng']], validate: (v) => (v === '1' ? '' : v === '0' ? 'Ngày sinh không đúng thì không tặng quà' : 'Đối chiếu ngày sinh trước') },
+      { name: 'combo', label: 'Combo giao cho khách', value: '', options: [['', 'Chọn combo'], ...Object.entries(BV.show.combos).map(([k, c]) => [k, c.name])], validate: (v) => (v ? '' : 'Chọn combo') }] });
+    if (!r) return CANCEL;
+    const { member } = await post('birthday_gift', { customer_id: m.id, id_ok: true, combo: r.combo });
+    if (BV.member && BV.member.id === member.id) { BV.member.birthday_gift = member.birthday_gift; renderCart(); }
+  }, 'Đã ghi nhận quà sinh nhật năm nay.');
 }
 function surchargeDialog() {
   return act(async () => {

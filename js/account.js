@@ -95,7 +95,7 @@ function orderCard(o) {
             <i class=ph-map-pin aria-hidden=true></i> Rạp: <strong>${esc(o.cinema)}</strong><br>
             ${o.kind === 'FNB' ? '<i class=ph-popcorn aria-hidden=true></i> <strong>Nhận tại quầy trong 30 ngày</strong><br>' : `<i class=ph-clock aria-hidden=true></i> Suất: <strong>${esc(o.show_time)} • ${esc(o.show_date)}</strong><br>`}
             <i class=ph-calendar aria-hidden=true></i> Thời gian đặt vé: <strong>${new Date(o.created_at).toLocaleString('vi-VN')}</strong><br>
-            ${o.kind === 'FNB' ? '' : `<i class=ph-armchair aria-hidden=true></i> Ghế: <strong>${esc((o.seats || []).join(', '))}</strong><br>`}${o.points_used ? `<i class=ph-coins aria-hidden=true></i> Dùng <strong>${o.points_used}</strong> điểm<br>` : ''}${o.points_earned ? `<i class=ph-coins aria-hidden=true></i> Tích <strong>+${o.points_earned}</strong> điểm Beta Club<br>` : ''}
+            ${o.kind === 'FNB' ? '' : `<i class=ph-armchair aria-hidden=true></i> Ghế: <strong>${esc((o.seats || []).join(', '))}</strong><br>`}${o.points_used ? `<i class=ph-coins aria-hidden=true></i> Dùng <strong>${o.points_used.toLocaleString('vi-VN')}</strong> điểm<br>` : ''}${o.points_earned ? `<i class=ph-coins aria-hidden=true></i> Tích <strong>+${o.points_earned.toLocaleString('vi-VN')}</strong> điểm Beta Club<br>` : ''}
             <i class=ph-credit-card aria-hidden=true></i> Giá trị đơn: <strong>${Pay.vnd(o.total)}</strong> · Đã nhận: <strong>${Pay.vnd(o.paid_amount)}</strong>
           </div>
           ${refundMini(o)}
@@ -278,30 +278,32 @@ async function loadPoints() {
   try {
     const p = await Pay.call('member?action=points');
     const vnd = Pay.vnd;
-    document.getElementById('member-tier').textContent = 'BETA ' + p.tier.label.toUpperCase();
+    document.getElementById('member-tier').textContent = 'HẠNG ' + p.tier.label.toUpperCase();
     document.getElementById('member-points').textContent = p.balance.toLocaleString('vi-VN');
     const box = (label, value, sub) => `<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;"><div style="font-size: 12px; color: #64748b; text-transform: uppercase;">${label}</div><div style="font-size: 22px; font-weight: 900; color: var(--beta-navy);">${value}</div><div style="font-size: 12.5px; color: #475569;">${sub}</div></div>`;
     document.getElementById('pt-summary').innerHTML =
       box('Điểm hiện có', p.balance.toLocaleString('vi-VN'), '= ' + vnd(p.balance_value) + ' khi trả tiền') +
-      box('Hạng', p.tier.label, 'Tích ' + p.tier.ticket + '% vé, ' + p.tier.fnb + '% bắp nước') +
-      box('Chi tiêu 12 tháng', vnd(p.spend_365), 'Dùng để xét hạng') +
+      box('Hạng', p.tier.label, p.tier_until ? 'Giữ đến ' + p.tier_until.split('-').reverse().join('/') : 'Tích ' + p.tier.ticket + '% vé, ' + p.tier.fnb + '% bắp nước') +
+      box('Chi tiêu năm ' + p.year, vnd(p.spend_year), 'Dùng để xét hạng') +
       (p.expiring_soon ? box('Sắp hết hạn', p.expiring_soon.toLocaleString('vi-VN'), 'điểm hết hạn trong 30 ngày') : '');
     document.getElementById('pt-next').innerHTML = p.next_tier
       ? `<div style="font-size: 13.5px; color: #334155; margin-bottom: 6px;">Chi tiêu thêm <strong>${vnd(p.next_tier.need)}</strong> để lên hạng <strong>${p.next_tier.label}</strong> (tích ${p.next_tier.ticket}% vé).</div>
-             <div style="height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden;" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.spend_365 / p.next_tier.min * 100)}"><div style="height: 100%; width: ${Math.min(100, p.spend_365 / p.next_tier.min * 100)}%; background: #f59e0b;"></div></div>`
+             <div style="height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden;" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.spend_year / p.next_tier.min * 100)}"><div style="height: 100%; width: ${Math.min(100, p.spend_year / p.next_tier.min * 100)}%; background: #f59e0b;"></div></div>`
       : '<div style="font-size: 13.5px; color: #15803d; font-weight: 700;">Bạn đang ở hạng cao nhất.</div>';
+    if (p.keep_need) document.getElementById('pt-next').insertAdjacentHTML('beforeend', `<div style="font-size: 13.5px; color: #92400e; margin-top: 8px;">Chi tiêu thêm <strong>${vnd(p.keep_need)}</strong> trong năm ${p.year} để giữ hạng ${esc(p.tier.label)} thêm một năm.</div>`);
     const R = p.rules;
     document.getElementById('pt-rules').innerHTML = `<ul style="margin: 0; padding-left: 18px;">
-          ${R.TIERS.map(t => `<li><b>${t.label}</b>${t.min ? ' (chi tiêu từ ' + vnd(t.min) + '/12 tháng)' : ''}: tích ${t.ticket}% tiền vé, ${t.fnb}% tiền bắp nước.</li>`).join('')}
+          ${R.TIERS.map(t => `<li><b>${t.label}</b>${t.min ? ' (chi tiêu từ ' + vnd(t.min) + ' trong năm)' : ''}: tích ${t.ticket}% tiền vé, ${t.fnb}% tiền bắp nước, tự hủy vé ${t.cancels} lần mỗi tháng.</li>`).join('')}
+          <li>Đủ mức chi tiêu thì lên hạng ngay và giữ hạng đến hết năm sau. Hết hạn mà chi tiêu của năm không đủ thì xuống một hạng.</li>
           <li>1 điểm = ${vnd(R.POINT_VALUE)} khi thanh toán; dùng tối đa ${Math.round(R.MAX_SHARE * 100)}% giá trị mỗi đơn.</li>
           <li>Điểm được cộng khi đơn xuất vé, hết hạn sau ${R.EXPIRE_MONTHS} tháng (điểm sắp hết hạn được dùng trước).</li>
-          <li>Đơn không thành công (hủy, hoàn tiền) được trả lại điểm đã dùng.</li>
-          <li>Tháng sinh nhật: tặng ${R.BIRTHDAY_POINTS} điểm, dùng trong ${R.BIRTHDAY_DAYS} ngày (cập nhật ngày sinh ở Thông tin cá nhân).</li></ul>`;
+          <li>Đơn không thành công (hủy, hoàn tiền) được trả lại điểm đã dùng, còn ít nhất ${R.RETURN_MIN_DAYS} ngày sử dụng.</li>
+          <li>Tháng sinh nhật: nhận một combo tại quầy, mỗi năm một lần. Mang giấy tờ có ngày sinh; cần khai ngày sinh ở Thông tin cá nhân.</li></ul>`;
     document.getElementById('pt-history').innerHTML = p.history.length
       ? `<table style="width: 100%; border-collapse: collapse; font-size: 13.5px;"><thead><tr style="text-align: left; color: #64748b;"><th style="padding: 6px;">Ngày</th><th style="padding: 6px;">Nội dung</th><th style="padding: 6px; text-align: right;">Điểm</th></tr></thead><tbody>${
           p.history.map(h => `<tr style="border-top: 1px solid #f1f5f9;"><td style="padding: 6px; white-space: nowrap;">${new Date(h.at).toLocaleDateString('vi-VN')}</td>
                 <td style="padding: 6px;"><b>${esc(h.kind_label)}</b>${h.order_code ? ' · ' + esc(h.order_code) : ''}<div style="color: #64748b; font-size: 12px;">${esc(h.note)}${h.expires_at && h.points > 0 ? ' · hạn ' + new Date(h.expires_at).toLocaleDateString('vi-VN') : ''}</div></td>
-                <td style="padding: 6px; text-align: right; font-weight: 800; color: ${h.points > 0 ? '#15803d' : '#b91c1c'};">${h.points > 0 ? '+' : ''}${h.points}</td></tr>`).join('')}</tbody></table>`
+                <td style="padding: 6px; text-align: right; font-weight: 800; color: ${h.points > 0 ? '#15803d' : '#b91c1c'};">${h.points > 0 ? '+' : ''}${h.points.toLocaleString('vi-VN')}</td></tr>`).join('')}</tbody></table>`
       : '<p style="color: #64748b; font-size: 13.5px;">Chưa có điểm. Đặt vé để bắt đầu tích điểm.</p>';
   } catch (e) {
     document.getElementById('pt-history').innerHTML = '<p style="color: #b91c1c;">Không tải được điểm: ' + esc(e.message) + '</p>';
@@ -311,6 +313,10 @@ async function loadPoints() {
 (async function init() {
   const u = await BetaAuth.requireLogin();
   document.getElementById('pf-marketing').checked = !!u.marketing_opt_in;
+  // Ngày sinh khai một lần; đã khai rồi thì chỉ CSKH sửa (máy chủ cũng chặn)
+  const bdEl = document.getElementById('pf-birthday');
+  bdEl.readOnly = !!u.birthday; bdEl.style.background = u.birthday ? '#f1f5f9' : '';
+  document.getElementById('pf-birthday-note').textContent = u.birthday ? 'Muốn sửa ngày sinh, liên hệ Chăm sóc khách hàng.' : 'Không bắt buộc. Khai để nhận combo tháng sinh nhật; lưu rồi chỉ Chăm sóc khách hàng sửa được.';
   document.getElementById('pf-student').textContent = u.student_until ? 'Vé HSSV trực tuyến: đã xác minh thẻ, dùng đến ' + u.student_until.split('-').reverse().join('/') + '.' : 'Học sinh, sinh viên: mang thẻ đến quầy xác minh một lần để mua vé HSSV trực tuyến.';
   if (u.terms_accepted_at) document.getElementById('pv-terms').textContent = 'ngày ' + new Date(u.terms_accepted_at).toLocaleDateString('vi-VN') + ' (phiên bản ' + (u.terms_version || '') + ')';
   document.getElementById('member-card-id').textContent = String(u.id || '').replace(/-/g, '').slice(0, 12).toUpperCase().replace(/(.{4})(?=.)/g, '$1-');

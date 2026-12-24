@@ -23,6 +23,10 @@ function explainOf(o) {
   if (waiting && (o.refunds || []).some(r => r.counter_method && r.status !== 'DONE')) {
     return (o.show_cancelled ? 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. ' : '') + 'Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.';
   }
+  if (o.customer_cancelled) {
+    const kept = o.cancel_deduct ? ` Đã trừ ${Pay.vnd(o.cancel_deduct)} do điểm tích từ đơn này đã được dùng.` : '';
+    return (o.status === 'REFUNDED' ? 'Bạn đã hủy vé này và lệnh hoàn tiền đã được gửi. Thời gian tiền về tùy ngân hàng (thường 3–7 ngày làm việc).' : 'Bạn đã hủy vé này. Tiền đang được hoàn về nguồn bạn đã dùng để thanh toán.') + kept;
+  }
   if (o.show_cancelled) {
     if (o.status === 'REFUND_REQUESTED') return 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Hệ thống đang tự hoàn toàn bộ số tiền về tài khoản bạn đã dùng để chuyển khoản, bạn không cần làm thêm thủ tục.';
     if (o.status === 'EXPIRED' || o.status === 'CANCELLED') return 'Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, hệ thống sẽ tự hoàn.';
@@ -63,7 +67,47 @@ function refundBlock(r) {
         </div>`;
 }
 
+// ---------------- Khách tự hủy vé (Đợt 15, ĐX-10) ----------------
+// Trang tự vẽ lại mỗi 10 giây nên nội dung khung hủy vé nằm ở biến này, không nằm trong HTML
+let LAST = null, CANCEL = null; // CANCEL: { info } | { error } | { busy }
+const canCancel = (o) => !!(o.cancel_until && window.BetaAuth && BetaAuth.isLoggedIn() && new Date(o.cancel_until) > new Date());
+function cancelBlock(o) {
+  if (!CANCEL || !o.cancel_until) return '';
+  const wrap = (html) => `<div class="od-card" id="od-cancel" style="margin-top: 18px;" role="region" aria-label="Hủy vé"><h2>Hủy vé</h2>${html}</div>`;
+  if (CANCEL.busy) return wrap('<p role="status">Đang kiểm tra…</p>');
+  const q = CANCEL.info, err = CANCEL.error ? `<div class="callout tone-danger" role="alert">${esc(CANCEL.error)}</div>` : '';
+  if (!q) return wrap(err + '<div class="actions"><button type="button" class="btn btn-outline btn-sm" data-on-click="closeCancel()">Đóng</button></div>');
+  const row = (a, b) => `<div class="row"><span>${a}</span><strong style="white-space: nowrap;">${b}</strong></div>`;
+  return wrap(`${err}<p style="font-size: 14px; margin: 0 0 10px;">Bạn sẽ hủy cả đơn, gồm mọi ghế và combo chưa nhận. Hủy rồi không khôi phục được.</p>
+            ${row('Số tiền hoàn', Pay.vnd(q.amount))}
+            ${q.deduct ? row('Đã trừ do điểm tích từ đơn này đã được dùng', Pay.vnd(q.deduct)) : ''}
+            ${q.points_returned ? row('Điểm được trả lại', q.points_returned.toLocaleString('vi-VN')) : ''}
+            ${q.points_clawed ? row('Điểm tích từ đơn bị thu hồi', q.points_clawed.toLocaleString('vi-VN')) : ''}
+            ${row('Lượt hủy còn lại tháng này', q.cancels_left + '/' + q.cancels_limit)}
+            <p style="font-size: 13px; color: #475569;">${esc(q.eta)}</p>
+            <div class="actions"><button type="button" class="btn btn-primary btn-sm" data-on-click="confirmCancelTicket()">Xác nhận hủy vé</button><button type="button" class="btn btn-outline btn-sm" data-on-click="closeCancel()">Giữ vé</button></div>`);
+}
+function showCancel(state) {
+  CANCEL = state;
+  if (LAST) render(LAST);
+  const box = document.getElementById('od-cancel');
+  if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function closeCancel() { showCancel(null); }
+async function openCancel() {
+  showCancel({ busy: true });
+  try { showCancel({ info: (await Pay.cancelTicket(code)).preview }); } catch (e) { showCancel({ error: e.message }); }
+}
+async function confirmCancelTicket() {
+  const q = CANCEL && CANCEL.info;
+  if (!q) return;
+  showCancel({ busy: true });
+  try { const o = await Pay.cancelTicket(code, q.amount); CANCEL = null; render(o); document.getElementById('inv-wrap').hidden = true; }
+  catch (e) { showCancel({ info: e.data && e.data.preview, error: e.message }); }
+}
+
 function render(o) {
+  LAST = o;
   const m = Pay.movieOf(o);
   const tone = Pay.statusTone(o.status);
   const refunds = o.refunds || [];
@@ -101,12 +145,15 @@ function render(o) {
               ${o.status === 'PENDING' && o.channel !== 'QUAY' ? `<a class="btn btn-primary btn-sm" href="${Pay.routeFor(o)}"><i class=ph-device-mobile aria-hidden=true></i> Quay lại màn hình thanh toán</a>` : ''}
               ${o.status === 'PENDING' && o.channel !== 'QUAY' && !o.paid_amount && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.confirmCancel('${esc(o.code)}', this)" style="color: #b91c1c; border-color: #fecaca;"><i class=ph-x aria-hidden=true></i> Hủy đơn & nhả ghế</button>` : ''}
               ${o.has_ticket && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.resendTicketUI('${esc(o.code)}', this)"><i class=ph-envelope aria-hidden=true></i> Gửi lại vé qua email</button>` : ''}
+              ${canCancel(o) ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="openCancel()"><i class=ph-x aria-hidden=true></i> Hủy vé</button>` : ''}
               ${canReport ? `<button class="btn btn-outline btn-sm" data-on-click="report()" style="color: #dc2626; border-color: #fca5a5;"><i class=ph-megaphone aria-hidden=true></i> Báo lỗi: đã chuyển tiền nhưng chưa có vé</button>` : ''}
               <a class="btn btn-outline btn-sm" href="betabot.html?order=${encodeURIComponent(o.code)}"><i class=ph-robot aria-hidden=true></i> Chat BetaBot hỗ trợ đối soát</a>
             </div>
+            ${o.cancel_until ? `<div style="font-size: 12.5px; color: #475569; margin-top: 8px;">${canCancel(o) ? 'Hủy được đến ' : 'Đã hết hạn tự hủy vé lúc '}${Pay.fmtTime(o.cancel_until)}</div>` : ''}
             ${reported ? `<div style="font-size: 12.5px; color: #475569; margin-top: 8px;"><i class=ph-check aria-hidden=true></i> Đã gửi phiếu hỗ trợ #${esc(o.tickets.find(t => t.type === 'PAYMENT_REPORT').code)} – CSKH đã có đủ thông tin đơn.</div>` : ''}
           </div>
 
+          ${cancelBlock(o)}
           ${refunds.length ? `<div class="od-card" style="margin-top: 18px;"><h2>Tiến trình hoàn tiền</h2>${refunds.map(refundBlock).join('<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0;">')}</div>` : ''}
         </div>
 

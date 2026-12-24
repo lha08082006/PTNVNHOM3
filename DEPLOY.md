@@ -20,6 +20,8 @@
   14. `migrations/2026-12-01_dot-10-banner-kho-anh.sql` — banner trang chủ quản lý trong admin, kho ảnh "media" để tải poster / banner / ảnh rạp lên
   15. `migrations/2026-12-23_dot-12-theo-bai-luan.sql` — bán vé tại quầy, hủy suất, nhà phát hành và hợp đồng, combo, tham số hệ thống
   16. `migrations/2026-12-24_dot-14-theo-khoa-luan-v23.sql` — xác minh thẻ HSSV, chênh lệch vé ưu đãi, nhật ký gọi báo khách khi hủy suất (chạy sau mục 15)
+  17. `migrations/2026-12-24_dot-15-thanh-vien-huy-ve.sql` — khách tự hủy vé, combo sinh nhật (chạy sau mục 16)
+  18. `migrations/2026-12-25_dot-15b-doi-gia-tri-diem.sql` — đổi 1 điểm từ 1.000 đ về 1 đ và nhân số dư cũ. **Chỉ chạy sau khi web thật đã chạy code mới**; chạy trước thì code cũ hiểu sai số điểm
 
   > **Database mới chạy tới mục 6 (2026-11-23)?** Dán và chạy một lần file `migrations/GOP-dot-2-den-dot-10.sql` (gộp sẵn mục 7 → 14, chạy lại an toàn) thay vì chạy từng file. Cuối file in bảng **Đã có** – mọi dòng phải là `true`; sau đó mở `<tên-miền>/api/health?schema=1` phải thấy `"schema":{"ok":true`.
 

@@ -121,6 +121,8 @@ const Pay = {
 
   // Chủ đơn (đã đăng nhập): hủy đơn chưa thanh toán để nhả ghế / gửi lại vé qua email
   cancelOrder: (code) => Pay.post('order-action?action=cancel&code=' + encodeURIComponent(code)),
+  // Hủy vé đã thanh toán (Đợt 15): không có amount thì chỉ xem trước tiền hoàn; có amount là khách đã xác nhận số đó
+  cancelTicket: (code, amount) => Pay.post('order-action?action=cancel-ticket&code=' + encodeURIComponent(code), amount == null ? {} : { confirm: true, amount }),
   resendTicket: (code) => Pay.post('order-action?action=resend-ticket&code=' + encodeURIComponent(code)),
 
   // Gửi lại vé qua email, báo kết quả ngay trên nút

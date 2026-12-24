@@ -178,18 +178,20 @@
   const comboPriceIn = (order, k) => { const p = ((order && order.combo_prices) || {})[k]; return p == null ? Number(comboInfo(k).price) || 0 : Number(p); };
   const comboAmount = (order) => Object.entries((order && order.combos) || {}).reduce((s, [k, q]) => s + comboPriceIn(order, k) * Number(q || 0), 0);
 
-  // Beta Club – điểm thưởng & hạng thành viên (Đợt 2). Hạng xét theo tổng chi tiêu 365 ngày gần nhất.
-  //   ticket / fnb: % tiền thực trả được quy ra điểm cho vé / bắp nước. 1 điểm = 1.000 đ khi dùng để trả tiền.
+  // Beta Club – điểm thưởng & hạng thành viên (khóa luận v23, Bảng PL1.3, ĐX-16 đến ĐX-19).
+  //   min          : tiền thực trả trong một năm dương lịch để đạt hạng (cách xét và giữ hạng: lib/points.js)
+  //   ticket / fnb : % tiền thực trả được quy ra điểm cho vé / bắp nước
+  //   cancels      : số lần tự hủy vé trực tuyến mỗi tháng
   const LOYALTY = {
-    POINT_VALUE: 1000,
+    POINT_VALUE: 1,          // 1 điểm = 1 đ; máy chủ lấy theo tham số GIA_TRI_DIEM
     MAX_SHARE: 0.5,          // điểm trả tối đa 50% giá trị đơn (sau voucher)
     EXPIRE_MONTHS: 12,       // điểm hết hạn sau 12 tháng
-    BIRTHDAY_POINTS: 50,     // quà sinh nhật: 50 điểm (= 50.000 đ), dùng trong 60 ngày
-    BIRTHDAY_DAYS: 60,
+    REMIND_DAYS: 30,         // nhắc trước khi điểm hết hạn
+    RETURN_MIN_DAYS: 30,     // điểm trả lại do hủy / hoàn đơn còn ít nhất 30 ngày sử dụng
     TIERS: [
-      { id: 'MEMBER', label: 'Thành viên', min: 0, ticket: 5, fnb: 3 },
-      { id: 'VIP', label: 'VIP', min: 2000000, ticket: 7, fnb: 4 },
-      { id: 'VVIP', label: 'VVIP', min: 4000000, ticket: 10, fnb: 5 }
+      { id: 'MEMBER', label: 'Thường', min: 0, ticket: 3, fnb: 10, cancels: 2 },
+      { id: 'VIP', label: 'VIP', min: 3000000, ticket: 5, fnb: 15, cancels: 3 },
+      { id: 'VVIP', label: 'VVIP', min: 6000000, ticket: 7, fnb: 15, cancels: 4 }
     ]
   };
   const tierOf = (spend) => LOYALTY.TIERS.filter(t => (spend || 0) >= t.min).pop();
@@ -297,7 +299,7 @@
 
     const after = seat_total + combo_total - discount;
     const want_points = Math.max(0, Math.floor(Number(points) || 0));
-    if (want_points > maxPointsFor(after)) throw err('Điểm dùng tối đa ' + maxPointsFor(after) + ' điểm cho đơn này (không quá ' + Math.round(LOYALTY.MAX_SHARE * 100) + '% giá trị đơn).');
+    if (want_points > maxPointsFor(after)) throw err('Điểm dùng tối đa ' + maxPointsFor(after).toLocaleString('vi-VN') + ' điểm cho đơn này (không quá ' + Math.round(LOYALTY.MAX_SHARE * 100) + '% giá trị đơn).');
     const points_discount = want_points * LOYALTY.POINT_VALUE;
     return {
       seats: seatLines, combos: comboLines, voucher: code, ticket_types: type_counts, type_discount,
