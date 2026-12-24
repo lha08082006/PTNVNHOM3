@@ -1,6 +1,6 @@
 // js/overpay.js - mã của overpay.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
 // Chuyển thừa: vé vẫn được xuất, phần thừa được TỰ ĐỘNG hoàn về tài khoản đã chuyển (Refund API).
-// Khách chỉ phải điền biểu mẫu khi hệ thống không tự hoàn được trong 24 giờ.
+// Khách chỉ phải điền biểu mẫu khi hệ thống không tự hoàn được (chuyển khoản VietQR và chưa lưu tài khoản nhận hoàn).
 const params = new URLSearchParams(window.location.search);
 const orderCode = (params.get('order') || '').toUpperCase();
 // Đợt 10: mở trang mà không có mã đơn -> không hiện số liệu mẫu, hướng khách đi tra cứu
@@ -40,10 +40,10 @@ function renderOverpayData(ord) {
   box.innerHTML = done
     ? `<i class=ph-check-circle aria-hidden=true></i> <strong>Đã gửi lệnh hoàn ${Pay.vnd(ex.amount)} tiền thừa</strong> về ${ex.source_account ? (ex.source_account.bank_name + ' ' + ex.source_account.acc_masked) : 'tài khoản đã chuyển'} (mã ${ex.refund_ref || ex.code}). Tiền về tùy ngân hàng, thường 3–7 ngày làm việc.`
     : ex.needs_form
-      ? `<i class=ph-warning aria-hidden=true></i> Hệ thống chưa tự hoàn được ${Pay.vnd(ex.amount)} tiền thừa. <a href="refund.html?order=${encodeURIComponent(ord.code)}" style="font-weight: 800;">Điền biểu mẫu nhận hoàn tiền →</a>`
+      ? `<i class=ph-warning aria-hidden=true></i> Beta Cinemas hoàn ${Pay.vnd(ex.amount)} tiền thừa bằng chuyển khoản. <a href="refund.html?order=${encodeURIComponent(ord.code)}" style="font-weight: 800;">Điền biểu mẫu nhận hoàn tiền →</a>`
       : ex.is_manual
       ? `<i class=ph-check-circle aria-hidden=true></i> Nhân viên đang chuyển khoản hoàn ${Pay.vnd(ex.amount)} tiền thừa${ex.payout_account ? ' vào ' + ex.payout_account.bank_name + ' ' + ex.payout_account.acc_masked : ''} (3–7 ngày làm việc). Bạn không cần làm gì thêm.`
-      : `<i class=ph-arrows-clockwise aria-hidden=true></i> Hệ thống đang <strong>tự động hoàn ${Pay.vnd(ex.amount)}</strong> về tài khoản bạn đã chuyển (gửi lại mỗi 30 phút, tối đa 24 giờ). Bạn không cần điền thông tin.`;
+      : `<i class=ph-arrows-clockwise aria-hidden=true></i> Hệ thống đang <strong>tự động hoàn ${Pay.vnd(ex.amount)}</strong> về nguồn bạn đã dùng để thanh toán. Bạn không cần điền thông tin.`;
   box.innerHTML += ` <a href="${trackUrl}" style="font-weight: 700;">Theo dõi chi tiết →</a>`;
 }
 

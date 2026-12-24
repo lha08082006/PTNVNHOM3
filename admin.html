@@ -168,6 +168,8 @@
     .delta { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; }
     .delta.up { color: var(--ok-text); } .delta.down { color: var(--danger-text); } .delta.same { color: var(--muted); }
 
+    /* Danh mục ở chế độ chỉ xem (Kế toán, CSKH): bỏ form và nút sửa */
+    #tab-danhmuc.view-only form, #tab-danhmuc.view-only details, #tab-danhmuc.view-only button.btn:not(#sl-grid-btn), #tab-danhmuc.view-only #hd-list a { display: none; }
     .alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 8px; font-weight: 600; }
     .alert.danger { background: var(--danger-soft); color: var(--danger-text); } .alert.warn { background: var(--warn-soft); color: var(--warn-text); } .alert.info { background: var(--info-soft); color: var(--info-text); }
     .empty { color: var(--muted); padding: 14px 0; text-align: center; }
@@ -379,6 +381,7 @@
       table.rt td:not([data-label])::before, table.rt td[data-label=""]::before { display: none; }
       table.rt td:not([data-label]), table.rt td[data-label=""] { justify-content: flex-start; text-align: left; }
       table.rt td .row-actions { justify-content: flex-end; }
+      table.rt td .pill { white-space: normal; }
       .ck .ck-head { font-size: 23px; }
     }
 
@@ -525,6 +528,7 @@
     <!-- ===================== CSKH ===================== -->
     <section id="tab-cskh" hidden>
       <!-- Đợt 7: việc của tôi -->
+      <div class="alert info" data-noperm="ticket.resolve" hidden>Bạn đang ở chế độ chỉ xem. Phiếu hỗ trợ và hồ sơ hoàn tiền do nhân viên CSKH xử lý.</div>
       <div class="kpis" id="cs-work"></div>
       <div class="card" id="cs-queue">
         <h2>Hàng đợi phiếu hỗ trợ <small>bấm "Nhận" để nhận xử lý · thời gian chờ: xanh &lt; 2 giờ, vàng &lt; 24 giờ, đỏ ≥ 24 giờ</small></h2>
@@ -537,7 +541,7 @@
         <div class="chips" id="cs-chips"></div>
         <div class="toolbar">
           <input aria-label="Tìm mã hồ sơ, mã đơn, số tài khoản, tên chủ TK..." id="cs-search" placeholder="Tìm mã hồ sơ, mã đơn, số tài khoản, tên chủ TK..." style="flex: 1; min-width: 220px;" data-on-input="renderCsRefunds()">
-          <button class="btn primary" id="btn-send-acc" data-on-click="sendSelected()" disabled><i class="ph-upload-simple" aria-hidden="true"></i> <span>Gửi Kế toán (<span id="sel-count">0</span>)</span></button>
+          <button class="btn primary" id="btn-send-acc" data-perm="refund.send" data-on-click="sendSelected()" disabled><i class="ph-upload-simple" aria-hidden="true"></i> <span>Gửi Kế toán (<span id="sel-count">0</span>)</span></button>
         </div>
         <div id="cs-refunds"></div>
       </div>
@@ -566,15 +570,16 @@
     <!-- ===================== KẾ TOÁN ===================== -->
     <section id="tab-ketoan" hidden>
       <!-- Đợt 7: chỉ số Kế toán -->
+      <div class="alert info" data-noperm="refund.pay" hidden>Bạn đang ở chế độ chỉ xem. Chi hoàn tiền, đối soát ca, chốt sổ và hóa đơn do Kế toán thực hiện.</div>
       <div class="kpis" id="kt-kpis"></div>
       <div class="card">
         <h2>Duyệt chi hoàn tiền <small>hồ sơ nhân viên đã gửi · kiểm tra lại: đạt → chi & nhập mã GD, không đạt → trả về nhân viên</small></h2>
         <div class="toolbar">
-          <button class="btn" id="kt-payout-btn" data-on-click="downloadPayout()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> <span>Xuất bảng kê chuyển khoản (<span id="kt-sel-n">tất cả</span>)</span></button>
-          <button class="btn ok" id="kt-batch-btn" data-on-click="openPaidBatch()" disabled><i class="ph-check" aria-hidden="true"></i> <span>Đánh dấu đã chi (<span id="kt-sel-count">0</span>)</span></button>
+          <button class="btn" id="kt-payout-btn" data-perm="refund.pay" data-on-click="downloadPayout()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> <span>Xuất bảng kê chuyển khoản (<span id="kt-sel-n">tất cả</span>)</span></button>
+          <button class="btn ok" id="kt-batch-btn" data-perm="refund.pay" data-on-click="openPaidBatch()" disabled><i class="ph-check" aria-hidden="true"></i> <span>Đánh dấu đã chi (<span id="kt-sel-count">0</span>)</span></button>
           <span class="hint" id="kt-sel-sum" aria-live="polite"></span>
         </div>
-        <p class="hint" style="margin: -4px 0 12px;">Chuyển khoản theo lô trên internet banking bằng bảng kê, rồi nhập mã giao dịch để đánh dấu đã chi. <b>Nguyên tắc 2 người:</b> hồ sơ do chính bạn gửi sang Kế toán phải để một Kế toán khác duyệt chi.</p>
+        <p class="hint" data-perm="refund.pay" style="margin: -4px 0 12px;">Chuyển khoản theo lô trên internet banking bằng bảng kê, rồi nhập mã giao dịch để đánh dấu đã chi. <b>Nguyên tắc 2 người:</b> hồ sơ do chính bạn gửi sang Kế toán phải để một Kế toán khác duyệt chi.</p>
         <div id="kt-refunds"></div>
       </div>
       <div class="card" data-perm="shift.view">
@@ -582,7 +587,7 @@
         <div class="toolbar"><select id="sh-status" aria-label="Trạng thái ca" data-on-change="loadShifts()"><option value="CLOSED">Chờ đối soát</option><option value="OPEN">Đang mở</option><option value="RECONCILED">Đã đối soát</option><option value="">Tất cả</option></select></div>
         <div id="kt-shifts"><div class="empty">Đang tải…</div></div>
       </div>
-      <div class="card" data-perm="refund.pay">
+      <div class="card" data-perm="report.view">
         <h2>Hoàn tiền tại quầy <small>vé mua tại quầy của suất bị hủy · tiền mặt có phiếu chi, thẻ hoàn trên máy POS</small></h2>
         <div id="kt-counter-refunds"><div class="empty">Đang tải…</div></div>
       </div>
@@ -603,8 +608,8 @@
         <div id="kt-days"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card">
-        <h2>Tiền vào không khớp đơn <small>khách ghi sai nội dung chuyển khoản · 30 ngày gần nhất · tìm được đơn thì gắn vào đơn, không thì ghi kết quả xử lý</small></h2>
-        <div class="toolbar"><button type="button" class="btn" data-on-click="runDayReport()">Lập lại báo cáo ngày hôm qua</button></div>
+        <h2>Tiền vào không khớp đơn <small>khách ghi sai nội dung chuyển khoản · khoản chưa xử lý hiện đến khi xử lý xong · tìm được đơn thì gắn vào đơn, không thì ghi kết quả xử lý</small></h2>
+        <div class="toolbar" data-perm="refund.pay"><button type="button" class="btn" data-on-click="runDayReport()">Lập lại báo cáo ngày hôm qua</button></div>
         <div id="kt-report"></div>
         <div id="kt-unmatched"><div class="empty">Đang tải…</div></div>
       </div>
@@ -613,12 +618,12 @@
         <div class="toolbar">
           <select id="inv-status" aria-label="Lọc theo trạng thái hóa đơn" data-on-change="loadInvoices()"><option value="PENDING">Chờ xuất</option><option value="ISSUED">Đã xuất</option><option value="NEEDS_ADJUST">Cần điều chỉnh</option><option value="ADJUSTED">Đã điều chỉnh</option><option value="CANCELLED">Đã hủy</option><option value="">Tất cả</option></select>
           <button class="btn" data-on-click="downloadInvoices()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Xuất CSV</button>
-          <button class="btn" data-on-click="openDlg('invb-dlg')"><i class="ph-upload-simple" aria-hidden="true"></i> Nhập số hóa đơn hàng loạt</button>
+          <button class="btn" data-perm="refund.pay" data-on-click="openDlg('invb-dlg')"><i class="ph-upload-simple" aria-hidden="true"></i> Nhập số hóa đơn hàng loạt</button>
         </div>
         <div id="invoices"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card">
-        <h2>Báo cáo đối soát định kỳ <small>REQ-05 · website <i class="ph-arrows-left-right" aria-hidden="true"></i> cổng thanh toán</small></h2>
+        <h2>Báo cáo đối soát định kỳ <small>website <i class="ph-arrows-left-right" aria-hidden="true"></i> cổng thanh toán</small></h2>
         <div class="row-actions" style="align-items: center; margin-bottom: 12px;">
           Từ <input type="date" id="r-from" aria-label="Từ ngày"> đến <input type="date" id="r-to" aria-label="Đến ngày">
           <button class="btn primary" data-on-click="loadReport()">Xem báo cáo</button>
@@ -629,8 +634,9 @@
       </div>
     </section>
 
-    <!-- ===================== DANH MỤC (Quản lý) ===================== -->
+    <!-- ===================== DANH MỤC (Quản lý sửa, Kế toán và CSKH xem) ===================== -->
     <section id="tab-danhmuc" hidden>
+      <div class="alert info" data-noperm="catalog.manage" hidden>Bạn đang ở chế độ chỉ xem. Quản lý là người sửa danh mục.</div>
       <nav class="subnav" id="dm-nav" role="tablist" aria-label="Các mục danh mục">
         <button type="button" role="tab" data-g="lich-chieu" aria-selected="true"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu</button>
         <button type="button" role="tab" data-g="phim" aria-selected="false" tabindex="-1"><i class="ph-film-strip" aria-hidden="true"></i> Phim</button>
@@ -667,8 +673,8 @@
             <div id="tt-table"></div>
             <h3 style="font-size: 13px; color: #005198; margin: 16px 0 8px;">NGÀY LỄ</h3>
             <form class="toolbar" data-on-submit="event.preventDefault(); saveHoliday()">
-              <input id="hd-date" type="date" required>
-              <input id="hd-name" placeholder="vd: Quốc khánh 2/9" style="flex: 1;">
+              <input id="hd-date" type="date" aria-label="Ngày lễ" required>
+              <input id="hd-name" aria-label="Tên ngày lễ" placeholder="vd: Quốc khánh 2/9" style="flex: 1;">
               <button class="btn primary">+ Thêm</button>
             </form>
             <div id="hd-list" class="hint"></div>
@@ -677,7 +683,7 @@
       </div>
 
       <div class="card" data-dm="lich-chieu">
-        <h2>Suất chiếu <small>tạo nhanh nhiều giờ × nhiều ngày · giá để trống = theo bảng giá; thiếu giá của một loại ghế thì suất không được tạo</small></h2>
+        <h2>Suất chiếu <small data-perm="catalog.manage">tạo nhanh nhiều giờ × nhiều ngày · giá để trống = theo bảng giá; thiếu giá của một loại ghế thì suất không được tạo</small></h2>
         <form class="form-grid" data-on-submit="event.preventDefault(); createShowtimes()" style="margin-bottom: 14px;">
           <label>Phim<select id="sc-movie" required></select></label>
           <label>Rạp<select id="sc-cinema" required></select></label>
@@ -715,18 +721,18 @@
           <div class="hint">Giữ nguyên giờ, phòng, phim, giá riêng. Bỏ qua suất đã có, đã qua giờ, phòng bận, phim đã ẩn.</div>
           <div id="cp-result" class="hint" style="margin-top: 6px;"></div>
         </details>
-        <h3 style="font-size: 15px; margin: 16px 0 8px;">Gợi ý điều chỉnh suất <small class="hint">lấp đầy 14 ngày qua tại rạp đang xem</small></h3>
-        <div id="sl-insights"><div class="empty">Đang tải…</div></div>
+        <h3 data-perm="catalog.manage" style="font-size: 15px; margin: 16px 0 8px;">Gợi ý điều chỉnh suất <small class="hint">lấp đầy 14 ngày qua tại rạp đang xem</small></h3>
+        <div id="sl-insights" data-perm="catalog.manage"><div class="empty">Đang tải…</div></div>
       </div>
 
       <div class="card" data-dm="phim">
-        <h2>Phim <small>bấm "Sửa" để nạp vào form</small></h2>
+        <h2>Phim <small data-perm="catalog.manage">bấm "Sửa" để nạp vào form</small></h2>
         <form class="form-grid" id="mv-form" data-on-submit="event.preventDefault(); saveMovie()" style="margin-bottom: 12px;">
           <label>Mã phim (để trống = tự tạo)<input id="mv-id" placeholder="vd: suzume"></label>
           <label>Tên phim<input id="mv-title" required></label>
           <label>Tên ngắn<input id="mv-short"></label>
-          <label>Phân loại tuổi<input id="mv-age" placeholder="P / T13 / T16 / T18"></label>
-          <label>Thời lượng (phút)<input id="mv-dur" type="number" min="1"></label>
+          <label>Phân loại tuổi<select id="mv-age"><option value="">Chưa phân loại</option><option value="P">P · mọi độ tuổi</option><option value="K">K · dưới 13 tuổi, đi cùng người lớn</option><option value="T13">T13 · từ 13 tuổi</option><option value="T16">T16 · từ 16 tuổi</option><option value="T18">T18 · từ 18 tuổi</option></select></label>
+          <label>Thời lượng (phút)<input id="mv-dur" type="number" min="1" max="600"></label>
           <label>Trạng thái<select id="mv-status"></select></label>
           <label>Thể loại · thời lượng · ngôn ngữ<input id="mv-meta"></label>
           <label>Ảnh poster (đường dẫn hoặc tải lên)<span class="up-row"><input id="mv-poster" placeholder="images/..."><button type="button" class="btn up-btn" data-on-click="uploadImage('mv-poster', 'poster', 800, 1200)"><i class="ph-upload-simple" aria-hidden="true"></i> Tải ảnh</button></span></label>
@@ -749,17 +755,17 @@
       </div>
       <div class="card" data-dm="phat-hanh">
         <h2>Nhà phát hành <small>đơn vị cung cấp phim cho rạp</small></h2>
-        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editDistributor('')">+ Thêm nhà phát hành</button></div>
+        <div class="toolbar" data-perm="catalog.manage"><button type="button" class="btn primary" data-on-click="editDistributor('')">+ Thêm nhà phát hành</button></div>
         <div id="nph-table"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" data-dm="phat-hanh">
         <h2>Hợp đồng phát hành <small>phim gắn hợp đồng chỉ xếp được suất trong thời gian được phép chiếu</small></h2>
-        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editContract('')">+ Thêm hợp đồng</button></div>
+        <div class="toolbar" data-perm="catalog.manage"><button type="button" class="btn primary" data-on-click="editContract('')">+ Thêm hợp đồng</button></div>
         <div id="hd-table"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" data-dm="combo">
         <h2>Combo bắp nước <small>bán trên web và tại quầy · đơn đã đặt giữ nguyên giá cũ</small></h2>
-        <div class="toolbar"><button type="button" class="btn primary" data-on-click="editCombo('')">+ Thêm combo</button></div>
+        <div class="toolbar" data-perm="catalog.manage"><button type="button" class="btn primary" data-on-click="editCombo('')">+ Thêm combo</button></div>
         <div id="cb-table"><div class="empty">Đang tải…</div></div>
       </div>
       <div class="card" data-dm="khuyen-mai">
@@ -774,8 +780,8 @@
           <label>Phải kèm bắp nước<select id="vc-combo"><option value="false">Không</option><option value="true">Có</option></select></label>
           <label>Chỉ thứ<span id="vc-days" style="display: flex; gap: 6px; flex-wrap: wrap; font-weight: 500; color: #0f172a;"></span></label>
           <label>Mô tả<input id="vc-label"></label>
-          <label>Tổng lượt tối đa<input id="vc-max" type="number" min="1" placeholder="không giới hạn"></label>
-          <label>Lượt / khách<input id="vc-per" type="number" min="1" placeholder="không giới hạn"></label>
+          <label>Tổng lượt tối đa<input id="vc-max" type="number" min="1" placeholder="nhập ít nhất một giới hạn"></label>
+          <label>Lượt / khách<input id="vc-per" type="number" min="1" placeholder="nhập ít nhất một giới hạn"></label>
           <label>Bắt đầu<input id="vc-start" type="datetime-local"></label>
           <label>Kết thúc<input id="vc-end" type="datetime-local"></label>
           <label>Đang áp dụng<select id="vc-active"><option value="true">Có</option><option value="false">Tạm dừng</option></select></label>
@@ -824,7 +830,7 @@
       </div>
 
       <!-- Đợt 6: email ưu đãi theo nhóm khách (chỉ khách đã đồng ý nhận) -->
-      <div class="card" data-dm="khuyen-mai">
+      <div class="card" data-dm="khuyen-mai" data-perm="catalog.manage">
         <h2>Email ưu đãi <small id="cm-sub">chỉ gửi cho khách đã đồng ý nhận · mỗi thư có link hủy đăng ký · gõ {ten} để chèn tên khách</small></h2>
         <form class="form-grid" data-on-submit="event.preventDefault(); sendCampaign()">
           <label>Nhóm khách<select id="cm-seg" data-on-change="cmParam(); previewCampaign()"></select></label>
@@ -839,7 +845,7 @@
       </div>
 
       <div class="card" data-dm="rap-phong">
-        <h2>Cụm rạp <small>bấm "Sửa" ở bảng để nạp vào form</small></h2>
+        <h2>Cụm rạp <small data-perm="catalog.manage">bấm "Sửa" ở bảng để nạp vào form</small></h2>
         <form class="form-grid" id="cn-form" data-on-submit="event.preventDefault(); saveCinema()" style="margin-bottom: 12px;">
           <label>Mã (để trống = tự tạo)<input id="cn-id"></label>
           <label>Tên rạp<input id="cn-name" required></label>
@@ -859,7 +865,7 @@
 
       <!-- Đợt 3: phòng chiếu có sơ đồ ghế riêng -->
       <div class="card" data-dm="rap-phong">
-        <h2>Phòng chiếu & sơ đồ ghế <small>mỗi dòng một hàng: "Hàng Loại Số-ghế [gap vị-trí-lối-đi] [off ghế-bỏ-trống]". Loại: standard, vip, sweetbox (ghế đôi, số = số cặp)</small></h2>
+        <h2>Phòng chiếu & sơ đồ ghế <small data-perm="catalog.manage">mỗi dòng một hàng: "Hàng Loại Số-ghế [gap vị-trí-lối-đi] [off ghế-bỏ-trống]". Loại: standard, vip, sweetbox (ghế đôi, số = số cặp)</small></h2>
         <form class="form-grid" id="rm-form" data-on-submit="event.preventDefault(); saveRoom()" style="margin-bottom: 12px;">
           <input type="hidden" id="rm-id">
           <label>Rạp<select id="rm-cinema" required></select></label>
@@ -987,36 +993,36 @@
       </div>
       <div class="grid2" data-perm="refund.view">
         <div class="card">
-          <h2>Tham số vận hành <small>giữ ghế, chờ ngân hàng báo, lịch tự kiểm tra đơn (SOP 6.5.3)</small></h2>
+          <h2>Tham số vận hành <small>giữ ghế, chờ ngân hàng báo, lịch tự kiểm tra đơn</small></h2>
           <div id="config" class="kv"></div>
           <div class="row-actions">
-            <button class="btn primary" data-on-click="runJob(false)"><i class="ph-play" aria-hidden="true"></i> Chạy Job đối soát (đơn đến hạn)</button>
+            <button class="btn primary" data-on-click="runJob(false)"><i class="ph-play" aria-hidden="true"></i> Chạy đối soát (đơn đến hạn)</button>
             <button class="btn" data-on-click="runJob(true)"><i class="ph-lightning" aria-hidden="true"></i> Kiểm tra ngay mọi đơn hết hạn giữ ghế</button>
           </div>
           <div id="job-result" class="hint" style="margin-top: 8px;"></div>
         </div>
         <div class="card" id="it-sandbox">
-          <h2>Sandbox mô phỏng <small>dùng để chạy kịch bản UAT, không chuyển tiền thật</small></h2>
+          <h2>Mô phỏng thanh toán <small>dùng để chạy thử các tình huống, không chuyển tiền thật</small></h2>
           <div class="row-actions" style="align-items: center;">
             Mã đơn <input aria-label="BCxxxxxxxxxx" id="sb-code" class="mono" placeholder="BCxxxxxxxxxx" style="width: 160px; text-transform: uppercase;">
           </div>
           <div class="sb">
             <button class="btn" data-on-click="sb('SHIFT', { minutes: 2 })"><i class="ph-fast-forward" aria-hidden="true"></i> +2 phút</button>
             <button class="btn" data-on-click="sb('SHIFT', { minutes: 10 })"><i class="ph-fast-forward" aria-hidden="true"></i> +10 phút</button>
-            <button class="btn" data-on-click="sb('SHIFT', { minutes: 30 })"><i class="ph-fast-forward" aria-hidden="true"></i> +30 phút (1 chu kỳ Job)</button>
+            <button class="btn" data-on-click="sb('SHIFT', { minutes: 30 })"><i class="ph-fast-forward" aria-hidden="true"></i> +30 phút (1 chu kỳ đối soát)</button>
             <button class="btn" data-on-click="sb('SHIFT', { minutes: 1440 })"><i class="ph-fast-forward" aria-hidden="true"></i> +24 giờ</button>
           </div>
           <div class="sb">
             <button class="btn" data-on-click="sb('SLOW_BANK')"><i class="ph-hourglass-medium" aria-hidden="true"></i> Ngân hàng chậm 12 phút</button>
-            <button class="btn" data-on-click="sb('NETWORK_LAG')"><i class="ph-broadcast" aria-hidden="true"></i> Webhook thất lạc</button>
+            <button class="btn" data-on-click="sb('NETWORK_LAG')"><i class="ph-broadcast" aria-hidden="true"></i> Tin báo tiền thất lạc</button>
             <button class="btn" data-on-click="sb('LATE')"><i class="ph-hourglass-medium" aria-hidden="true"></i> Tiền về sau hạn</button>
             <button class="btn" data-on-click="sb('SEAT_TAKEN')"><i class="ph-armchair" aria-hidden="true"></i> Khách khác mua mất ghế</button>
             <button class="btn" data-on-click="sb('MISMATCH')">≠ Sai số tiền</button>
-            <button class="btn" data-on-click="sb('DUP_WEBHOOK')"><i class="ph-repeat" aria-hidden="true"></i> Webhook gửi trùng</button>
+            <button class="btn" data-on-click="sb('DUP_WEBHOOK')"><i class="ph-repeat" aria-hidden="true"></i> Tin báo tiền gửi trùng</button>
           </div>
           <div class="sb">
-            <button class="btn" data-on-click="sb('REFUND_FAIL', { times: 1 })">Refund API lỗi 1 lần</button>
-            <button class="btn" data-on-click="sb('REFUND_FAIL', { times: 99 })">Refund API lỗi liên tục</button>
+            <button class="btn" data-on-click="sb('REFUND_FAIL', { times: 1 })">Lệnh hoàn lỗi 1 lần</button>
+            <button class="btn" data-on-click="sb('REFUND_FAIL', { times: 99 })">Lệnh hoàn lỗi liên tục</button>
             <button class="btn" data-on-click="sb('NO_SOURCE')">Không có tài khoản nguồn</button>
             <button class="btn" data-on-click="sb('SHOWTIME', { minutes: 20 })">Giờ chiếu còn 20 phút</button>
             <button class="btn" data-on-click="sb('UNMATCHED')">Tiền vào không mã đơn</button>
@@ -1029,7 +1035,7 @@
         <div id="orders"></div>
       </div>
       <div class="card" data-perm="refund.view">
-        <h2>Nhật ký gọi API cổng thanh toán <small>mỗi lần hệ thống hỏi / nhận tin từ cổng thanh toán (NFR-13)</small></h2>
+        <h2>Nhật ký gọi API cổng thanh toán <small>mỗi lần hệ thống hỏi / nhận tin từ cổng thanh toán</small></h2>
         <div id="logs"></div>
       </div>
     </section>

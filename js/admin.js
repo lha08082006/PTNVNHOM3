@@ -32,8 +32,8 @@ function setCsFilter(k) { csFilter = k; renderCsRefunds(); }
 const selected = new Set();
 let csVisible = [];
 
-// Quyền của nhân viên đang đăng nhập (MANAGER = '*')
-// Đã có tài khoản Quản trị thì máy chủ trả thêm '-staff.manage', '-params.manage' cho Quản lý
+// Quyền của nhân viên đang đăng nhập (MANAGER = '*'). Việc đã có người đúng vai trò làm thì máy chủ trả thêm '-quyền'
+// (ví dụ '-refund.pay' khi rạp có Kế toán): Quản lý chỉ xem phần đó, không có nút thao tác
 const can = (perm) => !!ME && !ME.perms.includes('-' + perm) && (ME.perms.includes('*') || ME.perms.includes(perm));
 const isManager = () => !!ME && ME.role === 'MANAGER';
 // Tab hiển thị theo vai trò
@@ -43,7 +43,7 @@ const TAB_RULE = {
   ketoan: () => can('refund.pay') || can('report.view'),
   quay: () => can('ticket.checkin'),
   banve: () => can('counter.sell'),
-  it: () => can('system'), nhansu: () => can('staff.manage') || can('audit.view'), danhmuc: () => can('catalog.manage')
+  it: () => can('system'), nhansu: () => can('staff.manage') || can('audit.view'), danhmuc: () => can('catalog.view')
 };
 const TK_LABEL = { GENERAL: 'Yêu cầu hỗ trợ', PAYMENT_REPORT: 'Khách báo lỗi', MANUAL_REVIEW: 'Hoàn tiền thủ công', DATA_MISMATCH: 'Dữ liệu lệch', UNMATCHED_TX: 'Tiền không khớp đơn' };
 const TK_STATUS = { OPEN: 'Mới / cần xử lý', WAITING_CUSTOMER: 'Chờ khách cập nhật', WAITING_ACCOUNTING: 'Chờ Kế toán' };
@@ -377,7 +377,9 @@ async function enter() {
   document.getElementById('tabs').style.display = 'flex';
   document.querySelectorAll('#tabs button[data-tab]').forEach(btn => { btn.hidden = !canTab(btn.dataset.tab); });
   document.querySelectorAll('#tabs .nav-group').forEach(g => { g.hidden = ![...g.querySelectorAll('button[data-tab]')].some(b => !b.hidden); });
-  document.querySelectorAll('main [data-perm]').forEach(el => { el.hidden = !can(el.dataset.perm); }); // thẻ trong tab chỉ dành cho người có quyền
+  document.querySelectorAll('main [data-perm]').forEach(el => { el.hidden = !can(el.dataset.perm); }); // thẻ, nút trong tab chỉ dành cho người có quyền
+  document.querySelectorAll('main [data-noperm]').forEach(el => { el.hidden = can(el.dataset.noperm); }); // dòng "chỉ xem" cho người không có quyền
+  document.getElementById('tab-danhmuc').classList.toggle('view-only', !can('catalog.manage'));
   const visible = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden);
   document.getElementById('nav-toggle').hidden = visible.length <= 1;
   try { await load(); } catch (e) { if (!ME) throw e; toast('Không tải được dữ liệu: ' + e.message, 'danger'); }
@@ -553,7 +555,7 @@ async function loadDashboard() {
   };
   kp.innerHTML = [
     [vnd(k.revenue), 'Doanh thu (vé + bắp nước)', delta(k.revenue, p.revenue, true)],
-    [vnd(k.net), 'Doanh thu thuần (trừ tiền hoàn do hủy / sự cố)', k.reversal ? `<span class="delta same">đã trừ ${vnd(k.reversal)}</span>` : ''],
+    [vnd(k.net), 'Doanh thu thuần (gồm tiền giữ lại khi khách hủy vé)', `<span class="delta same">${k.kept ? 'gồm ' + vnd(k.kept) + ' tiền giữ lại' : 'không có tiền giữ lại trong kỳ'}</span>`],
     [numTxt(k.tickets), 'Vé đã bán', delta(k.tickets, p.tickets)],
     [numTxt(k.orders), 'Đơn đã xuất vé', delta(k.orders, p.orders)]
   ].map(([v, l, extra]) => `<div class="kpi"><b>${v}</b><span>${l}</span>${extra ? '<div>' + extra + '</div>' : ''}</div>`).join('');
@@ -872,6 +874,7 @@ let PRICING = null;
 const DOWS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 async function loadPricing() {
   PRICING = await api('admin?action=pricing');
+  const edits = can('catalog.manage');
   const prd = document.getElementById('pr-days');
   if (!prd.querySelector('.pr-day')) prd.innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<label style="display: inline-flex; gap: 3px; align-items: center;"><input type="checkbox" value="${d}" class="pr-day">${DOWS[d]}</label>`).join('');
   const daysText = (r) => (r.holiday ? 'Ngày lễ' + ((r.days || []).length ? ' + ' : '') : '') + ((r.days || []).length === 7 ? 'Mọi ngày' : (r.days || []).map(d => DOWS[d]).join(', '));
@@ -880,10 +883,10 @@ async function loadPricing() {
           <td>${[r.price_standard, r.price_vip, r.price_sweetbox].map(v => v ? vnd(v) : '—').join(' / ')}</td><td>${r.priority}</td>
           <td class="row-actions"><button class="btn" data-on-click="editRule('${r.id}')">Sửa</button><button class="btn danger" data-on-click="deleteRule('${r.id}')">Xóa</button></td></tr>`).join('')
   }</tbody></table><p class="hint">Giá mặc định khi không quy tắc nào khớp: ${vnd(PRICING.default_prices.standard)} / ${vnd(PRICING.default_prices.vip)} / ${vnd(PRICING.default_prices.sweetbox)}.</p>`;
-  document.getElementById('tt-table').innerHTML = `<table><thead><tr><th>Loại vé</th><th>Giảm</th><th>Ghi chú (hiện cho khách & quầy)</th><th></th></tr></thead><tbody>${
-    PRICING.ticket_types.map(t => `<tr class="${t.active === false ? 'inactive' : ''}"><td><input id="tt-label-${t.id}" value="${esc(t.label)}" style="width: 120px;"><div class="hint mono">${t.id}</div></td>
-          <td>${t.id === 'ADULT' ? '—' : `<input id="tt-off-${t.id}" type="number" step="1000" min="0" value="${t.off}" style="width: 90px;">`}</td>
-          <td><input id="tt-note-${t.id}" value="${esc(t.note || '')}" style="width: 100%;"></td>
+  document.getElementById('tt-table').innerHTML = !edits ? nvTable(['Loại vé', 'Giảm', 'Ghi chú (hiện cho khách & quầy)'], PRICING.ticket_types.map(t => `<tr class="${t.active === false ? 'inactive' : ''}"><td><b>${esc(t.label)}</b></td><td>${t.id === 'ADULT' ? '—' : vnd(t.off)}</td><td>${esc(t.note || '')}</td></tr>`), 'Chưa có loại vé.') : `<table><thead><tr><th>Loại vé</th><th>Giảm</th><th>Ghi chú (hiện cho khách & quầy)</th><th></th></tr></thead><tbody>${
+    PRICING.ticket_types.map(t => `<tr class="${t.active === false ? 'inactive' : ''}"><td><input id="tt-label-${t.id}" aria-label="Tên loại vé ${t.id}" value="${esc(t.label)}" style="width: 120px;"><div class="hint mono">${t.id}</div></td>
+          <td>${t.id === 'ADULT' ? '—' : `<input id="tt-off-${t.id}" aria-label="Số tiền giảm của loại vé ${t.id}" type="number" step="1000" min="0" value="${t.off}" style="width: 90px;">`}</td>
+          <td><input id="tt-note-${t.id}" aria-label="Ghi chú của loại vé ${t.id}" value="${esc(t.note || '')}" style="width: 100%;"></td>
           <td class="row-actions"><button class="btn" data-on-click="saveTicketType('${t.id}')">Lưu</button>${t.id === 'ADULT' ? '' : `<button class="btn ${t.active === false ? 'ok' : 'danger'}" data-on-click="saveTicketType('${t.id}', ${t.active === false})">${t.active === false ? 'Bật' : 'Tắt'}</button>`}</td></tr>`).join('')
   }</tbody></table>`;
   document.getElementById('hd-list').innerHTML = PRICING.holidays.length
@@ -1062,13 +1065,16 @@ const deletePost = (id) => act(async () => {
 
 // ---- Danh mục chia mục con (Đợt 11, thêm nhà phát hành và combo ở Đợt 12): mỗi lúc một nhóm thẻ, có đường dẫn riêng admin.html#danhmuc/<mục> ----
 const DM_GROUPS = ['lich-chieu', 'phim', 'phat-hanh', 'combo', 'gia-ve', 'khuyen-mai', 'noi-dung', 'rap-phong'];
+// Người chỉ xem (Kế toán, CSKH): không có Banner & tin tức; mục Voucher chỉ cho vai trò được xem khuyến mãi
+const dmAllowed = (g) => DM_GROUPS.includes(g) && (can('catalog.manage') || (g !== 'noi-dung' && (g !== 'khuyen-mai' || can('promo.view'))));
 function dmShow(g, focusTab) {
-  if (!DM_GROUPS.includes(g)) g = 'lich-chieu';
+  if (!dmAllowed(g)) g = 'lich-chieu';
   const changed = dmGroup !== g;
   dmGroup = g;
-  document.querySelectorAll('#tab-danhmuc [data-dm]').forEach(el => { el.hidden = el.dataset.dm !== g; });
+  document.querySelectorAll('#tab-danhmuc [data-dm]').forEach(el => { el.hidden = el.dataset.dm !== g || !!(el.dataset.perm && !can(el.dataset.perm)); });
   document.querySelectorAll('#dm-nav [role="tab"]').forEach(b => {
     const on = b.dataset.g === g;
+    b.hidden = !dmAllowed(b.dataset.g);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.tabIndex = on ? 0 : -1;
     if (on && focusTab) b.focus();
@@ -1081,11 +1087,11 @@ function dmShow(g, focusTab) {
 }
 document.querySelectorAll('#dm-nav [role="tab"]').forEach(b => { b.onclick = () => dmShow(b.dataset.g); });
 document.getElementById('dm-nav').addEventListener('keydown', (e) => {
-  const i = DM_GROUPS.indexOf(dmGroup);
-  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? DM_GROUPS.length - 1 : null;
+  const list = DM_GROUPS.filter(dmAllowed), i = list.indexOf(dmGroup);
+  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : null;
   if (n == null) return;
   e.preventDefault();
-  dmShow(DM_GROUPS[(n + DM_GROUPS.length) % DM_GROUPS.length], true);
+  dmShow(list[(n + list.length) % list.length], true);
 });
 // Thanh "Đang sửa …" phía trên form, có nút Hủy sửa; label rỗng = bỏ thanh (form về chế độ thêm mới)
 function markEditing(formId, label, cancelFn) {
@@ -1100,7 +1106,8 @@ function markEditing(formId, label, cancelFn) {
   bar.querySelector('button').onclick = cancelFn;
   bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-// Khóa ô mã khi đang sửa (đổi mã sẽ thành tạo bản ghi mới)
+// Khóa ô mã khi đang sửa (đổi mã sẽ thành tạo bản ghi mới). Ô mã không khóa = đang thêm mới, máy chủ sẽ không ghi đè lên mã đã có
+const isNewForm = (id) => !document.getElementById(id).readOnly;
 const lockId = (id, on) => { const el = document.getElementById(id); if (el) { el.readOnly = on; el.title = on ? 'Không đổi mã khi đang sửa – muốn tạo mới thì bấm Hủy sửa' : ''; } };
 const MV_FIELDS = ['mv-id', 'mv-title', 'mv-short', 'mv-age', 'mv-dur', 'mv-meta', 'mv-poster', 'mv-format', 'mv-badge', 'mv-genre', 'mv-lang', 'mv-release', 'mv-director', 'mv-cast', 'mv-trailer', 'mv-synopsis'];
 function resetMovieForm() {
@@ -1123,7 +1130,7 @@ function resetCinemaForm() {
 
 async function loadCatalog() {
   loadPricing().catch(e => console.warn(e)); loadCombos(); loadDist();
-  loadBanners().catch(e => { document.getElementById('bn-table').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+  if (can('catalog.manage')) loadBanners().catch(e => { document.getElementById('bn-table').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
   CAT = await api('admin?action=catalog');
   const opt = (rows, label, sel) => rows.map(r => `<option value="${esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${esc(label(r))}</option>`).join('');
   document.getElementById('sc-movie').innerHTML = opt(CAT.movies.filter(m => m.status !== 'HIDDEN'), m => m.title, val('sc-movie'));
@@ -1165,11 +1172,12 @@ async function loadCatalog() {
           <td>${c.active ? pill('Hoạt động', 'ok') : pill('Tạm đóng', 'muted')}</td>
           <td><button class="btn" data-on-click="editCinema('${esc(c.id)}')">Sửa</button></td></tr>`).join('')}</tbody></table>`;
   await loadShowtimeList();
+  if (!can('catalog.manage')) return;
   await loadPosts();
   loadCampaigns();
 }
 // Lịch dạng bảng (Đợt 6): mỗi hàng một phòng, trục ngang 08:00 → 02:00 hôm sau
-let SL = [];
+let SL = [], SL_GAP = 25; // SL_GAP: số phút quảng cáo + dọn phòng, máy chủ gửi kèm danh sách suất
 function toggleGrid() {
   const g = document.getElementById('sl-grid');
   g.hidden = !g.hidden;
@@ -1184,13 +1192,13 @@ function renderGrid() {
   const mins = (s) => { const [h, m] = s.time.split(':').map(Number); const v = h * 60 + m; return v < START ? v + 1440 : v; };
   const rooms = [...new Set(SL.map(s => s.room))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
   const hue = (k) => [...String(k)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  // Suất chồng giờ trong cùng phòng (giờ chiếu + 15 phút dọn phòng) -> viền đỏ để Quản lý sửa
+  // Suất chồng giờ trong cùng phòng (quảng cáo + phim + dọn phòng, theo tham số hệ thống) -> viền đỏ để Quản lý sửa
   const clash = new Set();
   rooms.forEach(r => {
     const list = SL.filter(s => s.room === r && s.active).sort((x, y) => mins(x) - mins(y));
     for (let i = 1; i < list.length; i++) {
       const prev = list[i - 1];
-      if (mins(list[i]) < mins(prev) + ((prev.movie && prev.movie.duration_min) || 120) + 15) { clash.add(prev.id); clash.add(list[i].id); }
+      if (mins(list[i]) < mins(prev) + ((prev.movie && prev.movie.duration_min) || 120) + SL_GAP) { clash.add(prev.id); clash.add(list[i].id); }
     }
   });
   const ticks = Array.from({ length: 19 }, (_, i) => { const h = (8 + i) % 24; return `<span style="position:absolute;left:${i / 18 * 100}%;font-size:11px;color:#64748b;transform:translateX(-50%)">${String(h).padStart(2, '0')}h</span>`; }).join('');
@@ -1284,9 +1292,9 @@ async function runCampaign(id) {
 
 async function loadShowtimeList() {
   const r = await api('admin?action=showtime_list&cinema=' + encodeURIComponent(val('sl-cinema')) + '&date=' + encodeURIComponent(val('sl-date')));
-  SL = r.showtimes;
+  SL = r.showtimes; if (r.gap_min != null) SL_GAP = r.gap_min;
   renderGrid();
-  loadInsights();
+  if (can('catalog.manage')) loadInsights();
   if (!val('cp-from')) { document.getElementById('cp-from').value = val('sl-date'); document.getElementById('cp-to').value = CAT.today ? new Date(new Date(val('sl-date') + 'T00:00:00Z').getTime() + 7 * 864e5).toISOString().slice(0, 10) : ''; }
   const now = Date.now();
   document.getElementById('sl-table').innerHTML = r.showtimes.length ? `<table><thead><tr><th>Giờ</th><th>Phim</th><th>Định dạng / phòng</th><th>Giá (thường / VIP / đôi)</th><th>Ghế đã bán/giữ</th><th>Trạng thái</th><th></th></tr></thead><tbody>${
@@ -1298,8 +1306,8 @@ async function loadShowtimeList() {
       return `<tr class="${x.active ? '' : 'inactive'}">
           <td><b>${x.time}</b></td><td>${esc(x.movie.title)}</td><td>${esc(x.format)}<div class="hint">${esc(x.room)}</div></td>
           <td>${vnd(x.prices.standard)} / ${vnd(x.prices.vip)} / ${vnd(x.prices.sweetbox)}</td><td>${sold} / ${x.seats_total}</td>
-          <td>${x.cancelled ? pill('Đã hủy', 'danger') : past ? (running ? pill('Đang chiếu', 'info') : pill('Đã chiếu', 'muted')) : x.active ? pill('Đang bán', 'ok') : pill('Ngừng bán', 'danger')}</td>
-          <td class="row-actions">${past || x.cancelled ? '' : `<button class="btn ${x.active ? '' : 'ok'}" data-on-click="toggleShowtime('${x.id}', ${!x.active})">${x.active ? 'Ngừng bán' : 'Mở bán lại'}</button>`}${x.cancelled || (past && !running) ? '' : `<button class="btn danger" data-on-click="cancelShowtime('${x.id}')">Hủy suất</button>`}</td></tr>`; }).join('')
+          <td>${x.cancelled ? pill('Đã hủy', 'danger') : past ? (running ? pill('Đang chiếu', 'info') : pill('Đã chiếu', 'muted')) : x.active ? pill('Đang bán', 'ok') : pill(x.paused ? 'Ngừng bán' : x.off_reason || 'Ngừng bán', 'danger')}</td>
+          <td class="row-actions">${past || x.cancelled ? '' : `<button class="btn ${x.paused ? 'ok' : ''}" data-on-click="toggleShowtime('${x.id}', ${!!x.paused})">${x.paused ? 'Mở bán lại' : 'Ngừng bán'}</button>`}${x.cancelled || (past && !running) ? '' : `<button class="btn danger" data-on-click="cancelShowtime('${x.id}')">Hủy suất</button>`}</td></tr>`; }).join('')
   }</tbody></table>` : '<div class="empty">Rạp chưa có suất chiếu nào trong ngày này.</div>';
 }
 const createShowtimes = () => act(async () => {
@@ -1321,7 +1329,7 @@ const toggleShowtime = (id, active) => act(async () => {
 function editMovie(id) {
   const m = CAT.movies.find(x => x.id === id);
   const set = (k, v) => { document.getElementById(k).value = v == null ? '' : v; };
-  set('mv-id', m.id); set('mv-title', m.title); set('mv-short', m.short_title); set('mv-age', m.age); set('mv-dur', m.duration_min);
+  set('mv-id', m.id); set('mv-title', m.title); set('mv-short', m.short_title); set('mv-age', String(m.age || '').toUpperCase()); set('mv-dur', m.duration_min);
   set('mv-status', m.status || 'NOW'); set('mv-meta', m.meta); set('mv-poster', m.poster); set('mv-format', m.format); set('mv-badge', m.badge);
   set('mv-genre', m.genre); set('mv-lang', m.language); set('mv-release', m.release_date); set('mv-director', m.director);
   set('mv-cast', m.cast_list); set('mv-trailer', m.trailer); set('mv-synopsis', m.synopsis); setMovieContract(m);
@@ -1329,12 +1337,13 @@ function editMovie(id) {
   markEditing('mv-form', 'phim "' + m.title + '"', resetMovieForm);
 }
 const saveMovie = () => act(async () => {
-  await post('movie_save', { id: val('mv-id'), title: val('mv-title'), short_title: val('mv-short'), age: val('mv-age'), duration_min: val('mv-dur'),
+  const r = await post('movie_save', { is_new: isNewForm('mv-id'), id: val('mv-id'), title: val('mv-title'), short_title: val('mv-short'), age: val('mv-age'), duration_min: val('mv-dur'),
     status: val('mv-status'), meta: val('mv-meta'), poster: val('mv-poster'), format: val('mv-format'), badge: val('mv-badge'),
     genre: val('mv-genre'), language: val('mv-lang'), release_date: val('mv-release'), director: val('mv-director'), cast: val('mv-cast'),
     trailer: val('mv-trailer'), synopsis: val('mv-synopsis'), ...movieContractPayload() });
   resetMovieForm();
   await loadCatalog();
+  if (r.warning) toast(r.warning, 'warn', 0);
 }, 'Đã lưu phim');
 const DOW_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // Mô tả voucher có điều kiện cho bảng danh mục
@@ -1361,7 +1370,7 @@ function editVoucher(id) {
   markEditing('vc-form', 'voucher ' + v.id, resetVoucherForm);
 }
 const saveVoucher = () => act(async () => {
-  await post('voucher_save', { code: val('vc-code'), kind: val('vc-kind'), percent: val('vc-percent'), max_discount: val('vc-maxd'), min_total: val('vc-min'),
+  await post('voucher_save', { is_new: isNewForm('vc-code'), code: val('vc-code'), kind: val('vc-kind'), percent: val('vc-percent'), max_discount: val('vc-maxd'), min_total: val('vc-min'),
     need_combo: val('vc-combo') === 'true', weekdays: vcDays(), discount: val('vc-discount'), label: val('vc-label'), max_uses: val('vc-max'), per_customer: val('vc-per'),
     starts_at: val('vc-start') ? new Date(val('vc-start')).toISOString() : '', ends_at: val('vc-end') ? new Date(val('vc-end')).toISOString() : '', active: val('vc-active') === 'true' });
   resetVoucherForm();
@@ -1420,10 +1429,11 @@ function editCinema(id) {
   markEditing('cn-form', c.name, resetCinemaForm);
 }
 const saveCinema = () => act(async () => {
-  await post('cinema_save', { id: val('cn-id'), name: val('cn-name'), city: val('cn-city'), address: val('cn-address'), active: val('cn-active') === 'true', lat: val('cn-lat'), lng: val('cn-lng'),
+  const r = await post('cinema_save', { is_new: isNewForm('cn-id'), id: val('cn-id'), name: val('cn-name'), city: val('cn-city'), address: val('cn-address'), active: val('cn-active') === 'true', lat: val('cn-lat'), lng: val('cn-lng'),
     phone: val('cn-phone'), image: val('cn-image'), intro: val('cn-intro'), amenities: val('cn-amenities') });
   resetCinemaForm();
   await loadCatalog();
+  if (r.warning) toast(r.warning, 'warn', 0);
 }, 'Đã lưu rạp');
 
 // ---------------- NHÂN SỰ & NHẬT KÝ (Quản lý) ----------------
@@ -1446,7 +1456,7 @@ async function loadStaff() {
   renderAudit();
 }
 const AUDIT_LABEL = { login: 'Đăng nhập', send_to_accounting: 'Gửi Kế toán', accounting_reject: 'Trả về nhân viên', accounting_paid: 'Duyệt chi', decide: 'Đối chiếu hồ sơ',
-  remind: 'Nhắc khách', confirm_done: 'Xác nhận hoàn tất', resolve_ticket: 'Đóng phiếu', ticket_reply: 'Trả lời khách', run_job: 'Chạy Job', staff_create: 'Thêm nhân viên', staff_update: 'Sửa nhân viên',
+  refund_adjust: 'Sửa hồ sơ hoàn tiền', remind: 'Nhắc khách', confirm_done: 'Xác nhận hoàn tất', resolve_ticket: 'Đóng phiếu', ticket_reply: 'Trả lời khách', run_job: 'Chạy đối soát', staff_create: 'Thêm nhân viên', staff_update: 'Sửa nhân viên',
   movie_save: 'Lưu phim', ticket_type_save: 'Sửa loại vé', post_save: 'Lưu tin / ưu đãi', post_delete: 'Xóa tin / ưu đãi', price_rule_save: 'Lưu quy tắc giá', price_rule_delete: 'Xóa quy tắc giá', holiday_save: 'Thêm ngày lễ', holiday_delete: 'Xóa ngày lễ', dashboard: 'Xem tổng quan', cinema_save: 'Lưu rạp', showtime_create: 'Tạo suất chiếu', room_save: 'Lưu phòng chiếu', showtime_copy: 'Sao chép lịch chiếu', campaign_create: 'Gửi email ưu đãi', review_hide: 'Ẩn/hiện đánh giá', event_update: 'Cập nhật yêu cầu thuê rạp', invoice_issue: 'Xác nhận đã xuất hóa đơn', invoice_cancel: 'Hủy yêu cầu hóa đơn', showtime_update: 'Sửa suất chiếu', voucher_save: 'Lưu voucher', checkin: 'Soát vé',
   change_password: 'Đổi mật khẩu', totp_setup: 'Tạo mã bảo mật 2 lớp', totp_enable: 'Bật bảo mật 2 lớp', totp_disable: 'Tắt bảo mật 2 lớp', staff_reset_2fa: 'Đặt lại bảo mật 2 lớp của nhân viên', ticket_assign: 'Nhận / trả phiếu', ticket_note: 'Ghi chú nội bộ phiếu', staff_resend_ticket: 'Gửi lại vé cho khách', accounting_paid_batch: 'Đã chi hàng loạt', day_close: 'Chốt sổ ngày', day_reopen: 'Mở lại sổ ngày', payout_csv: 'Xuất bảng kê chuyển khoản', bootstrap_manager: 'Tạo Quản lý đầu tiên',
   showtime_cancel: 'Hủy suất chiếu', counter_refund_paid: 'Xác nhận hoàn tiền tại quầy', invoice_adjust: 'Nhập hóa đơn điều chỉnh', distributor_save: 'Lưu nhà phát hành', contract_save: 'Lưu hợp đồng phát hành', combo_save: 'Lưu combo', param_save: 'Sửa tham số hệ thống',
@@ -1485,7 +1495,7 @@ const updateStaff = (id, patch) => act(async () => {
   if (patch.active === false && !(await uiConfirm({ title: 'Khóa tài khoản ' + (x.full_name || '') + '?', body: 'Nhân viên bị đăng xuất ngay và không đăng nhập được nữa cho tới khi mở khóa.', confirmLabel: 'Khóa tài khoản', danger: true }))) return CANCEL;
   // Đổi vai trò là đổi quyền ngay lập tức -> luôn hỏi lại (trước đây chọn nhầm trong danh sách là áp dụng luôn)
   if (patch.role && !(await uiConfirm({ title: `Đổi vai trò của ${x.full_name || ''}?`, confirmLabel: 'Đổi vai trò', danger: ['MANAGER', 'ADMIN'].includes(patch.role),
-    body: kvHtml([['Từ', esc(ROLES[x.role] || x.role || '')], ['Thành', '<b>' + esc(ROLES[patch.role] || patch.role) + '</b>']]) + (patch.role === 'MANAGER' ? '<p>Quản lý có <b>toàn quyền nghiệp vụ</b>: danh mục, báo cáo, hủy suất, sao lưu dữ liệu khách hàng.</p>'
+    body: kvHtml([['Từ', esc(ROLES[x.role] || x.role || '')], ['Thành', '<b>' + esc(ROLES[patch.role] || patch.role) + '</b>']]) + (patch.role === 'MANAGER' ? '<p>Quản lý sửa được <b>danh mục, giá vé, khuyến mãi</b>, hủy suất, soát vé, xem báo cáo và sao lưu dữ liệu khách hàng. Hoàn tiền, đối soát ca, phiếu hỗ trợ và bán vé tại quầy thì chỉ làm khi rạp chưa có tài khoản đúng vai trò.</p>'
       : patch.role === 'ADMIN' ? '<p>Khi có tài khoản Quản trị, <b>chỉ Quản trị</b> quản lý tài khoản và tham số hệ thống; Quản lý không còn hai quyền này.</p>' : '<p>Quyền của nhân viên thay đổi ngay khi lưu.</p>') }))) { await loadStaff(); return CANCEL; }
   try { await post('staff_update', { id, ...patch }); } catch (e) { await loadStaff().catch(() => {}); throw e; } // lỗi: vẽ lại theo dữ liệu thật
   await loadStaff();
@@ -1514,7 +1524,7 @@ async function loadEvents() {
             <td><b>${esc(x.contact_name)}</b>${x.company ? '<div class="hint">' + esc(x.company) + '</div>' : ''}<div class="hint mono">${esc(x.phone)}${x.email ? ' · ' + esc(x.email) : ''}</div></td>
             <td>${esc(x.cinema_name || 'Chưa chọn rạp')}<div class="hint">${x.date ? x.date.split('-').reverse().join('/') : 'Chưa chọn ngày'}${x.time ? ' ' + esc(x.time) : ''}${x.movie_title ? ' · ' + esc(x.movie_title) : ''}</div>${x.note ? '<div class="hint">' + esc(x.note) + '</div>' : ''}</td>
             <td>${x.guests}</td><td>${x.quote_amount ? vnd(x.quote_amount) : '—'}</td><td>${pill(EVENTS.statuses[x.status] || x.status, tone[x.status])}</td>
-            <td style="white-space: nowrap;">${['DONE', 'CANCELLED'].includes(x.status) ? '' : `
+            <td style="white-space: nowrap;">${['DONE', 'CANCELLED'].includes(x.status) || !can('ticket.resolve') ? '' : `
               ${x.status !== 'CONFIRMED' ? `<button class="btn" data-on-click="eventQuote('${esc(x.code)}')">Báo giá</button>` : ''}
               ${x.status === 'QUOTED' ? `<button class="btn ok" data-on-click="eventSet('${esc(x.code)}', 'CONFIRMED')">Chốt</button>` : ''}
               ${x.status === 'CONFIRMED' ? `<button class="btn ok" data-on-click="eventSet('${esc(x.code)}', 'DONE')">Đã tổ chức</button>` : ''}
@@ -1552,7 +1562,7 @@ async function loadReviews() {
     box.innerHTML = r.reviews.length ? `<table><thead><tr><th>Phim</th><th>Sao</th><th>Nội dung</th><th>Khách / đơn</th><th>Ngày</th><th></th></tr></thead><tbody>${
       r.reviews.map(x => `<tr class="${x.hidden ? 'inactive' : ''}"><td class="mono">${esc(x.movie_id)}</td><td>${'★'.repeat(x.rating)}</td><td>${esc(x.content || '—')}${x.hidden ? `<div class="hint">Đã ẩn${x.moderated_by ? ' bởi ' + esc(x.moderated_by) : ''}</div>` : ''}</td>
             <td>${esc(x.customer_name)}<div class="hint mono">${esc(x.order_code)}</div></td><td>${t(x.created_at)}</td>
-            <td><button class="btn ${x.hidden ? 'ok' : 'danger'}" data-on-click="hideReview('${esc(x.id)}', ${!x.hidden})">${x.hidden ? 'Hiện lại' : 'Ẩn'}</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có đánh giá nào.</div>';
+            <td>${can('ticket.resolve') ? `<button class="btn ${x.hidden ? 'ok' : 'danger'}" data-on-click="hideReview('${esc(x.id)}', ${!x.hidden})">${x.hidden ? 'Hiện lại' : 'Ẩn'}</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có đánh giá nào.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 const hideReview = (id, hidden) => act(async () => { await post('review_hide', { id, hidden }); await loadReviews(); });
@@ -1592,7 +1602,7 @@ function renderTickets() {
           <td>${esc(x.summary)}${last ? `<div class="hint">${last.from === 'STAFF' ? 'CSKH' : 'Khách'}: ${esc(String(last.message).slice(0, 90))}</div>` : ''}</td>
           <td>${x.assigned_name ? esc(x.assigned_name) + (x.assigned_to === ME.id ? ' (tôi)' : '') : '<span class="hint">chưa ai nhận</span>'}</td>
           <td>${pill(TK_STATUS[x.status] || x.status, x.status === 'OPEN' ? 'danger' : 'info')}</td>
-          <td data-on-click="event.stopPropagation()" style="white-space: nowrap;">${!x.assigned_to ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}')">Nhận</button> ` : ''}<button class="btn primary" data-on-click="openTicket('${esc(x.code)}')">Mở</button></td></tr>`; }).join('')
+          <td data-on-click="event.stopPropagation()" style="white-space: nowrap;">${!x.assigned_to && can('ticket.resolve') ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}')">Nhận</button> ` : ''}<button class="btn primary" data-on-click="openTicket('${esc(x.code)}')">Mở</button></td></tr>`; }).join('')
   }</tbody></table>` : '<div class="empty">Không có phiếu nào trong mục này <i class=ph-confetti aria-hidden=true></i></div>';
 }
 function renderWork() {
@@ -1639,12 +1649,12 @@ async function openTicket(code, back) {
           <span>Tạo lúc</span><span>${t(x.created_at)} (${ageOf(x.created_at).label} trước)</span>
           ${x.order_code ? `<span>Đơn</span><span><a href="#" class="mono" data-on-click="openOrder('${esc(x.order_code)}'); return false;">${esc(x.order_code)}</a></span>` : ''}
           ${cust.name || cx.phone ? `<span>Khách</span><span>${esc(cust.name || '')} ${cust.email ? '· ' + esc(cust.email) : ''} ${cx.phone ? '· ' + esc(cx.phone) : ''}${cust.id ? ` · <a href="#" data-on-click="openCustomer('${esc(cust.id)}'); return false;">hồ sơ 360°</a>` : ''}</span>` : ''}
-          <span>Người xử lý</span><span>${x.assigned_name ? esc(x.assigned_name) : 'chưa ai nhận'} ${!x.assigned_to ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}')">Nhận xử lý</button>` : x.assigned_to === ME.id ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}', true)">Trả lại hàng đợi</button>` : ''}</span>
+          <span>Người xử lý</span><span>${x.assigned_name ? esc(x.assigned_name) : 'chưa ai nhận'} ${!can('ticket.resolve') ? '' : !x.assigned_to ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}')">Nhận xử lý</button>` : x.assigned_to === ME.id ? `<button class="btn" data-on-click="assignTicket('${esc(x.code)}', true)">Trả lại hàng đợi</button>` : ''}</span>
         </div>
         <div class="card" style="padding: 12px 14px;"><b>Nội dung</b><p style="margin: 6px 0 0; white-space: pre-line;">${esc(cx.description || x.summary || '')}</p>${cx.amount ? `<div class="hint">Số tiền khách khai: ${esc(cx.amount)}</div>` : ''}</div>
         <h3 style="font-size: 13px; color: #005198;">TRAO ĐỔI VỚI KHÁCH</h3>
         ${(x.replies || []).length ? (x.replies || []).map(r => `<div style="margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: ${r.from === 'STAFF' ? '#eff6ff' : '#f8fafc'};"><b>${r.from === 'STAFF' ? 'CSKH ' : 'Khách '}${esc(r.name || '')}</b> <span class="hint">${t(r.at)}</span><div style="white-space: pre-line;">${esc(r.message)}</div></div>`).join('') : '<div class="hint">Chưa có trao đổi.</div>'}
-        ${x.customer_id && x.status !== 'RESOLVED' ? `
+        ${x.customer_id && x.status !== 'RESOLVED' && can('ticket.resolve') ? `
           <div style="margin-top: 10px;">
             <select aria-label="Mẫu trả lời" data-on-change="insertTemplate(this)">
               <option value="">Chèn câu trả lời mẫu…</option>${TEMPLATES.map((m, i) => `<option value="${i}">${esc(m[0])}</option>`).join('')}
@@ -1657,18 +1667,21 @@ async function openTicket(code, back) {
           </div>` : !x.customer_id ? '<div class="hint" style="margin-top: 8px;">Phiếu không gắn tài khoản khách – liên hệ khách qua số điện thoại / email ở trên.</div>' : ''}
         <h3 style="font-size: 13px; color: #005198; margin-top: 16px;">GHI CHÚ NỘI BỘ <small class="hint">khách không thấy</small></h3>
         ${(x.internal_notes || []).map(n => `<div class="hint" style="border-top: 1px dashed var(--line); padding: 4px 0;"><b>${esc(n.name)}</b> · ${t(n.at)}<br>${esc(n.note)}</div>`).join('') || '<div class="hint">Chưa có.</div>'}
-        <div class="row-actions" style="margin-top: 6px;"><input id="tk-note" aria-label="Ghi chú nội bộ" placeholder="Ghi chú cho đồng nghiệp…" style="flex: 1;"><button class="btn" data-on-click="addTicketNote()">Lưu ghi chú</button></div>
-        ${x.status !== 'RESOLVED' ? `<div class="row-actions" style="margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px;">
+        ${can('ticket.resolve') ? '<div class="row-actions" style="margin-top: 6px;"><input id="tk-note" aria-label="Ghi chú nội bộ" placeholder="Ghi chú cho đồng nghiệp…" style="flex: 1;"><button class="btn" data-on-click="addTicketNote()">Lưu ghi chú</button></div>' : ''}
+        ${x.type === 'UNMATCHED_TX' && x.status !== 'RESOLVED' ? '<div class="hint" style="margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px;">Phiếu tự đóng khi Kế toán xử lý khoản tiền này ở tab Kế toán, mục "Tiền vào không khớp đơn".</div>'
+    : x.status !== 'RESOLVED' ? !can('ticket.resolve') ? '' : `<div class="row-actions" style="margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px;">
           <input id="tk-result" aria-label="Kết quả xử lý" placeholder="Kết quả xử lý (bắt buộc khi đóng)" style="flex: 1;"><button class="btn ok" data-on-click="closeTicket()">Đóng phiếu</button></div>` : `<div class="hint" style="margin-top: 12px;">Đã đóng${x.note ? ': ' + esc(x.note) : ''}</div>`}`;
   showDrawer();
   } catch (e) { if (drawerKey === key) toast('Không mở được phiếu ' + code + ': ' + e.message, 'danger'); }
 }
+const replyMsg = (r) => r && r.emailed ? 'Đã gửi trả lời, khách nhận được cả email' : 'Đã gửi trả lời. Khách xem ở trang Hỗ trợ (chưa gửi được email)';
 const sendTicketReply = () => act(async () => {
   const message = val('tk-reply');
   if (message.length < 2) { document.getElementById('tk-reply').focus(); throw new Error('Nhập nội dung trả lời trước khi gửi'); }
-  await post('ticket_reply', { ticket_code: TK.code, message, close: document.getElementById('tk-close').checked });
+  const r = await post('ticket_reply', { ticket_code: TK.code, message, close: document.getElementById('tk-close').checked });
   await openTicket(TK.code, true);
-}, 'Đã gửi trả lời cho khách');
+  return r;
+}, replyMsg);
 const addTicketNote = () => act(async () => {
   if (val('tk-note').length < 2) { document.getElementById('tk-note').focus(); throw new Error('Nhập nội dung ghi chú'); }
   await post('ticket_note', { ticket_code: TK.code, note: val('tk-note') }); await openTicket(TK.code, true);
@@ -1713,11 +1726,11 @@ async function openCustomer(id, back) {
           <td class="mono"><a href="#" data-on-click="openOrder('${esc(o.code)}'); return false;">${esc(o.code)}</a><div class="hint">${t(o.created_at)}</div></td>
           <td>${o.kind === 'FNB' ? 'Bắp nước · ' + esc(o.cinema) : esc(o.movie_key) + '<div class="hint">' + esc(o.cinema) + ' · ' + esc(o.show_time) + ' ' + esc(o.show_date) + ' · ghế ' + esc(o.seats.join(', ')) + '</div>'}</td>
           <td>${vnd(o.total)}</td><td>${pill(o.label, STATUS_TONE[o.status])}</td>
-          <td>${PAIDST.includes(o.status) && !c.deleted ? `<button class="btn" data-on-click="staffResend('${esc(o.code)}', this)"><i class=ph-envelope aria-hidden=true></i> Gửi lại vé</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có đơn.</div>'}
+          <td>${PAIDST.includes(o.status) && !c.deleted && can('ticket.resolve') ? `<button class="btn" data-on-click="staffResend('${esc(o.code)}', this)"><i class=ph-envelope aria-hidden=true></i> Gửi lại vé</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có đơn.</div>'}
         ${d.refunds.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">HOÀN TIỀN</h3><table><tbody>${d.refunds.map(r => `<tr><td class="mono">${esc(r.code)}</td><td class="mono">${esc(r.order_code)}</td><td>${vnd(r.amount)}</td><td>${pill(RF_LABEL[r.status] || r.status, RF_TONE[r.status])}</td></tr>`).join('')}</tbody></table>` : ''}
         ${d.tickets.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">PHIẾU HỖ TRỢ</h3><table><tbody>${d.tickets.map(x => `<tr class="clickable" data-on-click="openTicket('${esc(x.code)}')"><td class="mono">${esc(x.code)}</td><td>${esc(x.summary || '')}</td><td>${pill(TK_STATUS[x.status] || (x.status === 'RESOLVED' ? 'Đã đóng' : x.status), x.status === 'RESOLVED' ? 'ok' : 'warn')}</td></tr>`).join('')}</tbody></table>` : ''}
         ${d.reviews.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">ĐÁNH GIÁ PHIM</h3>${d.reviews.map(r => `<div class="hint">${'★'.repeat(r.rating)} ${esc(r.movie_id)}${r.hidden ? ' (đã ẩn)' : ''}: ${esc(r.content || '')}</div>`).join('')}` : ''}
-        ${d.invoices.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">HÓA ĐƠN</h3>${d.invoices.map(i => `<div class="hint mono">${esc(i.order_code)} · ${esc(i.status)} ${esc(i.company_name || '')} ${esc(i.invoice_no || '')}</div>`).join('')}` : ''}`;
+        ${d.invoices.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">HÓA ĐƠN</h3>${d.invoices.map(i => `<div class="hint mono">${esc(i.order_code)} · ${esc(INVOICE_VI[i.status] || i.status)} ${esc(i.company_name || '')} ${esc(i.invoice_no || '')}</div>`).join('')}` : ''}`;
   showDrawer();
   } catch (e) { if (drawerKey === key) toast('Không mở được hồ sơ khách: ' + e.message, 'danger'); }
 }
@@ -1738,6 +1751,9 @@ async function staffResend(code, btn) {
   catch (e) { toast(e.message, 'danger'); btn.disabled = false; }
 }
 
+// Hồ sơ ghi nhiều hơn số tiền đơn còn phải hoàn: máy chủ không cho gửi, không cho chi
+const overPaid = (r) => r.max_amount != null && Number(r.amount) > Number(r.max_amount);
+const overNote = (r) => overPaid(r) ? `<div class="ret-note"><i class=ph-warning aria-hidden=true></i> ${Number(r.max_amount) ? 'Đơn chỉ còn ' + vnd(r.max_amount) + ' phải hoàn' : 'Đơn không còn khoản phải hoàn'}</div>` : '';
 function renderCsRefunds() {
   const all = overview.refunds.filter(r => MANUAL.includes(r.status));
   const q = document.getElementById('cs-search').value.trim().toLowerCase();
@@ -1752,8 +1768,8 @@ function renderCsRefunds() {
     .filter(r => !q || [r.code, r.order_code, r.acc_number, r.acc_name, r.bank_name].join(' ').toLowerCase().includes(q))
     .sort((x, y) => (order[x.status] - order[y.status]) || (new Date(x.created_at) - new Date(y.created_at)));
   // Bỏ chọn những hồ sơ không còn gửi được
-  for (const c of [...selected]) { const r = all.find(x => x.code === c); if (!r || !['FORM_SUBMITTED', 'ACC_RETURNED'].includes(r.status)) selected.delete(c); }
-  const sendable = (r) => ['FORM_SUBMITTED', 'ACC_RETURNED'].includes(r.status);
+  for (const c of [...selected]) { const r = all.find(x => x.code === c); if (!r || overPaid(r) || !['FORM_SUBMITTED', 'ACC_RETURNED'].includes(r.status)) selected.delete(c); }
+  const sendable = (r) => can('refund.send') && ['FORM_SUBMITTED', 'ACC_RETURNED'].includes(r.status) && !overPaid(r);
   const anySendable = rf.some(sendable);
   csVisible = rf.filter(sendable).map(r => r.code);
   const allOn = csVisible.length > 0 && csVisible.every(c => selected.has(c));
@@ -1764,12 +1780,15 @@ function renderCsRefunds() {
           <td>${sendable(r) ? `<input type="checkbox" aria-label="Chọn hồ sơ ${esc(r.code)}" ${selected.has(r.code) ? 'checked' : ''} data-on-change="toggleSel('${esc(r.code)}', this.checked)">` : ''}</td>
           <td class="mono">${esc(r.code)}${r.returned_count ? `<div class="hint">bị trả ${r.returned_count} lần</div>` : ''}</td>
           <td class="mono"><a href="#" data-on-click="openOrder('${esc(r.order_code)}'); return false;">${esc(r.order_code)}</a></td>
-          <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div></td>
+          <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div>${overNote(r)}</td>
           <td>${pill(RF_LABEL[r.status], RF_TONE[r.status])}
             ${r.status === 'ACC_RETURNED' && r.acc_note ? `<div class="ret-note"><i class=ph-arrow-u-up-left aria-hidden=true></i> ${esc(r.acc_note)}</div>` : (r.cs_note ? `<div class="hint">${esc(r.cs_note)}</div>` : '')}</td>
           <td>${r.acc_number ? `${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? ' · <i class=ph-receipt aria-hidden=true></i>' : SAVED_ACC}` : '<span class="hint">chưa có</span>'}</td>
           <td class="row-actions">${
-        sendable(r) ? `<button class="btn" data-on-click="openOrder('${esc(r.order_code)}')">Đối chiếu</button>
+        !can('refund.send') ? `<button class="btn" data-on-click="openOrder('${esc(r.order_code)}')">Xem đơn</button>`
+        : overPaid(r) && ['FORM_SUBMITTED', 'ACC_RETURNED', 'MANUAL_REVIEW'].includes(r.status) ? `<button class="btn" data-on-click="openOrder('${esc(r.order_code)}')">Đối chiếu</button>
+              <button class="btn warn" data-on-click="adjustRefund('${esc(r.code)}')">${r.max_amount ? 'Sửa về ' + vnd(r.max_amount) : 'Đóng hồ sơ'}</button>`
+        : sendable(r) ? `<button class="btn" data-on-click="openOrder('${esc(r.order_code)}')">Đối chiếu</button>
               <button class="btn ok" data-on-click="sendOne('${esc(r.code)}')">${r.status === 'ACC_RETURNED' ? 'Gửi lại Kế toán' : 'Gửi Kế toán'}</button>
               <button class="btn warn" data-on-click="decide('${esc(r.code)}','NGOAI_LE')">Yêu cầu khách bổ sung</button>`
         : r.status === 'MANUAL_REVIEW' ? `<button class="btn" data-on-click="remind('${esc(r.code)}')"><i class=ph-envelope aria-hidden=true></i> Nhắc khách</button>`
@@ -1815,7 +1834,7 @@ async function loadInvoices() {
             <td>${x.buyer_type === 'COMPANY' ? `<b>${esc(x.company_name)}</b><div class="hint mono">MST ${esc(x.tax_code)}</div><div class="hint">${esc(x.address)}</div>` : `<b>${esc(x.buyer_name)}</b><div class="hint">Cá nhân</div>`}</td>
             <td>${esc(x.email)}</td><td>${vnd(x.amount)}</td>
             <td>${pill(r.statuses[x.status] || x.status, ['PENDING', 'NEEDS_ADJUST'].includes(x.status) ? 'warn' : x.status === 'ISSUED' ? 'ok' : 'muted')}${x.invoice_no ? `<div class="hint">Số ${esc(x.invoice_no)}${x.invoice_series ? ' · ' + esc(x.invoice_series) : ''}</div>` : ''}${x.adjust_no ? `<div class="hint">Điều chỉnh bằng số ${esc(x.adjust_no)}</div>` : ''}${x.note ? `<div class="hint">${esc(x.note)}</div>` : ''}</td>
-            <td style="white-space: nowrap;">${x.status === 'NEEDS_ADJUST' && can('refund.pay') ? `<button class="btn warn" data-on-click="adjustInvoice('${esc(x.order_code)}')">Nhập hóa đơn điều chỉnh</button>` : ''}${x.status === 'PENDING' ? `<button class="btn ok" data-on-click="issueInvoice('${esc(x.order_code)}')">Đã xuất</button> <button class="btn danger" data-on-click="cancelInvoice('${esc(x.order_code)}')">Hủy</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+            <td style="white-space: nowrap;">${x.status === 'NEEDS_ADJUST' && can('refund.pay') ? `<button class="btn warn" data-on-click="adjustInvoice('${esc(x.order_code)}')">Nhập hóa đơn điều chỉnh</button>` : ''}${x.status === 'PENDING' && can('refund.pay') ? `<button class="btn ok" data-on-click="issueInvoice('${esc(x.order_code)}')">Đã xuất</button> <button class="btn danger" data-on-click="cancelInvoice('${esc(x.order_code)}')">Hủy</button>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Không có yêu cầu hóa đơn.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
@@ -1983,7 +2002,7 @@ async function loadUnmatched() {
     box.innerHTML = r.rows.length ? `<table><thead><tr><th>Thời điểm</th><th>Mã GD</th><th>Số tiền</th><th>Nội dung khách ghi</th><th>Xử lý</th></tr></thead><tbody>${
       r.rows.map(x => `<tr class="${x.resolved ? 'inactive' : 'flag'}"><td>${t(x.transaction_date)}</td><td class="mono">${esc(x.reference_code)}<div class="hint">${esc(x.gateway || '')}</div></td><td><b>${vnd(x.amount)}</b></td>
             <td>${esc(x.content || '')}</td><td>${x.ticket_code ? `<span class="mono">${esc(x.ticket_code)}</span> ${pill(x.resolved ? 'Đã xử lý' : 'Chờ xử lý', x.resolved ? 'ok' : 'warn')}${x.ticket_note ? `<div class="hint">${esc(x.ticket_note)}</div>` : ''}` : '<span class="hint">chưa có phiếu</span>'}${x.resolved || !can('refund.pay') ? '' : `<div class="toolbar"><button type="button" class="btn ok" data-ref="${esc(x.reference_code)}" data-on-click="attachTx(this.dataset.ref)">Gắn vào đơn</button><button type="button" class="btn" data-ref="${esc(x.reference_code)}" data-on-click="closeTx(this.dataset.ref)">Ghi kết quả</button></div>`}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty">Không có khoản tiền nào không khớp đơn trong 30 ngày.</div>';
+      : '<div class="empty">Không có khoản tiền nào không khớp đơn.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
@@ -2030,25 +2049,25 @@ function renderKetoan() {
   // Giữ mã giao dịch đang gõ khi bảng vẽ lại
   const keep = {}, a0 = document.activeElement, focusId = a0 && a0.id && a0.id.startsWith('ref-') ? a0.id : null;
   document.querySelectorAll('#kt-refunds input[id^="ref-"]').forEach(i => { if (i.value) keep[i.id] = i.value; });
-  const selectable = rf.filter(r => !mineSent(r));
+  const pays = can('refund.pay'), selectable = pays ? rf.filter(r => !mineSent(r)) : [];
   document.getElementById('kt-refunds').innerHTML = rf.length ? `<table><thead><tr><th style="width: 28px;"><input type="checkbox" aria-label="Chọn tất cả hồ sơ chờ chi" data-on-change="ktToggleAll(this.checked)" ${selectable.length && selectable.every(r => ktSel.has(r.code)) ? 'checked' : ''} ${selectable.length ? '' : 'disabled'}></th><th>Hồ sơ</th><th>Đơn</th><th>Số tiền hoàn</th><th>Tiền thực nhận</th><th>Chuyển tới</th><th>Người lập (CSKH)</th><th>Kiểm tra & duyệt</th></tr></thead><tbody>${
-    rf.map(r => { const mine = mineSent(r), age = ageOf(r.reconciled_at || r.created_at); return `<tr class="${r.received != null && r.amount > r.received ? 'flag' : ''}">
-          <td><input type="checkbox" aria-label="Chọn hồ sơ ${esc(r.code)}" ${ktSel.has(r.code) ? 'checked' : ''} ${mine ? 'disabled title="Hồ sơ do bạn gửi – không tự duyệt"' : ''} data-on-change="ktToggle('${esc(r.code)}', this.checked)"></td>
+    rf.map(r => { const mine = mineSent(r), age = ageOf(r.reconciled_at || r.created_at); return `<tr class="${overPaid(r) ? 'flag' : ''}">
+          <td><input type="checkbox" aria-label="Chọn hồ sơ ${esc(r.code)}" ${ktSel.has(r.code) ? 'checked' : ''} ${mine ? 'disabled title="Hồ sơ do bạn gửi – không tự duyệt"' : pays ? '' : 'disabled title="Kế toán duyệt chi"'} data-on-change="ktToggle('${esc(r.code)}', this.checked)"></td>
           <td class="mono">${esc(r.code)}<div>${pill('chờ ' + age.label, age.tone)}</div>${r.returned_count ? `<div class="hint">gửi lại lần ${r.returned_count + 1}</div>` : ''}</td>
           <td class="mono"><a href="#" data-on-click="openOrder('${esc(r.order_code)}'); return false;">${esc(r.order_code)}</a></td>
           <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div></td>
-          <td>${vnd(r.received)}${r.received != null && r.amount > r.received ? '<div class="ret-note"><i class=ph-warning aria-hidden=true></i> Hoàn nhiều hơn tiền nhận</div>' : ''}</td>
+          <td>${vnd(r.received)}${overNote(r)}</td>
           <td>${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? '' : SAVED_ACC}</td>
           <td>${sentBy(r)}${r.cs_note ? `<div class="hint">${esc(r.cs_note)}</div>` : ''}</td>
           <td><div class="row-actions">
               <button class="btn" data-on-click="openOrder('${esc(r.order_code)}')"><i class=ph-receipt aria-hidden=true></i> Biên lai & sổ cái</button>
             </div>
-            ${mine ? `<div class="ret-note" style="margin-top: 8px;"><i class=ph-lock-key aria-hidden=true></i> Bạn là người gửi hồ sơ này – cần một Kế toán khác duyệt chi (nguyên tắc 2 người).</div>` : `
+            ${!pays ? '' : overPaid(r) ? '<div class="hint" style="margin-top: 8px;">Trả hồ sơ về để CSKH sửa số tiền.</div>' : mine ? `<div class="ret-note" style="margin-top: 8px;"><i class=ph-lock-key aria-hidden=true></i> Bạn là người gửi hồ sơ này – cần một Kế toán khác duyệt chi (nguyên tắc 2 người).</div>` : `
             <div class="row-actions" style="margin-top: 6px;">
               <input aria-label="Mã giao dịch chuyển hoàn của hồ sơ ${esc(r.code)}" id="ref-${esc(r.code)}" class="mono" placeholder="Mã GD chuyển hoàn FT…" style="width: 180px;">
               <button class="btn ok" data-on-click="paid('${esc(r.code)}')"><i class=ph-check aria-hidden=true></i> Đạt – Đã chi</button>
             </div>`}
-            <div class="row-actions" style="margin-top: 6px;"><button class="btn danger" data-on-click="openReject('${esc(r.code)}')"><i class=ph-arrow-u-up-left aria-hidden=true></i> Không đạt – Trả về</button></div></td></tr>`; }).join('')
+            ${can('refund.return') ? `<div class="row-actions" style="margin-top: 6px;"><button class="btn danger" data-on-click="openReject('${esc(r.code)}')"><i class=ph-arrow-u-up-left aria-hidden=true></i> Không đạt – Trả về</button></div>` : ''}</td></tr>`; }).join('')
   }</tbody></table>` : '<div class="empty">Không có hồ sơ nào đang chờ Kế toán kiểm tra.</div>';
   Object.entries(keep).forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; });
   if (focusId) { const i = document.getElementById(focusId); if (i) i.focus(); }
@@ -2087,6 +2106,7 @@ function dates() {
   if (!f.value) f.value = today; if (!to.value) to.value = today;
   return `from=${f.value}&to=${to.value}`;
 }
+const INVOICE_VI = { PENDING: 'Chờ xuất', ISSUED: 'Đã xuất', NEEDS_ADJUST: 'Cần điều chỉnh', ADJUSTED: 'Đã điều chỉnh', CANCELLED: 'Đã hủy' };
 const ORDER_STATUS_VI = { PENDING: 'Chờ thanh toán', CONFIRMED: 'Đã xuất vé', CONFIRMED_LATE: 'Đã cấp vé bù', EXPIRED: 'Chờ đối soát tiền', REFUND_REQUESTED: 'Đang hoàn tiền', REFUNDED: 'Đã hoàn tiền', MANUAL_REVIEW: 'Chờ xử lý thủ công', CANCELLED: 'Đã hủy', FAILED: 'Thanh toán thất bại', UNMATCHED: 'Không khớp đơn' };
 async function loadReport() {
   const tbx = document.getElementById('r-table');
@@ -2099,7 +2119,7 @@ async function loadReport() {
   document.getElementById('r-kpis').innerHTML = [
     ['Khớp thành công', g('Khớp thành công')], ['Cấp vé bù', g('Cấp vé bù')], ['Đã hoàn tự động', g('Đã hoàn tự động')],
     ['Đã hoàn thủ công', g('Đã hoàn thủ công')], ['Còn lệch – chờ xử lý', lech, lech ? 'danger' : ''],
-    ['Doanh thu vé', vnd(s.revenue)], ['Tiền thực nhận', vnd(s.received)], ['Đã hoàn', vnd(s.refunded)]
+    ['Doanh thu', vnd(s.revenue)], ['Tiền thực nhận', vnd(s.received)], ['Đã hoàn', vnd(s.refunded)]
   ].map(([k, v, tone]) => `<div class="kpi ${tone ? 'tone-' + tone : ''}"><b>${v}</b><span>${k}</span></div>`).join('');
   tbx.innerHTML = r.rows.length ? `<table><thead><tr><th>Mã đơn</th><th>Nhóm</th><th>Trạng thái</th><th>Giá trị đơn</th><th>Thực nhận</th><th>Đã hoàn</th><th>Chờ hoàn</th><th>Chênh lệch</th><th>Mã GD</th><th>Cảnh báo</th></tr></thead><tbody>${
     r.rows.map(x => `<tr class="${x.flag === 'LỆCH' ? 'flag' : ''}"><td class="mono">${/^BC\d{6,}$/.test(x.code || '') ? `<a href="#" data-on-click="openOrder('${esc(x.code)}'); return false;">${esc(x.code)}</a>` : esc(x.code || '')}</td><td>${esc(x.group)}</td><td>${pill(ORDER_STATUS_VI[x.status] || x.status, STATUS_TONE[x.status])}</td>
@@ -2125,7 +2145,7 @@ async function loadSystem() {
     const since = (iso) => iso ? t(iso) + ' (' + Math.round((Date.now() - new Date(iso)) / 3600e3) + ' giờ trước)' : '<span style="color:#b91c1c">chưa ghi nhận</span>';
     document.getElementById('sys-status').innerHTML = [
       ['Cơ sở dữ liệu', esc(s.db)], ['Email', esc(s.mail)], ['Người nhận cảnh báo', s.alert_to ? s.alert_to + ' địa chỉ' : '<span style="color:#b91c1c">chưa có – tạo tài khoản Quản lý hoặc đặt ALERT_EMAILS</span>'],
-      ['Job đối soát hằng ngày chạy lần cuối', since(s.last_cron)], ['Webhook / IPN thanh toán gần nhất', since(s.last_webhook)],
+      ['Đối soát hằng ngày chạy lần cuối', since(s.last_cron)], ['Tin báo tiền gần nhất từ cổng thanh toán', since(s.last_webhook)],
       ['Lỗi máy chủ 24 giờ qua', s.errors_24h ? '<b style="color:#b91c1c">' + s.errors_24h + '</b>' : '0'],
       ['Hồ sơ hoàn tiền thủ công', s.manual_refunds], ['Phiếu hỗ trợ đang mở', s.open_tickets], ['Đơn chờ thanh toán / đối soát', s.waiting_orders]
     ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
@@ -2154,9 +2174,9 @@ function renderIt() {
   document.getElementById('alerts').innerHTML = al.map(a => `<div class="alert ${a.level}">${a.level === 'danger' ? '<i class=ph-siren aria-hidden=true></i>' : a.level === 'warn' ? '<i class=ph-warning aria-hidden=true></i>' : '<i class=ph-info aria-hidden=true></i>'} ${esc(a.text)}</div>`).join('');
   const c = overview.config, m = (ms) => ms >= 3600e3 ? ms / 3600e3 + ' giờ' : ms >= 60e3 ? ms / 60e3 + ' phút' : ms / 1e3 + ' giây';
   document.getElementById('config').innerHTML = [
-    ['Giữ ghế (Seat Lock)', m(c.HOLD_MS)], ['Chờ Webhook', m(c.WEBHOOK_WAIT_MS)], ['Short Polling', `${m(c.SHORT_POLL_MS)}/lần × ${c.SHORT_POLL_COUNT}`],
-    ['Final Check', m(c.FINAL_CHECK_MS) + '/lần'], ['Lịch tra cứu Tầng 1', overview.schedule.map(s => m(s.at)).join(' · ') + ' · 10 phút (chốt)'],
-    ['Đối soát 30 phút đầu', m(c.EARLY_JOB_MS) + '/lần'], ['Đối soát sau đó / gửi lại Refund', m(c.JOB_MS) + '/lần'], ['Cửa sổ ScanList', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
+    ['Giữ ghế', m(c.HOLD_MS)], ['Chờ ngân hàng báo tiền', m(c.WEBHOOK_WAIT_MS)], ['Tra cứu nhanh', `${m(c.SHORT_POLL_MS)}/lần × ${c.SHORT_POLL_COUNT}`],
+    ['Kiểm tra cuối', m(c.FINAL_CHECK_MS) + '/lần'], ['Lịch tra cứu trong lúc giữ ghế', overview.schedule.map(s => m(s.at)).join(' · ') + ' · ' + m(c.HOLD_MS) + ' (chốt)'],
+    ['Đối soát 30 phút đầu', m(c.EARLY_JOB_MS) + '/lần'], ['Đối soát sau đó / gửi lại lệnh hoàn', m(c.JOB_MS) + '/lần'], ['Tiếp tục dò tiền sau khi hết giữ ghế', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
     ['Cảnh báo khi API lỗi liên tiếp', c.ALERT_CONSECUTIVE_ERRORS + ' lần']
   ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
   document.getElementById('orders').innerHTML = !overview.orders.length ? '<div class="empty">Chưa có đơn hàng nào.</div>' : `<table><thead><tr><th>Mã đơn</th><th>Trạng thái</th><th>Ghế</th><th>Giá trị</th><th>Đã nhận</th><th>Tạo lúc</th></tr></thead><tbody>${
@@ -2172,11 +2192,11 @@ const logTable = (logs) => logs.length ? `<table><thead><tr><th>Thời điểm</
 
 const runJob = (force) => act(async () => {
   if (force && !(await uiConfirm({ title: 'Kiểm tra ngay mọi đơn hết hạn giữ ghế?', confirmLabel: 'Chạy ngay',
-    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn EXPIRED mà không chờ tới lịch – có thể tự tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
+    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn hết giờ giữ ghế mà không chờ tới lịch, có thể tự tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
   const r = await post('run_job', { force });
   document.getElementById('job-result').textContent = `Đã quét ${r.pending} đơn chờ thanh toán, ${r.expired} đơn hết hạn giữ ghế, ${r.refunds} lệnh hoàn. ${r.changed.length ? 'Thay đổi: ' + r.changed.join(' | ') : 'Không có thay đổi.'}`;
   return r;
-}, (r) => 'Job đối soát xong: ' + (r.changed.length ? r.changed.length + ' thay đổi' : 'không có thay đổi'));
+}, (r) => 'Đối soát xong: ' + (r.changed.length ? r.changed.length + ' thay đổi' : 'không có thay đổi'));
 
 async function sb(scenario, extra = {}) {
   const code = document.getElementById('sb-code').value.trim().toUpperCase();
@@ -2226,6 +2246,14 @@ const decide = (code, decision) => act(async () => {
   if (note === null) return CANCEL;
   await post('decide', { refund_code: code, decision, note });
 }, decision === 'NGOAI_LE' ? 'Đã gửi yêu cầu bổ sung cho khách' : 'Đã lưu đối chiếu');
+const adjustRefund = (code) => act(async () => {
+  const r = rfOf(code), max = Number(r.max_amount || 0);
+  const note = await uiPrompt({ title: (max ? 'Sửa số tiền hoàn · ' : 'Đóng hồ sơ hoàn tiền · ') + code,
+    body: kvHtml([['Đơn', `<span class="mono">${esc(r.order_code || '')}</span>`], ['Hồ sơ đang ghi', vnd(r.amount)], ['Đơn còn phải hoàn', vnd(max)]]),
+    label: 'Lý do', multiline: true, required: true, minlength: 5, placeholder: 'VD: Khách chỉ chuyển một lần, hồ sơ lập trùng', confirmLabel: max ? 'Sửa thành ' + vnd(max) : 'Đóng hồ sơ' });
+  if (note === null) return CANCEL;
+  await post('refund_adjust', { refund_code: code, note });
+}, 'Đã cập nhật hồ sơ ' + code);
 const remind = (code) => act(async () => { await post('remind', { refund_code: code }); }, 'Đã nhắc khách qua email và trang đơn hàng');
 const paid = (code) => act(async () => {
   const ref = document.getElementById('ref-' + code).value.trim();
@@ -2243,8 +2271,8 @@ const confirmDone = (code) => act(async () => {
 const replyTicket = (code) => act(async () => {
   const message = await uiPrompt({ title: 'Trả lời khách · ' + code, label: 'Nội dung (khách xem ở trang Hỗ trợ và nhận email)', multiline: true, rows: 4, required: true, confirmLabel: 'Gửi trả lời' });
   if (message === null) return CANCEL;
-  await post('ticket_reply', { ticket_code: code, message });
-}, 'Đã gửi trả lời cho khách');
+  return post('ticket_reply', { ticket_code: code, message });
+}, replyMsg);
 const resolveTicket = (code) => act(async () => {
   const note = await uiPrompt({ title: 'Đóng phiếu ' + code, label: 'Kết quả xử lý', multiline: true, required: true, minlength: 3, confirmLabel: 'Đóng phiếu' });
   if (note === null) return CANCEL;
@@ -2284,10 +2312,10 @@ async function openOrder(code, back) {
           <div class="kv">
             <span>Hồ sơ</span><b class="mono">${esc(r.code)} ${pill(RF_LABEL[r.status], RF_TONE[r.status])}</b>
             <span>Số tiền / lý do</span><b>${vnd(r.amount)} · ${esc(reasonVi(r.reason))}${r.counter_method ? ' · hoàn tại quầy' : ''}</b>
-            <span>idempotencyKey</span><span class="mono">${esc(r.idempotency_key)}</span>
+            <span>Khóa chống hoàn trùng</span><span class="mono">${esc(r.idempotency_key)}</span>
             <span>Số lần gửi / lỗi gần nhất</span><span>${r.attempts} · ${esc(r.last_error || '—')}</span>
             <span>Hạn tự hoàn</span><span>${t(r.deadline_at)}</span>
-            ${r.acc_number ? `<span>${r.receipt_url ? 'RefundForm' : 'Tài khoản khách lưu sẵn'}</span><span>${esc(r.bank_name)} · <span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)} (${r.receipt_url ? 'gửi' : 'lấy'} ${t(r.form_submitted_at)})</span>` : ''}
+            ${r.acc_number ? `<span>${r.receipt_url ? 'Khách điền biểu mẫu' : 'Tài khoản khách lưu sẵn'}</span><span>${esc(r.bank_name)} · <span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)} (${r.receipt_url ? 'gửi' : 'lấy'} ${t(r.form_submitted_at)})</span>` : ''}
             ${r.refund_ref ? `<span>Mã GD hoàn</span><span class="mono">${esc(r.refund_ref)}</span>` : ''}
             ${r.acc_note ? `<span>Kế toán trả về</span><span class="ret-note" style="margin: 0;">${esc(r.acc_note)} (${r.returned_count} lần)</span>` : ''}
           </div>
@@ -2300,14 +2328,14 @@ async function openOrder(code, back) {
           <span>Phim / suất</span><span>${esc(c.order.movie_key)} · ${esc(c.order.cinema)} · ${esc(c.order.show_time)} ${esc(c.order.show_date)} · ghế ${esc((c.order.seats || []).join(', '))}</span>
           <span>Giá trị / đã nhận</span><b>${vnd(v.total)} / ${vnd(v.paid_amount)}</b>
           <span>Tạo đơn / hết giữ ghế</span><span>${t(v.created_at)} / ${t(v.hold_expires_at)}</span>
-          ${v.scan_until ? `<span>ScanList đến</span><span>${t(v.scan_until)}</span>` : ''}
+          ${v.scan_until ? `<span>Dò tiền đến</span><span>${t(v.scan_until)}</span>` : ''}
         </div>
         <h3 style="font-size: 13px; color: #005198;">GIAO DỊCH NGÂN HÀNG (SỔ CÁI)</h3>
         ${d.transactions.length ? `<table><thead><tr><th>Mã GD</th><th>Số tiền</th><th>Thời điểm</th><th>Nội dung</th></tr></thead><tbody>${d.transactions.map(x => `<tr><td class="mono">${esc(x.reference_code)}</td><td>${vnd(x.amount)}</td><td>${t(x.transaction_date)}</td><td>${esc(x.content)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Chưa có giao dịch nào khớp mã đơn.</div>'}
         <h3 style="font-size: 13px; color: #005198; margin-top: 16px;">HOÀN TIỀN</h3>
         ${rfs || '<div class="empty">Không có.</div>'}
         <h3 style="font-size: 13px; color: #005198;">LỊCH SỬ TRẠNG THÁI</h3>
-        <table><tbody>${(v.history || []).map(h => `<tr><td style="width: 150px;">${t(h.at)}</td><td>${esc(h.from || '—')} → <b>${esc(h.to)}</b></td><td>${esc(h.note)}</td></tr>`).join('')}</tbody></table>
+        <table><tbody>${(v.history || []).map(h => `<tr><td style="width: 150px;">${t(h.at)}</td><td>${esc(ORDER_STATUS_VI[h.from] || h.from || '—')} → <b>${esc(ORDER_STATUS_VI[h.to] || h.to)}</b></td><td>${esc(h.note)}</td></tr>`).join('')}</tbody></table>
         <h3 style="font-size: 13px; color: #005198; margin-top: 16px;">THÔNG BÁO ĐÃ GỬI</h3>
         <table><tbody>${d.notifications.map(n => `<tr><td style="width: 150px;">${t(n.created_at)}</td><td>${pill(n.channel, 'info')}</td><td>${esc(n.recipient)}</td><td><b>${esc(n.title)}</b><br>${esc(n.message)}</td></tr>`).join('') || '<tr><td class="empty">Chưa có.</td></tr>'}</tbody></table>
         <h3 style="font-size: 13px; color: #005198; margin-top: 16px;">LOG CỔNG THANH TOÁN</h3>
@@ -2322,7 +2350,7 @@ Object.assign(window, {
   copyWeek, saveMovie, saveVoucher, saveBanner, savePost, sendCampaign, saveCinema, saveRoom, createStaff,
   runJob, deleteRule, saveTicketType, deleteHoliday, deleteBanner, deletePost, toggleShowtime, updateStaff,
   resetStaffPass, reset2fa, eventQuote, eventSet, hideReview, assignTicket, sendTicketReply, addTicketNote,
-  closeTicket, sendOne, decide, remind, confirmDone, cancelInvoice, reopenDay, paid
+  closeTicket, sendOne, decide, remind, adjustRefund, confirmDone, cancelInvoice, reopenDay, paid
 });
 
 // Mở lại trang khi còn phiên: lỗi 401 thì api() đã tự đăng xuất; lỗi khác báo đúng lỗi, không nói "hết phiên"

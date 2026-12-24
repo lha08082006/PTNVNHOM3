@@ -175,12 +175,13 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 |---|---|---|
 | **1** | Trong 10 phút giữ ghế (`HOLD_MS`) | Chờ webhook 2 phút → Short Polling 15 giây/lần × 4 → Final Check 2 phút/lần → tra cứu chốt lúc hết 10 phút. Đủ tiền → xuất vé; thiếu → trang chuyển bù; thừa → xuất vé + hoàn phần thừa |
 | **2** | Sau khi hết giờ, cửa sổ 24 giờ (`SCAN_WINDOW_MS`) | Quét đơn `EXPIRED` 2 phút/lần trong 30 phút đầu (`EARLY_JOB_MS`), sau đó 30 phút/lần. Tiền về muộn → hoàn ngay (`LATE`), không cấp vé bù. Hết 24 giờ không có tiền → `FAILED` và báo khách |
-| **3** | Hoàn tiền | Lệnh hoàn có `idempotency_key`, gửi lại mỗi chu kỳ trong 24 giờ; quá hạn → `MANUAL_REVIEW` + RefundForm + phiếu CSKH → CSKH đối chiếu → Kế toán duyệt chi (nguyên tắc 2 người) |
+| **3** | Hoàn tiền | Đơn trả bằng ví: lệnh hoàn có `idempotency_key`, gửi lại mỗi chu kỳ trong 24 giờ. Đơn VietQR: SePay không báo tài khoản người chuyển nên sang xử lý thủ công ngay, không chờ 24 giờ (`Gateway.canAutoRefund`). Quá hạn hoặc không hoàn tự động được → `MANUAL_REVIEW` + RefundForm + phiếu CSKH → CSKH đối chiếu → Kế toán duyệt chi (nguyên tắc 2 người) |
 
 - **Ai "đẩy" quy trình chạy:** ở máy, `server.js` tự chạy Job định kỳ. Trên Vercel không có tiến trình nền và gói Hobby chỉ cho cron **1 lần/ngày**, nên đơn còn được đẩy mỗi khi có người mở trạng thái đơn (`/api/order-status`, trang thanh toán hỏi liên tục), khi webhook về, và khi nhân viên mở đơn trong admin. Muốn đúng 2 phút/lần thì chạy `docs/lich-doi-soat-supabase.sql` trong Supabase (gọi `/api/cron?job=quick`).
 - **Tổng kết ngày** (`lib/day-report.js`, chạy trong cron hằng ngày): so bảng kê SePay của hôm qua với sổ cái, bổ sung khoản mất webhook, ghi khoản lệch, gửi báo cáo cho Kế toán. Kế toán gắn khoản chưa khớp vào đơn hoặc ghi kết quả xử lý; ngoại lệ chưa đóng có mặt trong mọi báo cáo sau.
 - Lý do hoàn: `LATE` (tiền về muộn), `SEAT_TAKEN` và `NEAR_SHOWTIME` (chỉ ở hồ sơ trước Đợt 13), `SHORT`, `EXCESS`, `DUPLICATE`, `MISMATCH`.
 - **Tài khoản nhận hoàn khách lưu sẵn (Đợt 16, `lib/bank-account.js`):** hồ sơ vừa chuyển sang thủ công thì `Flow.useSavedAccount` chép tài khoản này vào và chuyển thẳng `FORM_SUBMITTED`, khách không phải điền RefundForm hay gửi biên lai; CSKH cần biên lai thì bấm "Yêu cầu khách bổ sung". Khách chưa lưu thì vẫn điền biểu mẫu. Lệnh hoàn tự động không dùng tài khoản này, vì đó là lệnh mô phỏng: hệ thống sẽ báo đã hoàn mà chưa ai chuyển tiền.
+- **Giới hạn số tiền hoàn (`lib/refund-limit.js`):** tối đa = tiền thực nhận − phần rạp được giữ − các khoản hoàn khác đã gửi Kế toán, đã chi hoặc đã xong. Hồ sơ ghi nhiều hơn thì không gửi, không chi được; CSKH bấm "Sửa về …" hoặc "Đóng hồ sơ" (`refund_adjust`).
 - Trạng thái hồ sơ hoàn: `REQUESTED` → `RETRYING` → `DONE` | `MANUAL_REVIEW` → `FORM_SUBMITTED` → `CS_APPROVED` → `PAID_OUT` (Kế toán có thể trả về: `ACC_RETURNED`).
 - **Lưu ý:** VietQR là chuyển khoản một chiều nên "Refund API" là **mô phỏng**. Hệ thống tính đúng số tiền, lập hồ sơ, giữ tài khoản nguồn của khách; tiền thật do Kế toán chuyển trả rồi bấm "Đã chi".
 
@@ -225,10 +226,10 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 
 | Vai trò | Quyền |
 |---|---|
-| `MANAGER` – Quản lý | Toàn quyền nghiệp vụ, hủy suất chiếu. Nhân sự và tham số hệ thống chỉ khi chưa có tài khoản Quản trị đang hoạt động |
+| `MANAGER` – Quản lý | Theo Bảng 3.40 của khóa luận: danh mục, giá, khuyến mãi, hủy suất, báo cáo, soát vé, mở lại sổ ngày; hoàn tiền, đối soát, phiếu hỗ trợ **chỉ xem**. Việc của Quản trị, Kế toán, CSKH, Bán vé thì Quản lý chỉ làm khi chưa có tài khoản đúng vai trò đang hoạt động (`DELEGATED` trong `lib/staff.js`) |
 | `ADMIN` – Quản trị hệ thống | `staff.manage`, `params.manage`, `audit.view`, `system`; không làm nghiệp vụ bán vé / tiền |
-| `ACCOUNTANT` – Kế toán | `order.view`, `refund.view`, `refund.pay` (duyệt chi, bảng kê, chốt sổ, hóa đơn), `refund.return`, `report.view`, `shift.view/reconcile` (đối soát ca), `share.view` (chia doanh thu) |
-| `CS` – CSKH | `order.view`, `refund.view/decide/send/remind/confirm`, `ticket.view`, `ticket.resolve` (phiếu, khách 360°, đánh giá, thuê rạp) |
+| `ACCOUNTANT` – Kế toán | `order.view`, `refund.view`, `refund.pay` (duyệt chi, bảng kê, chốt sổ, hóa đơn), `refund.return`, `report.view`, `shift.view/reconcile` (đối soát ca), `share.view` (chia doanh thu), `catalog.view` (xem danh mục) |
+| `CS` – CSKH | `order.view`, `refund.view/decide/send/remind/confirm`, `ticket.view`, `ticket.resolve` (phiếu, khách 360°, đánh giá, thuê rạp), `catalog.view`, `promo.view` (xem danh mục, voucher) |
 | `SELLER` – Bán vé | `order.view`, `counter.sell` |
 | `USHER` – Soát vé | `order.view`, `ticket.checkin` |
 | `COUNTER` – Quầy | Kiêm bán vé và soát vé (tài khoản tạo trước Đợt 12 giữ nguyên vai trò) |
@@ -251,7 +252,9 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 - **Điểm:** 1 điểm = 1 đ (`GIA_TRI_DIEM`), dùng tối đa 50% đơn ở cả hai kênh, hết hạn sau 12 tháng, điểm cũ dùng trước, nhắc trước 30 ngày. Sổ điểm chỉ ghi thêm, có `ref` duy nhất; `Points.replay` chạy lại sổ để biết từng lô còn bao nhiêu. Điểm trả lại giữ hạn cũ nhưng còn ít nhất 30 ngày.
 - **Combo sinh nhật:** nhận tại quầy trong tháng sinh nhật, mỗi năm một lần (`customers.birthday_gift_*`), không lập đơn, không tính doanh thu. Khách khai ngày sinh một lần, sau đó chỉ CSKH sửa.
 - **Khách tự hủy vé (`lib/customer-cancel.js`):** đơn vé trực tuyến, trước giờ chiếu ít nhất `HAN_HUY_VE_PHUT` (45) phút, chưa soát, chưa nhận combo, chưa thu chênh lệch; 2 / 3 / 4 lần mỗi tháng theo hạng. `orders.customer_cancel_at` là khóa, `cancel_reason = KHACH_HUY` chỉ ghi khi hủy xong, `cancel_deduct` là tiền giữ lại do điểm tích từ đơn đã được dùng (tính là doanh thu trong đối soát). Hoàn tiền đi tiếp như đơn bị rạp hủy suất.
-- Voucher: giới hạn tổng lượt, lượt mỗi khách, thời hạn, điều kiện (đơn tối thiểu, kèm combo, theo thứ, giảm %).
+- Voucher: giới hạn tổng lượt, lượt mỗi khách (phải nhập ít nhất một trong hai), thời hạn, điều kiện (đơn tối thiểu, kèm combo, theo thứ, giảm %).
+- **Phim ẩn, rạp tạm đóng** thì mọi suất của phim, rạp đó thôi bán ngay ở web và quầy (`CatalogDB.offReason`); vé đã bán vẫn dùng được, muốn hoàn tiền thì dùng "Hủy suất". Suất đã có khách vẫn ngừng bán được nhưng không đổi phòng được.
+- Trùng phòng: so theo mã phòng khi cả hai suất đều có, còn lại so theo tên phòng trong cùng rạp (`sameRoom` trong `lib/catalog-admin.js`).
 
 ---
 
@@ -277,16 +280,16 @@ Storage: kho ảnh công khai `media` (poster, banner, ảnh rạp tải lên t�
 5. `2026-11-22_dot-1-gia-ve-tin-tuc.sql` – loại vé, quy tắc giá, ngày lễ, tin tức, tọa độ rạp
 6. `2026-11-23_voucher-dieu-kien-phan-hoi-phieu.sql`
 7. → 14. `2026-11-24` … `2026-12-01` (Đợt 2 → Đợt 10)
-15. `2026-12-23_dot-12-theo-bai-luan.sql` (Đợt 12): 6 bảng mới, cột cho bán tại quầy, hủy suất, hợp đồng. **Chưa chạy trên web thật.**
-16. `2026-12-24_dot-14-theo-khoa-luan-v23.sql` (Đợt 14): cột xác minh HSSV, chênh lệch vé ưu đãi, bảng `show_cancel_calls`. **Chưa chạy trên web thật.**
-17. `2026-12-24_dot-15-thanh-vien-huy-ve.sql` (Đợt 15): cột hủy vé, combo sinh nhật, lý do hoàn `KHACH_HUY`; giữ `GIA_TRI_DIEM` = 1000 cho tới file 18. **Chưa chạy trên web thật.**
-18. `2026-12-25_dot-15b-doi-gia-tri-diem.sql`: đổi 1 điểm về 1 đ và nhân số dư cũ. **Chạy SAU khi web thật đã có code Đợt 15**, không chạy trước.
-19. `2026-12-25_dot-16-tai-khoan-nhan-hoan.sql` (Đợt 16): bảng `customer_bank_accounts`. **Chạy TRƯỚC khi đưa code Đợt 16 lên web thật.** Chưa có bảng thì hoàn tiền vẫn chạy như cũ, chỉ mục "Tài khoản nhận hoàn tiền" báo lỗi.
+15. `2026-12-23_dot-12-theo-bai-luan.sql` (Đợt 12): 6 bảng mới, cột cho bán tại quầy, hủy suất, hợp đồng. Đã chạy trên web thật 24/12/2026.
+16. `2026-12-24_dot-14-theo-khoa-luan-v23.sql` (Đợt 14): cột xác minh HSSV, chênh lệch vé ưu đãi, bảng `show_cancel_calls`. Đã chạy trên web thật 24/12/2026.
+17. `2026-12-24_dot-15-thanh-vien-huy-ve.sql` (Đợt 15): cột hủy vé, combo sinh nhật, lý do hoàn `KHACH_HUY`; giữ `GIA_TRI_DIEM` = 1000 cho tới file 18. Đã chạy trên web thật 24/12/2026.
+18. `2026-12-25_dot-15b-doi-gia-tri-diem.sql`: đổi 1 điểm về 1 đ và nhân số dư cũ. Đã chạy trên web thật 24/12/2026. Với database khác: chạy SAU khi web đã có code Đợt 15, không chạy trước.
+19. `2026-12-25_dot-16-tai-khoan-nhan-hoan.sql` (Đợt 16): bảng `customer_bank_accounts`. Đã chạy trên web thật 24/12/2026. Chưa có bảng thì hoàn tiền vẫn chạy như cũ, chỉ mục "Tài khoản nhận hoàn tiền" báo lỗi.
 
 - `migrations/GOP-dot-2-den-dot-10.sql`: gộp sẵn 7 → 14, không có lệnh xóa, cuối file in bảng **"Đã có"** để tự kiểm tra.
 - `migrations/DU-LIEU-lich-chieu-va-dia-chi-rap.sql`: dữ liệu mẫu – địa chỉ 9 rạp + lịch 14 ngày cho rạp chưa có suất (chạy lại an toàn).
 - Database mới: chạy `schema.sql`. Sau khi sửa `schema.sql` phải chạy `node tools/gen-schema-columns.js` (kiểm thử báo lỗi nếu quên).
-- Web thật hiện có 34 bảng / 396 cột; sau migration Đợt 12 phải là **40 bảng / 480 cột**, sau Đợt 16 là **42 bảng / 513 cột** (kiểm tra bằng `/api/health?schema=1`).
+- Web thật hiện có **42 bảng / 513 cột** (kiểm tra bằng `/api/health?schema=1`).
 
 ---
 

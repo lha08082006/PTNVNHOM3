@@ -310,7 +310,7 @@ function cancelSale() {
 
 // ---------------- In vé (khổ giấy nhiệt 80mm) ----------------
 function ticketHtml(s) {
-  const type = (x) => (x.type && x.type !== 'ADULT' && x.type !== 'COUPLE' ? ' (' + ((BetaCatalog.TICKET_TYPES[x.type] || {}).label || x.type) + ')' : '');
+  const type = (x) => (x.type && x.type !== 'ADULT' && x.type !== 'COUPLE' ? ' (' + (x.type_label || x.type) + ')' : '');
   const row = (a, b) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
   return `<div class="tk"><h1>BETA CINEMAS</h1><p>${esc(s.cinema)}</p><h2>${esc(s.movie)}${s.age ? ' (' + esc(s.age) + ')' : ''}</h2>
     <p><b>${esc(s.show_time)} · ${esc(s.show_date)}</b><br>${esc([s.room, s.format].filter(Boolean).join(' · '))}</p>
