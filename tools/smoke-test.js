@@ -2633,6 +2633,97 @@ async function test(name, fn) {
     ok12(await gift());
   });
 
+  // ===================================================================== Đợt 16 – tài khoản nhận hoàn tiền
+  const bank16 = (u, body, action = 'bank_save') => call('auth', { method: 'POST', token: u.token, query: { action }, body });
+  const ACC16 = { bank_name: 'MB Bank (Ngân hàng Quân Đội)', acc_number: '0987 654 321', acc_name: 'Nguyễn Văn Đức', password: 'Matkhau2026' };
+  // Tiền về muộn, không truy được tài khoản nguồn (web thật: SePay không báo tài khoản người chuyển) -> quá 24 giờ thì hoàn thủ công
+  const manual16 = async (u, st, seat) => {
+    const o = await buy12(u.token, st, [seat]);
+    ok12(await sim12(o.code, 'NO_SOURCE')); ok12(await sim12(o.code, 'SHIFT', { minutes: 11 })); ok12(await sim12(o.code, 'LATE'));
+    assert.strictEqual((await S12.one('refunds', { order_code: o.code })).status, 'RETRYING', 'không báo đã hoàn khi chưa có nơi nhận');
+    ok12(await sim12(o.code, 'SHIFT', { minutes: 24 * 60 + 1 }));
+    return o.code;
+  };
+  const rf16 = (code) => S12.one('refunds', { order_code: code });
+
+  await test('Đợt 16: khách lưu, đổi, xóa tài khoản nhận hoàn – cần mật khẩu, chỉ mình khách đọc được, có trong file tải dữ liệu', async () => {
+    const [u, other] = [await regis12(61), await regis12(62)], q = { action: 'bank' };
+    assert.strictEqual((await call('auth', { query: q })).status, 401);
+    assert.strictEqual(ok12(await call('auth', { token: u.token, query: q })).account, null);
+    for (const [bad, re] of [[{ bank_name: 'Ngân hàng lạ' }, /trong danh sách/], [{ acc_number: '12345' }, /6–20/], [{ acc_number: '12345678x' }, /6–20/], [{ acc_name: '123' }, /tên chủ tài khoản/], [{ password: 'saibet123' }, /Mật khẩu không đúng/]]) {
+      const r = await bank16(u, { ...ACC16, ...bad });
+      assert.strictEqual(r.status, 400); assert.ok(re.test(r.data.error), r.data.error);
+    }
+    const s = ok12(await bank16(u, ACC16)).account;
+    assert.deepStrictEqual([s.bank_name, s.acc_number, s.acc_name], [ACC16.bank_name, '0987654321', 'NGUYEN VAN DUC']);
+    ok12(await bank16(u, { ...ACC16, acc_number: '111122223333' }));
+    assert.strictEqual((await S12.find('customer_bank_accounts', { customer_id: u.user.id })).length, 1, 'mỗi khách một dòng');
+    const mine = await call('auth', { token: u.token, query: q });
+    assert.strictEqual(mine.data.account.acc_number, '111122223333'); assert.strictEqual(mine.headers['Cache-Control'], 'no-store');
+    assert.strictEqual(ok12(await call('auth', { token: other.token, query: q })).account, null);
+    // Hồ sơ khách trả cho trình duyệt và trang tra cứu khách của CSKH, quầy không kèm số tài khoản
+    const cs = await as12('cskh'), bv = await as12('banve');
+    for (const r of [await call('auth', { token: u.token, query: { action: 'me' } }), await call('admin', { token: cs.token, query: { action: 'customer_detail', id: u.user.id } }), await bv.post({ action: 'sale_member', q: 'd1261@test.vn' })]) assert.ok(!JSON.stringify(r.data).includes('111122223333'));
+    assert.ok((await call('auth', { token: u.token, query: { action: 'export' } })).body.includes('111122223333'));
+    // Dò mật khẩu ở đây bị khóa như ở trang đăng nhập
+    for (let i = 0; i < 5; i++) await bank16(u, { ...ACC16, password: 'saibet' + i });
+    assert.strictEqual((await bank16(u, ACC16)).status, 429);
+    await require('../lib/throttle').reset('c:' + u.user.id);
+    ok12(await bank16(u, {}, 'bank_delete'));
+    assert.strictEqual(ok12(await call('auth', { token: u.token, query: q })).account, null);
+    ok12(await bank16(u, ACC16));
+    ok12(await call('auth', { method: 'POST', token: u.token, query: { action: 'delete' }, body: { password: 'Matkhau2026', confirm: 'XOA' } }));
+    assert.strictEqual((await S12.find('customer_bank_accounts', { customer_id: u.user.id })).length, 0, 'xóa tài khoản web thì xóa luôn');
+  });
+
+  await test('Đợt 16: hoàn thủ công lấy tài khoản khách lưu – CSKH, Kế toán thấy ngay, người lạ và quầy không thấy, tiền chưa chi thì chưa báo xong', async () => {
+    const [u, cs, kt, bv] = [await regis12(63), await as12('cskh'), await as12('ketoan'), await as12('banve')];
+    const st = await show12({ room: 'Phòng 61' });
+    ok12(await bank16(u, ACC16));
+    const code = await manual16(u, st, 'A1'), rf = await rf16(code);
+    assert.deepStrictEqual([rf.status, rf.bank_name, rf.acc_number, rf.acc_name, rf.receipt_url || null], ['FORM_SUBMITTED', ACC16.bank_name, '0987654321', 'NGUYEN VAN DUC', null]);
+    const v = ok12(await call('order-status', { token: u.token, query: { code } }));
+    assert.deepStrictEqual([v.refund.needs_form, v.refund.payout_account], [false, { bank_name: ACC16.bank_name, acc_masked: '••••••4321' }]);
+    assert.ok(v.notifications.some(n => /đã lưu/.test(n.message) && /4321/.test(n.message)) && !JSON.stringify(v).includes('0987654321'));
+    const pub = await call('order-status', { query: { code } });
+    assert.strictEqual(pub.data.refund.payout_account, null); assert.ok(!JSON.stringify(pub.data).includes('4321'));
+    assert.ok(!JSON.stringify((await call('admin', { token: bv.token, query: { action: 'order', code } })).data).includes('4321'));
+    assert.strictEqual(ok12(await cs.get('overview')).refunds.find(r => r.code === rf.code).acc_number, '0987654321');
+    // Đổi tài khoản khi CSKH chưa gửi: hồ sơ theo tài khoản mới. Đã sang Kế toán thì giữ nguyên
+    assert.deepStrictEqual(ok12(await bank16(u, { ...ACC16, acc_number: '222233334444' })).applied, [code]);
+    assert.strictEqual((await rf16(code)).acc_number, '222233334444');
+    assert.strictEqual(ok12(await cs.post({ action: 'send_to_accounting', refund_codes: [rf.code] })).sent, 1);
+    assert.deepStrictEqual(ok12(await bank16(u, { ...ACC16, acc_number: '555566667777' })).applied, []);
+    assert.strictEqual((await rf16(code)).acc_number, '222233334444');
+    ok12(await kt.post({ action: 'accounting_paid', refund_code: rf.code, refund_ref: 'FT16' }));
+    assert.strictEqual((await S12.one('orders', { code })).status, 'MANUAL_REVIEW');
+    ok12(await cs.post({ action: 'confirm_done', refund_code: rf.code }));
+    assert.strictEqual((await S12.one('orders', { code })).status, 'REFUNDED');
+  });
+
+  await test('Đợt 16: chưa lưu thì vẫn điền biểu mẫu; lưu lúc đang chờ thì hồ sơ chạy tiếp; CSKH cần biên lai thì phải gửi biểu mẫu; hoàn tại quầy không đổi', async () => {
+    const [u, cs] = [await regis12(64), await as12('cskh')], st = await show12({ room: 'Phòng 62' });
+    const code = await manual16(u, st, 'A1');
+    assert.strictEqual((await rf16(code)).status, 'MANUAL_REVIEW');
+    assert.strictEqual(ok12(await call('order-status', { token: u.token, query: { code } })).refund.needs_form, true);
+    assert.deepStrictEqual(ok12(await bank16(u, ACC16)).applied, [code]);
+    const rf = await rf16(code);
+    assert.strictEqual(rf.status, 'FORM_SUBMITTED');
+    ok12(await cs.post({ action: 'decide', refund_code: rf.code, decision: 'NGOAI_LE', note: 'Gửi thêm ảnh biên lai' }));
+    assert.deepStrictEqual(ok12(await bank16(u, { ...ACC16, acc_number: '888899990000' })).applied, []);
+    assert.strictEqual((await rf16(code)).status, 'MANUAL_REVIEW');
+    ok12(await call('refund', { method: 'POST', token: u.token, body: { order_code: code, ...ACC16, acc_number: '888899990000', receipt: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' } }));
+    // Khoản hoàn tại quầy không nhận qua ngân hàng
+    const o = await S12.one('orders', { code });
+    await S12.insert('refunds', { code: 'REF-D16Q', order_id: o.id, order_code: code, amount: 1000, reason: 'HUY_SUAT', status: 'MANUAL_REVIEW', counter_method: 'CASH', idempotency_key: 'd16q', deadline_at: new Date().toISOString() });
+    assert.deepStrictEqual(ok12(await bank16(u, ACC16)).applied, []);
+    // Database chưa chạy migration: quy trình hoàn tiền vẫn như cũ
+    const find = S12.find;
+    S12.find = async (t, ...a) => { if (t === 'customer_bank_accounts') throw new Error('Could not find the table'); return find(t, ...a); };
+    let c2; try { c2 = await manual16(u, st, 'A2'); } finally { S12.find = find; }
+    assert.strictEqual((await rf16(c2)).status, 'MANUAL_REVIEW');
+  });
+
 
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;

@@ -149,9 +149,9 @@ async function loadOrders() {
 }
 
 function switchAccountTab(tab) {
-  if (!['orders', 'movies', 'points', 'profile', 'password'].includes(tab)) tab = 'orders';
+  if (!['orders', 'movies', 'points', 'profile', 'bank', 'password'].includes(tab)) tab = 'orders';
   document.querySelectorAll('.account-nav-btn').forEach(btn => btn.classList.remove('active'));
-  ['orders', 'movies', 'points', 'profile', 'password'].forEach(t => {
+  ['orders', 'movies', 'points', 'profile', 'bank', 'password'].forEach(t => {
     document.getElementById('panel-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.getElementById('btn-tab-' + tab).classList.add('active');
