@@ -180,13 +180,13 @@ async function saveTicketImage() {
       return wrap(value || '—', x, yy + 28, w, 26);
     };
     const half = (W - 2 * P - 24) / 2;
-    const y1 = field('Rạp chiếu', txt('ticket-cinema-name'), P, y, half, 'var(--beta-navy)');
+    const y1 = field('Rạp chiếu', txt('ticket-cinema-name'), P, y, half, '#005198');
     const y2 = field('Phòng chiếu', txt('ticket-hall-name'), P + half + 24, y, half);
     y = Math.max(y1, y2) + 18;
-    const y3 = field('Suất chiếu', txt('ticket-showtime'), P, y, half, 'var(--beta-orange)');
-    const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, 'var(--beta-navy)');
+    const y3 = field('Suất chiếu', txt('ticket-showtime'), P, y, half, '#c94200');
+    const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, '#005198');
     y = Math.max(y3, y4) + 18;
-    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, 'var(--beta-orange)') + 10;
+    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, '#c94200') + 10;
     // đường xé vé
     g.strokeStyle = '#cbd5e1'; g.setLineDash([8, 8]); g.lineWidth = 2;
     g.beginPath(); g.moveTo(P, y + 10); g.lineTo(W - P, y + 10); g.stroke(); g.setLineDash([]);
