@@ -7,60 +7,70 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   if (typeof window !== 'undefined') root.BetaCatalog = C;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
+  // trailer: link mặc định của phim có sẵn; Quản lý nhập link khác ở admin > Danh mục > Phim thì link đó được dùng (lib/catalog-db.js)
   const MOVIES = {
     'an-mang-karaoke': {
       title: 'ÁN MẠNG KARAOKE', shortTitle: 'Án Mạng Karaoke', age: 'T16',
       meta: 'Trinh thám, Hài hước, Bí ẩn · 96 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/an-mang-karaoke-kc-30-10-2026-kt-chuan-114723-300926-76.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=aV4qtcKmkQo'
     },
     'linh-gioi-dai-chien': {
       title: 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ', shortTitle: 'Linh Giới Đại Chiến', age: 'T18',
       meta: 'Hành động, Giả tưởng, Thần thoại · 128 phút · Tiếng Trung - Phụ đề Tiếng Việt',
       poster: 'images/400x633-145627-230926-40.jpg',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=mJ2pu6FazEA'
     },
     'quy-an-tang-4': {
       title: 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI', shortTitle: 'Quỷ Ăn Tạng 4', age: 'T18',
       meta: 'Kinh dị, Bí ẩn, Giật gân · 115 phút · Tiếng Thái - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=7eRbgbj_AfM'
     },
     'trai-buon-nguoi': {
       title: 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI', shortTitle: 'Trại Buôn Người', age: 'T16',
       meta: 'Tâm lý, Tội phạm, Gay cấn · 118 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/media_images_2026_09_15_official-poster-trai-buon-nguoi-final-142318-150926-62.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=TUzx32ejTlY'
     },
     'blue-lock': {
       title: 'BLUE LOCK: THE MOVIE - EPISODE NAGI', shortTitle: 'Blue Lock: Episode Nagi', age: 'P',
       meta: 'Hoạt hình, Thể thao, Anime · 95 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-blue-lock-170502-280926-25.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=8VMMDfAYi34'
     },
     'ut-lan-2': {
       title: 'ÚT LAN 2', shortTitle: 'Út Lan 2', age: 'T16',
       meta: 'Tâm lý, Tình cảm, Hài kịch · 114 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/ul2-main-dam-hoi-digital-094550-140926-42.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=TpwGd81RSKk'
     },
     'suzume': {
       title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
       meta: 'Hoạt hình, Giả tưởng, Anime · 121 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=EWLo2IF_NPU'
     },
     'ca-voi-nuot-chung': {
       title: 'CÁ VOI NUỐT CHỬNG', shortTitle: 'Cá Voi Nuốt Chửng', age: 'T13',
       meta: 'Sinh tồn, Hành động, Viễn tưởng · 98 phút · Tiếng Anh - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_21_ca-voi-nuot-chung-091717-210926-56.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=ZyGPPlhPI8M'
     },
     'me-min': {
       title: 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI', shortTitle: 'Mẹ Mìn', age: 'T18',
       meta: 'Kinh dị, Tâm lý, Giật gân · 105 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/me-min-teaser-poster-dkkc-23102026-132757-170926-76.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=mTylSVV6zSo'
     },
     'shaun-the-sheep': {
       title: 'SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH', shortTitle: 'Shaun The Sheep', age: 'P',
@@ -165,12 +175,16 @@
 
   // Combo bắp nước: tên, mô tả, ảnh dùng chung cho trang Combo, Thanh toán, Giá vé và máy chủ
   const COMBOS = {
-    solo:    { name: 'Combo Solo', price: 69000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combo.webp', badge: 'Tiết kiệm' },
-    couple:  { name: 'Combo Couple', price: 89000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combosieucu-1702x621-115549-081026-63.webp', badge: 'Bán chạy nhất' },
-    party:   { name: 'Combo Party Gold', price: 129000, desc: '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', img: 'images/combo.webp' },
-    family:  { name: 'Combo Siêu Nhóm (Family)', price: 139000, desc: '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', img: 'images/combosieucu-1702x621-115549-081026-63.webp' },
-    sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combo.webp' }
+    solo:    { name: 'Combo Solo', price: 69000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combos/combo-solo.svg', badge: 'Tiết kiệm' },
+    couple:  { name: 'Combo Couple', price: 89000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combos/combo-couple.svg', badge: 'Bán chạy nhất' },
+    party:   { name: 'Combo Party Gold', price: 129000, desc: '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', img: 'images/combos/combo-party.svg' },
+    family:  { name: 'Combo Siêu Nhóm (Family)', price: 139000, desc: '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', img: 'images/combos/combo-family.svg' },
+    sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combos/combo-sausage.svg' }
   };
+  // Ảnh dùng chung cũ còn lưu trong database: thay bằng hình riêng của từng món; Quản lý tải ảnh thật lên thì dùng ảnh đó
+  const OLD_COMBO_IMG = ['images/combo.webp', 'images/combosieucu-1702x621-115549-081026-63.webp'];
+  const COMBO_IMG = Object.fromEntries(Object.entries(COMBOS).map(([k, c]) => [k, c.img]));
+  const comboImg = (k, img) => (!img || OLD_COMBO_IMG.includes(img) ? COMBO_IMG[k] || 'images/combos/combo-solo.svg' : img);
   const MAX_COMBO_QTY = 10;
   // Đợt 12: Quản lý sửa combo trong admin (bảng combos). COMBOS chỉ gồm món đang bán; COMBO_ALL giữ cả món đã ngừng bán
   // để đơn cũ vẫn hiện đúng tên. Hai đối tượng được thay nội dung tại chỗ (mọi nơi đang giữ tham chiếu đều thấy bản mới).
@@ -179,7 +193,7 @@
     if (!Array.isArray(rows) || !rows.length) return;
     for (const k of Object.keys(COMBOS)) delete COMBOS[k];
     for (const r of rows) {
-      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: r.img || r.image || 'images/combo.webp', ...(r.badge ? { badge: r.badge } : {}) };
+      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: comboImg(r.id, r.img || r.image), ...(r.badge ? { badge: r.badge } : {}) };
       COMBO_ALL[r.id] = c;
       if (r.active !== false) COMBOS[r.id] = c;
     }

@@ -2,6 +2,7 @@
 //   - Ô chọn rạp ở đầu trang (select.cinema-select-official không có id riêng) + danh sách rạp ở chân trang
 //   - Đợt 8: nút ☰ mở menu trượt trên điện thoại / máy tính bảng, ô tìm phim & rạp (phím tắt "/"),
 //     thanh "Cài app" mảnh ở đầu trang thay cho hộp nổi che nội dung
+//   - Đợt C giao diện: thanh điều hướng dưới (.tabbar) và chân trang gập gọn trên điện thoại
 // Chọn rạp -> nhớ lại (localStorage BETA_CINEMA) và mở lịch chiếu của rạp đó.
 // Trang schedule/booking tự quản lý ô chọn rạp có id riêng nên không bị đụng tới.
 (function () {
@@ -360,6 +361,63 @@
     }).catch(function () { /* giữ VietQR */ });
   }
 
+  // ---------------------------------------------------------------------------
+  // Đợt C giao diện: thanh điều hướng dưới trên điện thoại (5 mục hay dùng nhất, nhãn luôn hiện)
+  // ---------------------------------------------------------------------------
+  var TABS = [
+    ['home.html', 'ph-film-slate', 'Phim', /^\/(home(\.html)?)?$|^\/(phim\/|movie-detail)/],
+    ['schedule.html', 'ph-calendar', 'Lịch chiếu', /^\/schedule/],
+    ['rap.html', 'ph-map-pin', 'Rạp', /^\/rap(\.html)?$/],
+    ['bap-nuoc.html', 'ph-popcorn', 'Bắp nước', /^\/bap-nuoc/],
+    ['account.html', 'ph-user', 'Tài khoản', /^\/(account|auth|login|register|order|refund-track|invoice)/]
+  ];
+  function tabBar() {
+    if (!document.querySelector('.header-main-official') || document.querySelector('.tabbar')) return;
+    var nav = document.createElement('nav');
+    nav.className = 'tabbar';
+    nav.setAttribute('aria-label', 'Điều hướng nhanh');
+    nav.innerHTML = TABS.map(function (t) {
+      var here = t[3].test(location.pathname);
+      var exact = here && location.pathname.replace(/\.html$/, '').replace(/^\/$/, '/home') === '/' + t[0].replace('.html', '');
+      return '<a href="/' + t[0] + '"' + (here ? ' aria-current="' + (exact ? 'page' : 'true') + '"' : '') + '><i class="' + t[1] + '" aria-hidden="true"></i><span>' + t[2] + '</span></a>';
+    }).join('');
+    document.body.appendChild(nav);
+    document.body.classList.add('has-tabbar');
+  }
+
+  // Chân trang trên điện thoại: mỗi cột gập lại thành một dòng, chạm vào tên cột để mở
+  function footerFold() {
+    var heads = [].slice.call(document.querySelectorAll('.footer-official-title')).filter(function (h) { return !/ĐỐI TÁC/i.test(h.textContent); });
+    if (!heads.length || !window.matchMedia) return;
+    var body = function (h) { var r = [], n = h.nextElementSibling; while (n && !n.classList.contains('footer-official-title')) { r.push(n); n = n.nextElementSibling; } return r; };
+    var mq = window.matchMedia('(max-width: 640px)');
+    var set = function (h, open) {
+      body(h).forEach(function (n) { n.hidden = !open; });
+      var b = h.querySelector('.foot-fold'); if (b) b.setAttribute('aria-expanded', String(open));
+    };
+    var apply = function () {
+      heads.forEach(function (h) {
+        var b = h.querySelector('.foot-fold');
+        if (mq.matches && !b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.className = 'foot-fold';
+          while (h.firstChild) b.appendChild(h.firstChild);
+          b.insertAdjacentHTML('beforeend', '<i class="ph-caret-down" aria-hidden="true"></i>');
+          b.onclick = function () { set(h, b.getAttribute('aria-expanded') !== 'true'); };
+          h.appendChild(b);
+          set(h, false);
+        } else if (!mq.matches && b) {
+          set(h, true);
+          b.lastChild.remove();
+          while (b.firstChild) h.insertBefore(b.firstChild, b);
+          b.remove();
+        }
+      });
+    };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+  }
+
   // Đặt thanh hỗ trợ trên cùng thành một vùng có tên (nằm ngoài <header>)
   function topBarRegion() {
     var tb = document.querySelector('.top-header-official');
@@ -369,7 +427,7 @@
   function run() {
     ensureIcons();
     headerTools();
-    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); maintenance(); partners(); }
+    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); tabBar(); footerFold(); maintenance(); partners(); }
     // Ô chọn rạp ở đầu trang: chọn là sang lịch chiếu; apply() gắn thêm mã rạp khi tải được danh sách rạp
     document.querySelectorAll('select.cinema-select-official:not([id])').forEach(function (sel) {
       if (!sel.onchange) sel.onchange = function () { location.href = 'schedule.html'; };

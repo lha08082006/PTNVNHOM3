@@ -12,27 +12,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
-  <style>
-    .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
-    .combo-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-    .combo-card.on { border-color: var(--beta-orange); box-shadow: 0 0 0 1.5px var(--beta-orange); }
-    .combo-img { width: 100%; height: 150px; background: var(--slate-100); object-fit: contain; }
-    .combo-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 14px 16px; }
-    .combo-body h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
-    .combo-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: auto; padding-top: 8px; }
-    .combo-price { font-size: var(--fs-md); font-weight: 800; white-space: nowrap; }
-    .combo-qty { display: flex; align-items: center; gap: 6px; }
-    .combo-qty b { min-width: 24px; text-align: center; font-size: var(--fs-md); }
-    /* Điện thoại: mỗi món một hàng ngang, ảnh nhỏ bên trái */
-    @media (max-width: 640px) {
-      .combo-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-      .combo-card { flex-direction: row; align-items: stretch; }
-      .combo-img { flex: none; width: 84px; height: auto; object-fit: cover; }
-      .combo-body { padding: 10px 12px; }
-      .combo-body .m { font-size: var(--fs-xs); }
-      .combo-buy { padding-top: 4px; }
-    }
-  </style>
   <script src="js/actions.js"></script>
 </head>
 <body class="flow">

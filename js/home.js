@@ -1,300 +1,291 @@
-// js/home.js - mã của home.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
-let currentSlideIndex = 0;
-let slides = document.querySelectorAll('.slider-item');
-let dots = document.querySelectorAll('.slider-dot');
-let autoSlideTimer = null;
+// js/home.js - mã của home.html (Đợt C giao diện): phim nổi bật, mua vé nhanh, danh sách phim, lọc thể loại, tin và ưu đãi.
+// Mọi thông tin phim lấy từ database: Quản lý sửa tên, poster, nhãn tuổi, thể loại, trailer, trạng thái trong admin là trang chủ đổi theo.
+const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', pick: 0, featured: [], cinema: null };
+const hEl = (id) => document.getElementById(id);
+const hEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const genresOf = (m) => String(m.genre || String(m.meta || '').split('·')[0]).split(',').map((x) => x.trim()).filter(Boolean);
 
-function showSlide(n) {
-  if (n >= slides.length) currentSlideIndex = 0;
-  else if (n < 0) currentSlideIndex = slides.length - 1;
-  else currentSlideIndex = n;
-
-  slides.forEach(s => s.classList.remove('active'));
-  dots.forEach(d => d.classList.remove('active'));
-
-  slides[currentSlideIndex].classList.add('active');
-  dots[currentSlideIndex].classList.add('active');
-  slides.forEach((s, i) => s.setAttribute('aria-hidden', i === currentSlideIndex ? 'false' : 'true'));
-  dots.forEach((d, i) => { if (i === currentSlideIndex) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+// Lịch chiếu 7 ngày của một rạp: phim nổi bật và khung mua vé nhanh dùng chung, mỗi rạp chỉ tải một lần
+const homeShows = {};
+function showsOf(cinemaId) {
+  if (!homeShows[cinemaId]) {
+    homeShows[cinemaId] = Pay.catalog('showtimes', { cinema: cinemaId, days: 7 })
+      .then((r) => ({ today: r.today || '', list: (r.showtimes || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) }))
+      .catch((e) => { delete homeShows[cinemaId]; throw e; });
+  }
+  return homeShows[cinemaId];
 }
+const homeMovieShows = {};
+const showsOfMovie = (key) => (homeMovieShows[key] = homeMovieShows[key] || Pay.catalog('showtimes', { movie: key, days: 7 })
+  .then((r) => (r.showtimes || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)))
+  .catch(() => { delete homeMovieShows[key]; return []; }));
+const dayLabel = (s, today) => (s.date === today ? 'Hôm nay' : s.date_label);
 
-function changeSlide(step) {
-  clearInterval(autoSlideTimer);
-  showSlide(currentSlideIndex + step);
-  startAutoSlide();
+// ===== Phim nổi bật =====
+function renderHero(i, byUser) {
+  const list = HOME.featured;
+  if (!list.length) return;
+  HOME.pick = (i + list.length) % list.length;
+  const m = list[HOME.pick];
+  const st = HOME.stats[m.key];
+  const detail = 'phim/' + encodeURIComponent(m.key);
+  const poster = `<img src="${hEsc(m.poster)}" alt="" width="400" height="633" fetchpriority="high">`;
+  hEl('hero').classList.remove('loading');
+  hEl('hero-text').innerHTML =
+    `<a class="hero-mini" href="${detail}" tabindex="-1" aria-hidden="true">${poster}</a>
+    <div class="hero-head">
+      <div class="hero-tags">${Pay.ageBadge(m.age)}${st && st.rank && st.rank <= 3 ? `<span class="badge hero-top">Top ${st.rank} tuần này</span>` : ''}${m.status === 'SOON' ? '<span class="badge badge-format">Sắp chiếu</span>' : ''}</div>
+      <h2${m.title.length > 26 ? ' class="long"' : ''}><a href="${detail}">${hEsc(m.title)}</a></h2>
+      <p class="hero-meta">${[genresOf(m).join(', '), m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + hEsc(x) + '</span>').join(' · ')}</p>
+    </div>
+    ${m.synopsis ? `<p class="hero-syn">${hEsc(m.synopsis)}</p>` : ''}
+    <div class="hero-shows" id="hero-shows"></div>
+    <div class="hero-cta"><a class="btn btn-primary btn-lg" href="booking.html?movie=${encodeURIComponent(m.key)}">${m.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a>${m.trailer ? `<button type="button" class="btn btn-on-dark btn-lg" data-trailer="${hEsc(m.trailer)}" data-title="${hEsc(m.title)}"><i class="ph-play" aria-hidden="true"></i> Xem trailer</button>` : ''}</div>`;
+  const big = hEl('hero-poster');
+  big.href = detail;
+  big.innerHTML = poster;
+  const bg = hEl('hero-bg');
+  bg.style.backgroundImage = 'url("' + String(m.poster || '').replace(/["\\]/g, '') + '")';
+  bg.classList.add('on');
+  if (byUser) hEl('hero-pick').querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', String(n === HOME.pick)));
+  else hEl('hero-pick').innerHTML = list.length < 2 ? '' : list.map((x, n) => `<button type="button" aria-pressed="${n === HOME.pick}" aria-label="${hEsc(x.title)}" title="${hEsc(x.title)}" data-on-click="renderHero(${n}, true)"><img src="${hEsc(x.poster)}" alt="" width="60" height="90"><i></i></button>`).join('');
+  heroShows();
 }
-
-function setSlide(n) {
-  clearInterval(autoSlideTimer);
-  showSlide(n);
-  startAutoSlide();
+// Suất gần nhất còn ghế ở rạp khách đang chọn: chạm một lần là tới sơ đồ ghế. Rạp đó chưa chiếu phim này thì gợi ý rạp khác
+async function heroShows() {
+  const m = HOME.featured[HOME.pick], c = HOME.cinema;
+  if (!m || !c) return;
+  const open = (s) => s.movie_key === m.key && s.seats_free !== 0;
+  let title = `<span>Suất gần nhất tại</span> <b>${hEsc(c.name)}</b>`, list = [], today = '', other = false;
+  try {
+    const r = await showsOf(c.id);
+    today = r.today; list = r.list.filter(open).slice(0, 4);
+    if (!list.length && m.status !== 'SOON') {
+      const all = await showsOfMovie(m.key);
+      const near = new Map();
+      all.filter(open).forEach((s) => { if (!near.has(s.cinema_id)) near.set(s.cinema_id, s); });
+      list = [...near.values()].slice(0, 3); other = true;
+      title = 'Suất gần nhất ở các rạp';
+    }
+  } catch (e) { return; }
+  const box = hEl('hero-shows');
+  if (HOME.featured[HOME.pick] !== m || !box) return;   // khách đã chuyển sang phim khác
+  box.innerHTML = list.length
+    ? `<p>${title}</p><div class="hero-times">${list.map((s) => `<a href="seats.html?showtime=${encodeURIComponent(s.id)}"><b>${hEsc(s.time)}</b><small>${other ? `<span>${hEsc(s.cinema.replace(/^Beta /, ''))}</span> · ` : ''}<span>${hEsc(dayLabel(s, today))}</span></small></a>`).join('')}</div>`
+    : m.status === 'SOON' && m.release_date ? `<p>Khởi chiếu <b>${hEsc(m.release_date.split('-').reverse().join('/'))}</b></p>`
+      : '<p>Phim chưa có suất chiếu trong 7 ngày tới.</p>';
 }
+// Điện thoại: vuốt ngang để đổi phim (vẫn có nút chấm tròn)
+(function heroSwipe() {
+  const el = hEl('hero');
+  let x = null, y = 0;
+  el.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    if (x === null) return;
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    x = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) renderHero(HOME.pick + (dx < 0 ? 1 : -1), true);
+  }, { passive: true });
+})();
 
-// Tự chuyển banner: có nút dừng, dừng khi hover/focus, tắt nếu người dùng bật "giảm chuyển động" (WCAG 2.2.2)
-const sliderWrap = document.querySelector('.slider-official-wrap');
-const pauseBtn = document.getElementById('slider-pause');
-let autoSlidePaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let sliderHovered = false;
-
-function startAutoSlide() {
-  clearInterval(autoSlideTimer);
-  if (autoSlidePaused || sliderHovered) return;
-  autoSlideTimer = setInterval(() => {
-    showSlide(currentSlideIndex + 1);
-  }, 4000);
-}
-
-function updatePauseBtn() {
-  pauseBtn.setAttribute('aria-label', autoSlidePaused ? 'Tiếp tục tự chuyển banner' : 'Tạm dừng tự chuyển banner');
-  pauseBtn.firstElementChild.innerHTML = autoSlidePaused ? '<i class=ph-play aria-hidden=true></i>' : '<i class=ph-pause aria-hidden=true></i>';
-}
-
-function toggleAutoSlide() {
-  autoSlidePaused = !autoSlidePaused;
-  updatePauseBtn();
-  if (autoSlidePaused) clearInterval(autoSlideTimer); else startAutoSlide();
-}
-
-const holdSlider = () => { sliderHovered = true; clearInterval(autoSlideTimer); };
-const releaseSlider = () => { sliderHovered = false; startAutoSlide(); };
-sliderWrap.addEventListener('mouseenter', holdSlider);
-sliderWrap.addEventListener('mouseleave', releaseSlider);
-sliderWrap.addEventListener('focusin', holdSlider);
-sliderWrap.addEventListener('focusout', e => { if (!sliderWrap.contains(e.relatedTarget)) releaseSlider(); });
-
-updatePauseBtn();
-showSlide(0);
-startAutoSlide();
-
-// Đợt 10: banner do Quản lý đặt ở admin > Danh mục > Banner (ảnh máy tính + ảnh điện thoại, link khi bấm)
-window.applyBanners = function (list) {
-  if (!Array.isArray(list) || !list.length) return;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const wrap = document.querySelector('.slider-official-wrap');
-  const before = wrap.querySelector('.slider-btn');
-  wrap.querySelectorAll('.slider-item').forEach(n => n.remove());
-  list.forEach((b, i) => {
-    const item = document.createElement('div');
-    item.className = 'slider-item';
-    const pic = `<picture>${b.image_mobile ? `<source media="(max-width: 640px)" srcset="${esc(b.image_mobile)}">` : ''}<img src="${esc(b.image)}" alt="${esc(b.title)}" width="1702" height="621" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}></picture>`;
-    item.innerHTML = b.link ? `<a href="${esc(b.link)}">${pic}</a>` : pic;
-    wrap.insertBefore(item, before);
-  });
-  const box = wrap.querySelector('.slider-dots');
-  box.innerHTML = list.map((b, i) => `<button type="button" class="slider-dot" data-on-click="setSlide(${i})" aria-label="Banner ${i + 1}: ${esc(b.title)}"></button>`).join('');
-  box.hidden = list.length < 2;
-  wrap.querySelectorAll('.slider-btn.prev, .slider-btn.next, .slider-btn.pause').forEach(x => { x.hidden = list.length < 2; });
-  slides = wrap.querySelectorAll('.slider-item');
-  dots = wrap.querySelectorAll('.slider-dot');
-  showSlide(0);
-  startAutoSlide();
-};
+// ===== Danh sách phim: nhóm phim và thể loại =====
+const inTab = (card, tab) => (card.dataset.tab || 'now').split(' ').includes(tab);
+const hasGenre = (card, g) => !g || (card.dataset.genre || '').split(',').some((x) => x.trim() === g);
+const homeCards = () => [...document.querySelectorAll('#movie-grid .movie-card')];
 
 function switchMovieTab(tab) {
-  document.querySelectorAll('.movie-tab-btn').forEach(b => b.classList.remove('active'));
-  const activeBtn = document.getElementById('tab-' + tab);
-  if (activeBtn) activeBtn.classList.add('active');
-
-  const cards = document.querySelectorAll('#movie-grid .movie-card');
-  cards.forEach(card => {
-    const cardTab = card.getAttribute('data-tab') || 'now';
-    const tabList = cardTab.split(' ');
-    const g = window.__genre || '';
-    const genreOk = !g || (card.dataset.genre || '').toLowerCase().split(',').map(x => x.trim()).includes(g.toLowerCase());
-    if ((tabList.includes(tab) || tabList.includes('all')) && genreOk) {
-      card.style.display = '';
-    } else {
-      card.style.display = 'none';
-    }
+  HOME.tab = tab;
+  document.querySelectorAll('.movie-tab-btn').forEach((b) => {
+    const on = b.id === 'tab-' + tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
   });
-  const grid = document.getElementById('movie-grid');
-  if (grid && grid.classList.contains('syncing')) return; // đang tải danh sách thật
-  const shown = [...cards].filter(c => c.style.display !== 'none').length;
-  let empty = document.getElementById('movie-empty');
-  if (!empty && grid) { empty = document.createElement('div'); empty.id = 'movie-empty'; empty.className = 'movie-empty'; empty.setAttribute('role', 'status'); grid.after(empty); }
-  if (!empty) return;
+  drawMovies();
+}
+function drawMovies() {
+  let shown = 0;
+  homeCards().forEach((c) => {
+    c.hidden = !(inTab(c, HOME.tab) && hasGenre(c, HOME.genre));
+    if (!c.hidden) shown++;
+  });
+  hEl('mv-count').textContent = shown + ' phim';
+  hEl('genre-now').textContent = HOME.genre || 'Thể loại';
+  hEl('genre-btn').classList.toggle('on', !!HOME.genre);
+  hEl('genre-clear').hidden = !HOME.genre;
+  drawGenres();
+  const empty = hEl('movie-empty');
+  if (hEl('movie-grid').classList.contains('syncing')) return;   // đang tải danh sách thật
   empty.hidden = shown > 0;
   if (!shown) {
-    const msg = window.__genre ? 'Chưa có phim thể loại này ở mục đang xem.' : tab === 'soon' ? 'Chưa có phim sắp chiếu – quay lại sau nhé' : tab === 'special' ? 'Chưa có suất chiếu đặc biệt nào.' : 'Chưa có phim nào.';
-    empty.innerHTML = '<p>' + msg + '</p>' + (tab !== 'now' ? '<button type="button" class="btn btn-primary" data-on-click="switchMovieTab(\'now\')">Xem phim đang chiếu</button>' : '');
+    const msg = HOME.genre ? 'Chưa có phim thể loại này ở mục đang xem.' : HOME.tab === 'soon' ? 'Chưa có phim sắp chiếu.' : HOME.tab === 'special' ? 'Chưa có suất chiếu đặc biệt nào.' : 'Chưa có phim nào.';
+    empty.innerHTML = `<p>${msg}</p>` + (HOME.genre ? '<button type="button" class="btn btn-outline" data-on-click="pickGenre(\'\')">Xem mọi thể loại</button>'
+      : HOME.tab !== 'now' ? '<button type="button" class="btn btn-outline" data-on-click="switchMovieTab(\'now\')">Xem phim đang chiếu</button>' : '');
   }
 }
+// Chỉ hiện thể loại có phim ở mục đang xem, kèm số phim; nhiều phim đứng trước
+function drawGenres() {
+  const count = {};
+  homeCards().filter((c) => inTab(c, HOME.tab)).forEach((c) => (c.dataset.genre || '').split(',').map((x) => x.trim()).filter(Boolean).forEach((g) => { count[g] = (count[g] || 0) + 1; }));
+  const all = homeCards().filter((c) => inTab(c, HOME.tab)).length;
+  const list = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, 'vi'));
+  hEl('genre-chips').innerHTML = [['', 'Tất cả', all], ...list.map((g) => [g, g, count[g]])].map(([g, label, n]) =>
+    `<button type="button" class="chip" aria-pressed="${HOME.genre === g}" data-genre="${hEsc(g)}" data-on-click="pickGenre(this.dataset.genre)"><span>${hEsc(label)}</span><small>${n}</small></button>`).join('');
+  hEl('mv-filter').hidden = list.length < 2 && !HOME.genre;
+}
+function pickGenre(g) {
+  HOME.genre = g;
+  toggleGenre(false);
+  drawMovies();
+}
+function toggleGenre(open) {
+  const btn = hEl('genre-btn'), panel = hEl('genre-panel');
+  const was = !panel.hidden;
+  const on = typeof open === 'boolean' ? open : !was;
+  if (on === was) return;
+  panel.hidden = !on;
+  hEl('genre-back').hidden = !on;
+  btn.setAttribute('aria-expanded', String(on));
+  if (on && innerWidth > 640) panel.scrollIntoView({ block: 'nearest' });
+  if (on) (panel.querySelector('[aria-pressed="true"]') || panel.querySelector('button')).focus({ preventScroll: true });
+  else btn.focus({ preventScroll: true });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !hEl('genre-panel').hidden) toggleGenre(false); });
+document.addEventListener('click', (e) => { if (!hEl('genre-panel').hidden && !hEl('mv-filter').contains(e.target) && document.contains(e.target)) toggleGenre(false); });
+hEl('mv-filter').addEventListener('focusout', (e) => { if (e.relatedTarget && !hEl('mv-filter').contains(e.relatedTarget) && !hEl('genre-panel').hidden) { hEl('genre-panel').hidden = true; hEl('genre-back').hidden = true; hEl('genre-btn').setAttribute('aria-expanded', 'false'); } });
 
-// ====================================================================================
-// 🎬 CẤU HÌNH LINK YOUTUBE TRAILER CÁC PHIM (BẠN TỰ THAY LINK CỦA BẠN TẠI ĐÂY)
-// ====================================================================================
-// Bạn có thể dán link trực tiếp vào đây hoặc vào thuộc tính data-trailer trong thẻ <button>
-// Hỗ trợ tất cả dạng link:
-//   - https://www.youtube.com/watch?v=...
-//   - https://youtu.be/...
-//   - https://www.youtube.com/embed/...
-//   - hoặc chỉ cần mã ID video YouTube (ví dụ: 'yY13kvdVpvg')
-// ====================================================================================
-const MOVIE_TRAILERS = {
-  // 1. Phim: LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ
-  'linh-gioi-dai-chien': 'https://www.youtube.com/watch?v=mJ2pu6FazEA',
-  'dia-dao': 'https://www.youtube.com/watch?v=mJ2pu6FazEA', // alias dự phòng
+// ===== Tin và ưu đãi: banner Quản lý đặt ở admin > Danh mục > Banner =====
+function bannerNav() {
+  const wrap = hEl('banners'), track = wrap.querySelector('.banner-track');
+  const n = track.querySelectorAll('.slider-item').length;
+  track.classList.toggle('one', n === 1);
+  const max = track.scrollWidth - track.clientWidth;
+  wrap.querySelector('.prev').hidden = max < 8 || track.scrollLeft < 8;
+  wrap.querySelector('.next').hidden = max < 8 || track.scrollLeft > max - 8;
+}
+function moveBanner(step) {
+  const track = hEl('banners').querySelector('.banner-track'), item = track.querySelector('.slider-item');
+  if (item) track.scrollBy({ left: step * (item.offsetWidth + 20), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function applyBanners(list) {
+  if (!Array.isArray(list) || !list.length) return;   // chưa có banner: giữ hai ảnh mặc định
+  hEl('banners').querySelector('.banner-track').innerHTML = list.map((b) => {
+    const pic = `<picture>${b.image_mobile ? `<source media="(max-width: 640px)" srcset="${hEsc(b.image_mobile)}">` : ''}<img src="${hEsc(b.image)}" alt="${hEsc(b.title)}" width="1702" height="621" loading="lazy" decoding="async"></picture>`;
+    return `<div class="slider-item">${b.link ? `<a href="${hEsc(b.link)}">${pic}</a>` : pic}</div>`;
+  }).join('');
+  bannerNav();
+}
+hEl('banners').querySelector('.banner-track').addEventListener('scroll', bannerNav, { passive: true });
+window.addEventListener('resize', bannerNav);
+bannerNav();
 
-  // 2. Phim: QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI
-  'quy-an-tang-4': 'https://www.youtube.com/watch?v=7eRbgbj_AfM',
-
-  // 3. Phim: TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI
-  'trai-buon-nguoi': 'https://www.youtube.com/watch?v=TUzx32ejTlY&t=2s',
-
-  // 4. Phim: BLUE LOCK: THE MOVIE - EPISODE NAGI
-  'blue-lock': 'https://www.youtube.com/watch?v=8VMMDfAYi34',
-
-  // 5. Phim: ÁN MẠNG KARAOKE
-  'an-mang-karaoke': 'https://www.youtube.com/watch?v=aV4qtcKmkQo',
-
-  // 6. Phim: ÚT LAN 2 (CÔ DÂU HÀO MÔN)
-  'ut-lan-2': 'https://www.youtube.com/watch?v=TpwGd81RSKk',
-  'co-dau-hao-mon': 'https://www.youtube.com/watch?v=TpwGd81RSKk', // alias dự phòng
-
-  // 7. Phim: KHÓA CHẶT CỬA NÀO SUZUME
-  'suzume': 'https://www.youtube.com/watch?v=EWLo2IF_NPU',
-
-  // 8. Phim: CÁ VOI NUỐT CHỬNG
-  'ca-voi-nuot-chung': 'https://www.youtube.com/watch?v=ZyGPPlhPI8M',
-
-  // 9. Phim: MẸ MÌN
-  'me-min': 'https://www.youtube.com/watch?v=mTylSVV6zSo',
-
-  // 10. Phim: SHAUN THE SHEEP – chưa có trailer chính thức (Quản lý nhập ở admin > Danh mục > Phim nếu có)
+// ===== Mua vé nhanh =====
+const QB = { today: '', list: [] };
+const qbOpt = (v, t, dis) => `<option value="${hEsc(v)}"${dis ? ' disabled' : ''}>${hEsc(t)}</option>`;
+function toggleQuickBuy() {
+  const on = hEl('quick-buy').classList.toggle('open');
+  hEl('qb-toggle').setAttribute('aria-expanded', String(on));
+}
+function qbHint(html, bad) {
+  const p = hEl('qb-hint');
+  p.innerHTML = html || '';
+  p.hidden = !html;
+  p.classList.toggle('bad', !!bad);
+}
+// Ngày: chỉ ngày còn suất. Suất: tự chọn suất gần nhất còn ghế, khách đổi lại nếu muốn
+function qbDates() {
+  const movie = hEl('qb-movie').value, dSel = hEl('qb-date'), keep = dSel.value;
+  const list = QB.list.filter((s) => !movie || s.movie_key === movie);
+  const days = [...new Map(list.map((s) => [s.date, s.date === QB.today ? 'Hôm nay ' + s.date_label.replace(/^\S+ /, '') : s.date_label])).entries()];
+  dSel.disabled = !days.length;
+  dSel.innerHTML = days.length ? days.map(([d, l]) => qbOpt(d, l)).join('') : qbOpt('', 'Chưa có suất');
+  if (days.some(([d]) => d === keep)) dSel.value = keep;
+  qbTimes();
+}
+function qbTimes() {
+  const movie = hEl('qb-movie').value, tSel = hEl('qb-time');
+  qbHint('');
+  hEl('quick-buy').querySelectorAll('.need').forEach((x) => x.classList.remove('need'));
+  if (!movie) { tSel.disabled = true; tSel.innerHTML = qbOpt('', 'Chọn phim trước'); return; }
+  const list = QB.list.filter((s) => s.movie_key === movie && s.date === hEl('qb-date').value);
+  tSel.disabled = !list.length;
+  const fmts = new Set(list.map((s) => s.format)).size;   // chỉ ghi định dạng khi ngày đó có từ hai loại trở lên
+  tSel.innerHTML = list.length ? list.map((s) => qbOpt(s.id, s.time + (fmts > 1 ? ' · ' + s.format : '') + (s.seats_free ? ' · còn ' + s.seats_free + ' ghế' : ' · hết vé'), !s.seats_free)).join('') : qbOpt('', 'Chưa có suất');
+  const first = list.find((s) => s.seats_free);
+  if (first) tSel.value = first.id;
+  if (!list.length) qbHint(`Rạp này chưa có suất chiếu phim bạn chọn. Hãy đổi rạp hoặc <a href="phim/${encodeURIComponent(movie)}">xem lịch của phim ở các rạp</a>.`);
+}
+async function qbCinema() {
+  const id = hEl('qb-cinema').value;
+  try {
+    const r = await showsOf(id);
+    if (hEl('qb-cinema').value !== id) return;
+    QB.today = r.today; QB.list = r.list;
+    qbDates();
+  } catch (e) { qbHint('Không tải được lịch chiếu. Kiểm tra kết nối mạng rồi chọn lại rạp.', true); }
+}
+function qbSetup(cinemas) {
+  const now = HOME.movies.filter((m) => m.status !== 'SOON');
+  hEl('qb-movie').innerHTML = qbOpt('', now.length ? 'Chọn phim' : 'Chưa có phim đang chiếu') + now.map((m) => qbOpt(m.key, m.title)).join('');
+  hEl('qb-cinema').innerHTML = cinemas.map((c) => qbOpt(c.id, c.name)).join('');
+  hEl('qb-cinema').disabled = false;
+  hEl('qb-cinema').value = HOME.cinema.id;
+  qbCinema();
+}
+hEl('qb-movie').onchange = qbDates;
+hEl('qb-cinema').onchange = qbCinema;
+hEl('qb-date').onchange = qbTimes;
+hEl('qb-go').onclick = () => {
+  const miss = !hEl('qb-movie').value ? 'qb-movie' : !hEl('qb-time').value ? (hEl('qb-time').disabled ? 'qb-cinema' : 'qb-time') : '';
+  if (miss) {
+    hEl(miss).classList.add('need');
+    hEl(miss).focus();
+    if (miss === 'qb-movie') qbHint('Hãy chọn phim bạn muốn xem.', true);
+    return;
+  }
+  if (window.BetaRememberCinema) window.BetaRememberCinema(hEl('qb-cinema').value);
+  location.href = 'seats.html?showtime=' + encodeURIComponent(hEl('qb-time').value);
 };
 
-/**
- * Tự động trích xuất YouTube Video ID từ link bất kỳ
- */
-function extractYouTubeVideoId(input) {
-  if (!input) return '';
-  input = input.trim();
-  // Nếu là mã Video ID 11 ký tự
-  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
-    return input;
+// ===== Tải dữ liệu =====
+(async function loadHome() {
+  const grid = hEl('movie-grid');
+  // "Suất chiếu đặc biệt" đánh dấu trong thẻ viết sẵn (data-tab="now special")
+  homeCards().forEach((c) => { if (inTab(c, 'special')) HOME.special.add(c.dataset.key); });
+  const done = () => { grid.classList.remove('syncing'); drawMovies(); };
+  const slow = setTimeout(done, 4000);   // mạng chậm: không giữ khung trống quá 4 giây
+
+  Pay.catalog('banners').then((r) => applyBanners(r.banners)).catch(() => { /* giữ ảnh mặc định */ });
+  Pay.catalog('posts', { limit: 3 }).then(({ posts }) => {
+    hEl('home-posts').innerHTML = posts.length ? posts.map((p) => Pay.postCard(p)).join('') : '<p class="m">Hiện chưa có ưu đãi nào.</p>';
+  }).catch(() => { hEl('home-posts').innerHTML = '<p class="m">Không tải được ưu đãi. <a class="link" href="tin-tuc.html">Mở trang Tin mới và ưu đãi</a></p>'; });
+  const stats = Pay.catalog('movie_stats').then((r) => r.stats || {}).catch(() => ({}));
+
+  try {
+    const [{ movies }, { cinemas }] = await Promise.all([Pay.catalog('movies'), Pay.catalog('cinemas')]);
+    HOME.movies = movies;
+    let saved = null; try { saved = localStorage.getItem('BETA_CINEMA'); } catch (e) { /* bỏ qua */ }
+    HOME.cinema = cinemas.find((c) => c.id === saved) || cinemas[0] || null;
+
+    grid.innerHTML = movies.map((m) => Pay.movieCard(m, { tab: (m.status === 'SOON' ? 'soon' : 'now') + (HOME.special.has(m.key) ? ' special' : '') })).join('');
+    clearTimeout(slow); done();
+    ['now', 'soon', 'special'].forEach((t) => { hEl('tab-' + t).querySelector('small').textContent = homeCards().filter((c) => inTab(c, t)).length; });
+    if (HOME.cinema) qbSetup(cinemas);
+
+    // Phim nổi bật: bán chạy trước, sau đó theo thứ tự danh sách. Chờ bảng xếp hạng tối đa 0,8 giây để không đổi phim trước mắt khách
+    HOME.stats = await Promise.race([stats, new Promise((r) => setTimeout(() => r({}), 800))]);
+    const rank = (m) => (HOME.stats[m.key] && HOME.stats[m.key].rank) || 99;
+    const now = movies.filter((m) => m.status !== 'SOON');
+    HOME.featured = (now.length ? now : movies).map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).slice(0, 5).map((x) => x.m);
+    if (HOME.featured.length) renderHero(0); else hEl('hero').hidden = true;
+    stats.then((s) => homeCards().forEach((c) => {
+      const box = c.querySelector('.mc-poster');
+      if (s[c.dataset.key] && !box.querySelector('.movie-rank, .movie-rating')) box.insertAdjacentHTML('beforeend', Pay.movieStat(s[c.dataset.key]));
+    }));
+  } catch (e) {
+    console.warn('Không tải được danh sách phim:', e.message);
+    clearTimeout(slow); done();
+    hEl('hero').classList.remove('loading');
+    hEl('hero-text').innerHTML = '<div class="hero-head"><h2>Đặt vé xem phim tại Beta Cinemas</h2><p class="hero-meta">Chưa tải được lịch chiếu mới nhất. Kiểm tra kết nối mạng rồi thử lại.</p></div><div class="hero-cta"><button type="button" class="btn btn-primary btn-lg" data-on-click="location.reload()">Tải lại</button></div>';
+    hEl('quick-buy').hidden = true;
   }
-  // Trích xuất ID từ mọi dạng link YouTube thông dụng
-  const match = input.match(/(?:youtu\.be\/|(?:[a-zA-Z0-9-]+\.)?youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
-  return match ? match[1] : '';
-}
-
-/**
- * Mở popup phát Trailer YouTube
- * @param {string} movieId Mã định danh phim (key trong MOVIE_TRAILERS)
- * @param {string} movieTitle Tên phim hiển thị trên tiêu đề modal
- * @param {HTMLElement} [triggerEl] Nút bấm kích hoạt (để đọc data-trailer nếu có)
- */
-
-let currentActiveWatchUrl = '';
-
-function openExternalYouTube() {
-  if (currentActiveWatchUrl) {
-    window.open(currentActiveWatchUrl, '_blank');
-  }
-}
-
-
-function openTrailerModal(movieId, movieTitle, triggerEl) {
-  const modal = document.getElementById('trailer-modal');
-  const iframe = document.getElementById('trailer-iframe');
-  const titleEl = document.getElementById('trailer-modal-title');
-  const ytbLinkEl = document.getElementById('trailer-modal-ytb-link');
-
-  // 1. Lấy link YouTube: ưu tiên thuộc tính data-trailer của nút, sau đó đến MOVIE_TRAILERS
-  let rawUrl = '';
-  if (triggerEl && triggerEl.getAttribute('data-trailer')) {
-    rawUrl = triggerEl.getAttribute('data-trailer').trim();
-  }
-  if (!rawUrl && MOVIE_TRAILERS[movieId]) {
-    rawUrl = MOVIE_TRAILERS[movieId].trim();
-  }
-  if (!rawUrl) return; // phim chưa có trailer: không mở khung xem
-
-  // 2. Trích xuất ID và cấu hình Embed URL
-  const videoId = extractYouTubeVideoId(rawUrl);
-  // Cấu hình URL nhúng chuẩn YouTube với origin và playsinline
-  let embedUrl = rawUrl;
-  if (videoId) {
-    const originParam = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
-      ? `&origin=${encodeURIComponent(window.location.origin)}`
-      : '';
-    embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1&playsinline=1&vq=hd1080&hd=1${originParam}`;
-  }
-  const watchUrl = videoId ? `https://www.youtube.com/watch?v=${videoId}` : rawUrl;
-
-  // 3. Gán dữ liệu vào modal
-  if (titleEl) titleEl.textContent = movieTitle || 'Trailer phim';
-  if (ytbLinkEl) ytbLinkEl.href = watchUrl;
-  currentActiveWatchUrl = watchUrl;
-
-  const fallback = document.getElementById('trailer-file-fallback');
-  const fallbackThumb = document.getElementById('trailer-fallback-thumb');
-  const fallbackTitle = document.getElementById('trailer-fallback-title');
-  const warn = document.getElementById('trailer-file-protocol-warning');
-
-  if (window.location.protocol === 'file:') {
-    // Giao thức file://: YouTube chặn nhúng gây lỗi 153 -> Hiển thị thumbnail preview 1-click thông minh
-    if (iframe) {
-      iframe.style.display = 'none';
-      iframe.src = '';
-    }
-    if (fallback) {
-      fallback.style.display = 'block';
-      if (fallbackThumb && videoId) {
-        fallbackThumb.src = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
-      }
-      if (fallbackTitle) {
-        fallbackTitle.textContent = movieTitle || 'Trailer Phim';
-      }
-    }
-    if (warn) warn.style.display = 'block';
-  } else {
-    // Giao thức http:// hoặc https:// (Localhost / Vercel): Phát trực tiếp qua iframe
-    if (fallback) fallback.style.display = 'none';
-    if (iframe) {
-      iframe.style.display = 'block';
-      iframe.src = embedUrl;
-    }
-    if (warn) warn.style.display = 'none';
-  }
-
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-
-/**
- * Đóng popup trailer và NGẮT TIẾNG / NGỪNG PHÁT video ngay lập tức
- */
-function closeTrailerModal() {
-  const modal = document.getElementById('trailer-modal');
-  const iframe = document.getElementById('trailer-iframe');
-
-  if (modal) {
-    modal.classList.remove('open');
-  }
-  // Quan trọng: xóa src của iframe để lập tức ngắt tiếng và dừng phát
-  if (iframe) {
-    iframe.src = '';
-  }
-  // Khôi phục thanh cuộn cho trang web
-  document.body.style.overflow = '';
-}
-
-/**
- * Bấm ra vùng backdrop bên ngoài để đóng modal
- */
-function handleTrailerBackdropClick(event) {
-  if (event.target.id === 'trailer-modal') {
-    closeTrailerModal();
-  }
-}
-
-// Đóng trailer khi người dùng nhấn phím ESC
-document.addEventListener('keydown', function(event) {
-  if (event.key === 'Escape' || event.key === 'Esc') {
-    const modal = document.getElementById('trailer-modal');
-    if (modal && modal.classList.contains('open')) {
-      closeTrailerModal();
-    }
-  }
-});
+})();

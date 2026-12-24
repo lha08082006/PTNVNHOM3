@@ -5,11 +5,11 @@ document.addEventListener('md:movie', async (ev) => {
   const anchor = document.getElementById('md-trailer-btn') || document.getElementById('md-book-btn');
   if (!anchor || document.getElementById('md-fav')) return;
   const b = document.createElement('button');
-  b.type = 'button'; b.id = 'md-fav'; b.className = 'btn btn-on-dark btn-lg';
+  b.type = 'button'; b.id = 'md-fav'; b.className = 'btn btn-on-dark btn-lg btn-heart';
   anchor.after(b);
   let token = null;
   try { token = localStorage.getItem('BETA_AUTH_TOKEN'); } catch (e) {}
-  const paint = (on) => { b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '♥ Đã yêu thích' : '♡ Yêu thích'; };
+  const paint = (on) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = '<i class="ph-heart" aria-hidden="true"></i> <span>' + (on ? 'Đã yêu thích' : 'Yêu thích') + '</span>'; };
   let on = false;
   if (token) { try { on = (await Pay.call('member?action=favorites')).favorites.some(f => f.key === m.key); } catch (e) {} }
   paint(on);
@@ -50,18 +50,10 @@ document.addEventListener('md:movie', async (ev) => {
     const pool = movies.filter(x => x.key !== m.key && x.status !== 'HIDDEN')
       .map(x => ({ x, s: gs(x).filter(g => mine.has(g)).length }))
       .sort((a, b) => b.s - a.s || (a.x.status === 'SOON') - (b.x.status === 'SOON') || rank(a.x) - rank(b.x));
-    const pick = pool.slice(0, 4).map(o => o.x);
+    const pick = pool.slice(0, 5).map(o => o.x);
     if (!pick.length) return;
     document.getElementById('rel-title').textContent = pool[0].s > 0 ? 'Phim cùng thể loại' : 'Phim đang chiếu khác';
-    document.getElementById('rel-grid').innerHTML = pick.map(x => {
-      const s = stats[x.key];
-      return `<article class="rel-card">
-            <a class="pw" href="phim/${encodeURIComponent(x.key)}" tabindex="-1" aria-hidden="true"><img src="${esc(x.poster)}" alt="" loading="lazy" data-fallback="hide">${s && s.avg != null ? `<span class="movie-rating"><i class="ph-star" aria-hidden="true"></i>${s.avg.toFixed(1)}</span>` : ''}</a>
-            <div class="bd"><b><a href="phim/${encodeURIComponent(x.key)}">${esc(x.title)}</a></b>
-              <small>${esc([x.genre, x.duration_min ? x.duration_min + ' phút' : '', x.age].filter(Boolean).join(' · '))}</small>
-              <div class="movie-actions"><a class="ma-buy" href="booking.html?movie=${encodeURIComponent(x.key)}"><i class="ph-ticket" aria-hidden="true"></i> ${x.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a></div>
-            </div></article>`;
-    }).join('');
+    document.getElementById('rel-grid').innerHTML = pick.map(x => Pay.movieCard(x, { stat: stats[x.key] })).join('');
     document.getElementById('related').hidden = false;
   } catch (e) { /* không hiện mục gợi ý */ }
 });

@@ -8,27 +8,19 @@
 
   const LOGGED = BetaAuth.isLoggedIn();
   await Pay.combos(); // combo đang bán và giá trị điểm hiện hành
-  $('items').innerHTML = Object.entries(C.COMBOS).map(([k, c]) => `
-        <div class="item">
-          <img src="${esc(c.img)}" alt="" loading="lazy" data-fallback="hide">
-          <div><b>${esc(c.name)}</b><p>${esc(c.desc)}</p><div class="price">${Pay.vnd(c.price)}</div></div>
-          <div class="qty" role="group" aria-label="Số lượng ${esc(c.name)}">
-            <button type="button" class="qty-btn" data-k="${k}" data-d="-1" aria-label="Bớt ${esc(c.name)}">−</button><span id="q-${k}">0</span><button type="button" class="qty-btn" data-k="${k}" data-d="1" aria-label="Thêm ${esc(c.name)}">+</button>
-          </div>
-        </div>`).join('');
   // Đặt lại từ đơn cũ: ?combos={"solo":2}
   try {
     const pre = JSON.parse(new URLSearchParams(location.search).get('combos') || '{}');
-    for (const [k, n] of Object.entries(pre)) if (C.COMBOS[k] && Number.isInteger(n) && n > 0) { qty[k] = Math.min(C.MAX_COMBO_QTY, n); $('q-' + k).textContent = qty[k]; }
+    for (const [k, n] of Object.entries(pre)) if (C.COMBOS[k] && Number.isInteger(n) && n > 0) qty[k] = Math.min(C.MAX_COMBO_QTY, n);
   } catch (e) { /* tham số sai: bỏ qua */ }
-  $('items').onclick = (e) => {
-    const b = e.target.closest('button[data-k]');
-    if (!b) return;
-    const k = b.dataset.k;
-    qty[k] = Math.max(0, Math.min(C.MAX_COMBO_QTY, (qty[k] || 0) + Number(b.dataset.d)));
-    $('q-' + k).textContent = qty[k];
+  $('items').innerHTML = Object.entries(C.COMBOS).map(([k, c]) => Pay.comboCard(k, c, qty[k] || 0)).join('');
+  window.updateQty = (k, d) => {
+    qty[k] = Math.max(0, Math.min(C.MAX_COMBO_QTY, (qty[k] || 0) + d));
+    $('qty-' + k).textContent = qty[k];
+    $('combo-' + k).classList.toggle('on', qty[k] > 0);
     calc();
   };
+  $('bn-bar-go').onclick = () => $('bn-side').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
   function calc() {
     const sub = Object.entries(qty).reduce((s, [k, n]) => s + C.COMBOS[k].price * n, 0);
@@ -51,6 +43,11 @@
     $('bn-prow').hidden = !pts; $('bn-pts').textContent = '-' + Pay.vnd(pts * C.LOYALTY.POINT_VALUE) + ' (' + pts.toLocaleString('vi-VN') + ' điểm)';
     const total = after - pts * C.LOYALTY.POINT_VALUE;
     $('bn-total').textContent = Pay.vnd(total);
+    const picked = Object.entries(qty).filter(([, n]) => n > 0);
+    $('bn-lines').innerHTML = picked.length ? picked.map(([k, n]) => `<div class="ln"><span>${n} × ${esc(C.COMBOS[k].name)}</span><span>${Pay.vnd(C.COMBOS[k].price * n)}</span></div>`).join('') : '<p class="m">Chưa chọn món nào.</p>';
+    $('bn-bar').classList.toggle('on', !!sub);
+    $('bn-bar-n').textContent = picked.reduce((a, [, n]) => a + n, 0) + ' món';
+    $('bn-bar-t').textContent = Pay.vnd(total);
     $('bn-pay').disabled = !sub;
     return { sub, disc, pts, total };
   }
@@ -76,7 +73,7 @@
       if (HAVE > 0) { $('bn-points').hidden = false; $('bn-phave').textContent = HAVE.toLocaleString('vi-VN'); }
     } catch (e) { /* không có điểm */ }
   } else {
-    $('bn-pay').innerHTML = '<i class="ph-user" aria-hidden="true"></i> Đăng nhập để thanh toán';
+    $('bn-pay').innerHTML = 'Đăng nhập để thanh toán';
     $('bn-login-hint').hidden = false;
   }
   calc();

@@ -92,8 +92,6 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  padding-bottom: 70px;
-  /* Room for prototype switcher */
 }
 
 a {
@@ -272,13 +270,6 @@ textarea {
     align-items: flex-start;
     gap: 6px;
     margin-bottom: 18px;
-  }
-
-  /* Tab Phim đang chiếu / Sắp chiếu / Suất đặc biệt */
-  .movie-tab-btn {
-    font-size: var(--fs-sm) !important;
-    padding: 10px 6px 12px !important;
-    line-height: 1.3;
   }
 }
 
@@ -464,6 +455,13 @@ textarea {
 .btn-sm { min-height: 36px; padding: 6px 14px; }
 @media (pointer: coarse) { .btn-sm { min-height: 44px; } }
 
+/* Nút bật / tắt (lưu rạp yêu thích, phim yêu thích): đang bật thì trái tim tô màu */
+.btn-heart i { font-size: var(--fs-md); }
+.btn-heart[aria-pressed="true"] { border-color: var(--beta-orange); }
+.btn-heart[aria-pressed="true"] i { color: var(--beta-orange); }
+.btn-heart.btn-on-dark[aria-pressed="true"] { border-color: var(--beta-gold); }
+.btn-heart.btn-on-dark[aria-pressed="true"] i { color: var(--beta-gold); }
+
 /* Nút chưa bấm được: chữ vẫn đủ tương phản, không làm mờ cả nút */
 .btn:disabled,
 .btn.disabled,
@@ -530,144 +528,131 @@ textarea {
 /* Chữ phụ */
 .m { color: var(--slate-600); font-size: var(--fs-sm); }
 
-/* Movie Card - Official Beta Cinemas Style */
-.movie-card {
-  background: white;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--slate-200);
-  transition: all 0.3s ease;
-  display: flex;
-  flex-direction: column;
+/* Thẻ phim (Pay.movieCard()): poster, tên, thể loại, thời lượng, hai nút luôn hiện, không phụ thuộc rê chuột */
+.movie-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px 20px; }
+.movie-card { display: flex; flex-direction: column; min-width: 0; }
+.mc-poster { position: relative; overflow: hidden; border-radius: var(--radius-md); background: var(--slate-200); box-shadow: var(--shadow-md); aspect-ratio: 400 / 633; }
+.mc-poster a { display: block; height: 100%; }
+.mc-poster img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+@media (hover: hover) { .movie-card:hover .mc-poster img { transform: scale(1.04); } }
+.mc-age { position: absolute; top: 10px; left: 10px; line-height: 1; }
+.movie-rank,
+.movie-rating {
+  position: absolute; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: var(--radius-sm);
+  font: 800 var(--fs-xs)/1.2 var(--font-main); color: var(--white);
+}
+.movie-rank { left: 10px; background: var(--beta-navy); }
+.movie-rating { right: 10px; background: rgba(6, 26, 51, 0.88); }
+.movie-rating i { color: var(--beta-gold); }
+.movie-title-official { margin: 12px 0 4px; color: var(--slate-900); font: 800 var(--fs-md)/1.35 var(--font-main); }
+.movie-title-official a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.movie-title-official a:hover { color: var(--beta-orange); }
+.movie-meta-official { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
+.movie-meta-official b { color: var(--beta-navy); }
+.movie-meta-official > * { display: block; }
+.movie-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.movie-actions .ma-buy { flex: 1; padding: 8px; }
+.movie-actions .ma-trailer { flex: none; padding: 8px 14px; }
+@media (max-width: 1199px) { .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; } }
+@media (max-width: 640px) {
+  .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .movie-title-official { font-size: var(--fs-sm); }
+  .movie-meta-official { font-size: var(--fs-xs); }
+  .movie-actions .ma-trailer { width: 44px; padding: 0; }
+  .movie-actions .ma-trailer span { display: none; }
 }
 
-.movie-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 25px rgba(0, 81, 152, 0.15);
+/* Đầu trang nền tối của phim (trang chủ, trang phim): nền là poster của chính phim, làm mờ */
+.hero { position: relative; overflow: hidden; background: var(--beta-ink); color: var(--white); }
+.hero-bg { position: absolute; inset: -60px; background: center 30% / cover no-repeat; filter: blur(42px) saturate(1.25); opacity: 0; transition: opacity 0.4s ease; }
+.hero-bg.on { opacity: 0.55; }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 26, 51, 0.92) 0%, rgba(6, 26, 51, 0.62) 55%, rgba(6, 26, 51, 0.35) 100%); }
+.hero > .container { position: relative; z-index: 1; }
+.hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.hero-tags .badge-format { background: rgba(255, 255, 255, 0.16); color: var(--white); }
+.hero-tags .hero-top { background: var(--beta-gold); color: var(--beta-ink); }
+.hero-meta { margin-top: 10px; color: var(--slate-300); font-size: var(--fs-md); }
+.hero-meta span:last-child { white-space: nowrap; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+@media (max-width: 640px) {
+  .hero-tags { gap: 6px; margin-bottom: 8px; }
+  .hero-meta { margin-top: 6px; font-size: var(--fs-sm); }
+  .hero-cta { gap: 10px; margin-top: 14px; }
 }
 
-.movie-poster-wrap {
-  position: relative;
-  aspect-ratio: 2/3;
-  overflow: hidden;
-  background: var(--slate-900);
+/* Dải chọn ngày (Pay.dayStrip()): máy tính trải đều một hàng, điện thoại vuốt ngang, ngày cuối hiện một nửa để biết còn nữa */
+.day-row { position: relative; display: flex; gap: 8px; min-height: 60px; overflow-x: auto; scrollbar-width: none; }
+.day-row::-webkit-scrollbar { display: none; }
+.day-btn { flex: 1 0 70px; max-width: 110px; min-height: 56px; padding: 6px 4px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); background: var(--white); color: var(--slate-900); font-family: var(--font-main); line-height: 1.3; text-align: center; cursor: pointer; }
+.day-btn span { display: block; color: var(--slate-600); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.day-btn b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.day-btn:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft); }
+.day-btn[aria-pressed="true"] { border-color: var(--beta-navy); background: var(--beta-navy); color: var(--white); }
+.day-btn[aria-pressed="true"] span { color: var(--slate-200); }
+
+/* Ô suất chiếu (Pay.slot()) */
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.slot { display: grid; grid-template-columns: auto auto; gap: 1px 5px; align-content: center; align-items: baseline; justify-content: center; min-height: 54px; padding: 6px 8px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); background: var(--white); color: var(--slate-900); line-height: 1.35; text-align: center; }
+.slot b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.slot small { color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slot > span { grid-column: 1 / -1; color: var(--slate-600); font-size: var(--fs-xs); }
+@media (max-width: 640px) {
+  .slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .slot { grid-template-columns: 1fr; gap: 0; line-height: 1.3; }
+}
+a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft); }
+.slot.low > span { color: var(--color-danger); font-weight: 700; }
+.slot.off { border-color: var(--slate-200); background: var(--slate-100); color: var(--slate-600); }
+.slot.off b { text-decoration: line-through; }
+.slot-kind { margin: 0 0 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
+.slot-kind span { color: var(--slate-600); font-weight: 400; }
+
+/* Món bắp nước (Pay.comboCard()): bước Bắp nước khi đặt vé và trang mua bắp nước riêng */
+.combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+.combo-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.combo-card.on { border-color: var(--beta-orange); box-shadow: 0 0 0 1.5px var(--beta-orange); }
+.combo-img { width: 100%; background: var(--slate-100); object-fit: cover; aspect-ratio: 16 / 9; }
+.combo-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 14px 16px; }
+.combo-body h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+.combo-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: auto; padding-top: 8px; }
+.combo-price { font-size: var(--fs-md); font-weight: 800; white-space: nowrap; }
+.combo-qty { display: flex; align-items: center; gap: 6px; }
+.combo-qty b { min-width: 24px; text-align: center; font-size: var(--fs-md); }
+/* Điện thoại: mỗi món một hàng ngang, ảnh nhỏ bên trái */
+@media (max-width: 640px) {
+  .combo-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .combo-card { flex-direction: row; align-items: stretch; }
+  .combo-img { flex: none; width: 104px; height: auto; aspect-ratio: auto; }
+  .combo-body { padding: 10px 12px; }
+  .combo-body .m { font-size: var(--fs-xs); }
+  .combo-buy { padding-top: 4px; }
 }
 
-.movie-poster-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-}
+/* Thẻ tin / ưu đãi (Pay.postCard()): ảnh ngang hay vuông đều hiện trọn vẹn, chữ trong ảnh không bị cắt */
+.post-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+.post-card:hover { border-color: var(--beta-navy); box-shadow: var(--shadow-lg); }
+.post-img { display: block; border-bottom: 1px solid var(--slate-200); background: var(--slate-100); aspect-ratio: 2 / 1; }
+.post-img img { width: 100%; height: 100%; object-fit: contain; }
+.post-card > div { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px 16px; }
+.post-card h3 { color: var(--slate-900); font: 800 var(--fs-md)/1.4 var(--font-main); }
+.post-card:hover h3 { color: var(--beta-navy); }
+.post-card p { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.55; }
+.post-card small { margin-top: auto; color: var(--slate-600); font-size: var(--fs-xs); }
+.post-tag { padding: 3px 10px; border-radius: var(--radius-full); background: var(--beta-orange-soft); color: var(--beta-orange-hover); font-size: var(--fs-xs); font-weight: 800; line-height: 1.5; }
+.post-tag.NEWS, .post-tag.EVENT { background: var(--beta-blue-soft); color: var(--beta-navy); }
 
-/* Hover Overlay chuẩn web chính thức Beta Cinemas */
-.movie-poster-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 37, 71, 0.75);
-  backdrop-filter: blur(2px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  opacity: 0;
-  visibility: hidden;
-  transition: all 0.3s ease;
-  z-index: 5;
-  padding: 20px;
-}
-
-.movie-card:hover .movie-poster-overlay {
-  opacity: 1;
-  visibility: visible;
-}
-
-.movie-card:hover .movie-poster-img {
-  transform: scale(1.06);
-}
-
-.btn-overlay-buy {
-  background: var(--beta-orange);
-  color: white;
-  font-family: var(--font-main);
-  font-weight: 800;
-  font-size: var(--fs-sm);
-  padding: 10px 22px;
-  border-radius: var(--radius-full);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  box-shadow: 0 4px 15px rgba(201, 66, 0, 0.4);
-  transition: transform 0.2s, background 0.2s;
-  width: 80%;
-  justify-content: center;
-}
-
-.btn-overlay-buy:hover {
-  background: var(--beta-orange-hover);
-  transform: scale(1.05);
-  color: white;
-}
-
-.btn-overlay-trailer {
-  background: transparent;
-  color: white;
-  font-family: var(--font-main);
-  font-weight: 700;
-  font-size: var(--fs-sm);
-  padding: 8px 20px;
-  border-radius: var(--radius-full);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1.5px solid white;
-  transition: all 0.2s;
-  width: 80%;
-  justify-content: center;
-}
-
-.btn-overlay-trailer:hover {
-  background: white;
-  color: var(--beta-navy);
-}
-
-.movie-info-official {
-  padding: 14px 12px 18px;
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-
-.movie-title-official {
-  font-family: var(--font-main);
-  font-size: var(--fs-md);
-  font-weight: 800;
-  color: var(--slate-900);
-  text-transform: uppercase;
-  margin-bottom: 6px;
-  line-height: 1.35;
-  height: 40px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.movie-meta-official {
-  font-size: var(--fs-xs);
-  color: var(--slate-600);
-  line-height: 1.5;
-}
-
-.movie-meta-official span {
-  display: block;
-}
+/* Khung xem trailer (js/trailer.js) */
+.trailer { width: min(960px, calc(100vw - 24px)); margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-md); background: var(--beta-ink); color: var(--white); }
+.trailer::backdrop { background: rgba(6, 26, 51, 0.88); }
+.trailer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px; }
+.trailer-head h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+.trailer-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.12); color: var(--white); font-size: var(--fs-lg); cursor: pointer; }
+.trailer-close:hover { background: rgba(255, 255, 255, 0.24); }
+.trailer-video { aspect-ratio: 16 / 9; background: rgba(0, 0, 0, 0.6); }
+.trailer-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.trailer-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; color: var(--slate-300); font-size: var(--fs-sm); }
+.trailer-foot a { color: var(--white); font-weight: 700; text-decoration: underline; }
 
 /* Official Footer Styling */
 .footer-official {
@@ -864,9 +849,24 @@ textarea {
 }
 
 @media (max-width: 640px) {
+  .footer-official { padding: 28px 0 18px; }
   .footer-official-grid {
     grid-template-columns: 1fr;
+    gap: 0;
+    margin-bottom: 18px;
   }
+  .footer-official-title { margin: 0; }
+  .footer-official-title:not(:has(.foot-fold)) { margin: 18px 0 10px !important; }
+  .foot-fold {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0;
+    border: 0; border-top: 1px solid rgba(255, 255, 255, 0.18); background: none; color: inherit; font: inherit; letter-spacing: inherit;
+    text-align: left; text-transform: inherit; cursor: pointer;
+  }
+  .foot-fold i { transition: transform var(--transition-fast); }
+  .foot-fold[aria-expanded="true"] i { transform: rotate(180deg); }
+  .footer-official-links { padding-bottom: 14px; }
+  .footer-official-links li a { display: inline-block; padding: 6px 0; }
+  .footer-official-bottom { flex-direction: column; align-items: flex-start; gap: 8px; }
 
   .grid-2,
   .grid-3 {
@@ -1161,6 +1161,29 @@ body.drawer-open .site-drawer-backdrop { opacity: 1; visibility: visible; }
 .pwa-bar .ok { background: var(--white); color: var(--beta-navy-dark); padding: 6px 14px; font-weight: 800; }
 .pwa-bar .no { background: transparent; color: var(--slate-200); font-size: var(--fs-lg); min-width: 34px; }
 
+/* Thanh điều hướng dưới trên điện thoại (site-chrome.js dựng cho mọi trang khách có đầu trang đầy đủ) */
+.tabbar { display: none; }
+@media (max-width: 768px) {
+  .tabbar {
+    position: fixed; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--slate-200); background: var(--white); box-shadow: 0 -4px 16px rgba(15, 23, 42, .07);
+  }
+  .tabbar a {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px;
+    color: var(--slate-600); font: 600 var(--fs-xs)/1.2 var(--font-main); text-align: center; white-space: nowrap;
+  }
+  .tabbar i { font-size: var(--fs-xl); }
+  .tabbar a[aria-current] { color: var(--beta-orange); font-weight: 800; }
+  .tabbar a[aria-current]::before { content: ''; position: absolute; top: -1px; right: 22%; left: 22%; height: 3px; border-radius: var(--radius-full); background: var(--beta-orange); }
+  body.has-tabbar { padding-bottom: calc(59px + env(safe-area-inset-bottom)); }
+  body.has-tabbar .betabot-fab { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body.has-tabbar .quick-dock-widget { bottom: 132px !important; }
+  html:has(body.has-tabbar) { scroll-padding-bottom: 80px; }
+}
+/* Mục tiêu của liên kết "#..." và ô đang chọn bằng bàn phím không nằm khuất sau đầu trang dính */
+html:has(.header-main-official) { scroll-padding-top: 88px; }
+@media print { .tabbar, .betabot-fab, .quick-dock-widget { display: none !important; } }
+
 /* Nút BetaBot gọn: hình tròn, chữ hiện khi rê chuột */
 .betabot-fab {
   position: fixed; right: 18px; bottom: 18px; z-index: 9000; display: flex; align-items: center; gap: 8px;
@@ -1172,54 +1195,10 @@ body.drawer-open .site-drawer-backdrop { opacity: 1; visibility: visible; }
 .betabot-fab:hover .betabot-fab-label, .betabot-fab:focus-visible .betabot-fab-label { max-width: 240px; padding-right: 10px; }
 body.has-dock .betabot-fab { bottom: 84px; }
 
-/* Nút lọc thể loại: một hàng, vuốt ngang */
-.chip-row { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 6px; }
-.chip-row::-webkit-scrollbar { display: none; }
+/* Nút chọn trong một nhóm: tự xuống hàng, không cắt hay bắt vuốt ngang */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { flex: 0 0 auto; white-space: nowrap; border: 1.5px solid var(--slate-300); background: var(--white); color: var(--slate-900); border-radius: var(--radius-full); padding: 7px 14px; font: 700 var(--fs-sm)/1.2 var(--font-main); cursor: pointer; min-height: 36px; }
 .chip[aria-pressed="true"] { background: var(--beta-navy); border-color: var(--beta-navy); color: var(--white); }
-
-/* Thẻ phim: nút luôn hiện (không phụ thuộc rê chuột), điểm ★ và xếp hạng */
-.movie-actions { display: flex; gap: 8px; margin-top: 12px; }
-.movie-actions .ma-buy {
-  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
-  background: var(--beta-orange); color: var(--white) !important; border-radius: var(--radius-sm); font: 800 var(--fs-sm)/1 var(--font-main); text-decoration: none !important; text-transform: uppercase;
-}
-.movie-actions .ma-buy:hover { background: var(--beta-orange-hover); }
-.movie-actions .ma-trailer {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px;
-  border: 1.5px solid var(--slate-300); background: var(--white); color: var(--slate-900); border-radius: var(--radius-sm); font: 700 var(--fs-sm)/1 var(--font-main); cursor: pointer;
-}
-.movie-actions .ma-trailer:hover { border-color: var(--beta-navy); color: var(--beta-navy); }
-@media (hover: none) { .movie-poster-overlay { display: none !important; } }
-.movie-rating {
-  position: absolute; right: 10px; bottom: 10px; z-index: 4; display: inline-flex; align-items: center; gap: 4px;
-  background: rgba(15, 23, 42, .85); color: var(--white); border-radius: var(--radius-sm); padding: 5px 8px; font: 800 var(--fs-sm)/1 var(--font-main);
-}
-.movie-rating i { color: var(--color-warning-line); }
-.movie-rating small { font-weight: 600; font-size: var(--fs-xs); color: var(--slate-200); }
-.movie-rank {
-  position: absolute; right: 10px; top: 10px; z-index: 4; min-width: 34px; height: 34px; padding: 0 7px; box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full);
-  background: var(--beta-orange); color: var(--white); font: 800 var(--fs-md)/1 var(--font-main); box-shadow: 0 4px 12px rgba(0, 0, 0, .3); border: 2px solid var(--white);
-}
-.movie-rank.hot { font-size: var(--fs-xs); background: var(--color-danger); }
-
-/* Thanh "Mua vé nhanh" (trang chủ) */
-.quick-buy {
-  position: relative; z-index: 20; max-width: 1180px; width: calc(100% - 40px); box-sizing: border-box; margin: 18px auto 0; background: var(--white); border-radius: var(--radius-md);
-  box-shadow: 0 12px 34px rgba(15, 23, 42, .16); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; padding: 14px; align-items: end;
-}
-.quick-buy h2 { grid-column: 1 / -1; margin: 0 0 2px; font: 800 var(--fs-md)/1.2 var(--font-main); color: var(--beta-navy); text-transform: uppercase; }
-.quick-buy label { display: block; font: 800 var(--fs-xs)/1 var(--font-main); color: var(--slate-600); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 6px; }
-.quick-buy label b { display: inline-flex; width: 18px; height: 18px; border-radius: 50%; background: var(--beta-navy); color: var(--white); align-items: center; justify-content: center; font-size: var(--fs-xs); margin-right: 6px; }
-.quick-buy select { width: 100%; height: 44px; border-radius: var(--radius-sm); border: 1.5px solid var(--slate-300); background: var(--slate-50); padding: 0 10px; font: 600 var(--fs-sm) var(--font-main); color: var(--slate-900); }
-.quick-buy select:disabled { color: var(--slate-600); background: var(--slate-100); }
-.quick-buy .qb-go { height: 44px; padding: 0 22px; border: 0; border-radius: var(--radius-sm); background: var(--beta-orange); color: var(--white); font: 800 var(--fs-sm) var(--font-main); text-transform: uppercase; cursor: pointer; white-space: nowrap; }
-.quick-buy .qb-go:disabled { background: var(--slate-200); color: var(--slate-700); cursor: not-allowed; }
-@media (max-width: 900px) {
-  .quick-buy { margin: 12px auto 0; width: calc(100% - 24px); grid-template-columns: 1fr 1fr; padding: 12px; }
-  .quick-buy .qb-go { grid-column: 1 / -1; }
-}
 
 /* Ô nhập dùng chung (.form-input). Chữ 16 px để iPhone không tự phóng to khi chạm */
 .form-input {
@@ -1230,6 +1209,8 @@ body.has-dock .betabot-fab { bottom: 84px; }
 .form-input::placeholder { color: var(--slate-600); }
 .form-input:focus { border-color: var(--beta-navy); box-shadow: 0 0 0 3px rgba(0, 81, 152, .12); outline: none; }
 textarea.form-input { min-height: 110px; resize: vertical; }
+select.form-input { padding: 0 36px 0 12px; appearance: none; background: var(--white) no-repeat right 12px center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23475569' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E"); text-overflow: ellipsis; cursor: pointer; }
+select.form-input:disabled { background-color: var(--slate-100); color: var(--slate-600); cursor: not-allowed; opacity: 1; }
 input[type="checkbox"],
 input[type="radio"] { width: 18px; height: 18px; accent-color: var(--beta-orange); cursor: pointer; }
 
@@ -1243,19 +1224,6 @@ input[type="radio"] { width: 18px; height: 18px; accent-color: var(--beta-orange
 #date-selector .date-more { flex: 0 1 140px; min-width: 110px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); padding: 8px 10px; font: inherit; font-weight: 700; color: var(--slate-900); background: var(--white); cursor: pointer; }
 #date-selector .date-more.on { border-color: var(--beta-navy); color: var(--beta-navy); }
 @media (max-width: 640px) { #date-selector .date-btn { flex: 1 1 calc(25% - 8px); max-width: none; } #date-selector .date-more { flex: 1 1 100%; } }
-
-/* Máy tính bảng: lưới phim 3 cột */
-@media (min-width: 700px) and (max-width: 1024px) {
-  #movie-grid.grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-/* Tab phim trên điện thoại: một hàng, không xuống dòng */
-@media (max-width: 640px) {
-  .movie-tabs-official { gap: 6px !important; justify-content: flex-start !important; overflow-x: auto; scrollbar-width: none; margin-bottom: 18px !important; }
-  .movie-tabs-official::-webkit-scrollbar { display: none; }
-  .movie-tab-btn { font-size: var(--fs-sm) !important; white-space: nowrap; padding: 10px 8px 12px !important; flex: 0 0 auto; }
-  .movie-actions .ma-trailer span { display: none; }
-}
 
 /* Nhãn "Sắp có" của phương thức thanh toán chưa mở: luôn trên một dòng */
 .badge-soon, .soon-badge { white-space: nowrap; }

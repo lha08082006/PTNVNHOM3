@@ -16,82 +16,73 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body { background: var(--slate-50); color: var(--slate-900); margin: 0; font-family: var(--font-main); }
-    .rap-wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; box-sizing: border-box; }
-    /* Giữ chỗ cho phần tải sau để bố cục không nhảy (CLS): chân trang không bị đẩy, dòng còn trống vẫn cao đủ một dòng */
-    .rap-wrap { min-height: 100vh; }
-    #rap-cities:empty, #rd-days:empty { min-height: 44px; }
-    #rd-name:empty::before, .rap-line > span:empty::before { content: '\00a0'; }
-    #rd-shows:has(> .rd-loading) { min-height: 240px; }
-    .rap-wrap h1 { font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-navy); margin: 0 0 6px; }
-    .rap-sub { color: var(--slate-600); margin: 0 0 16px; font-size: var(--fs-md); }
-    .rap-tools { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
-    .rap-tools .chip-row { flex: 1 1 300px; min-width: 0; }
-    .rap-msg { font-size: var(--fs-sm); color: var(--slate-600); min-height: 20px; margin: 4px 0 14px; }
-    .rap-group { font: 800 var(--fs-md)/1.2 var(--font-main); color: var(--slate-900); text-transform: uppercase; margin: 22px 0 12px; }
-    .rap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-    .rap-card { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; }
-    .rap-card .ph { height: 120px; background: linear-gradient(135deg, var(--beta-navy), var(--beta-navy) 60%, var(--beta-orange)); display: flex; align-items: center; justify-content: center; }
-    .rap-card .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .rap-card .ph .logo { width: 120px; height: auto; object-fit: contain; filter: brightness(0) invert(1); opacity: .9; }
-    .rap-card .bd { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .rap-card h2 { font: 800 var(--fs-md)/1.3 var(--font-main); color: var(--beta-navy); margin: 0; }
-    .rap-card h2 a { color: inherit; text-decoration: none; }
-    .rap-card h2 a:hover { text-decoration: underline; }
-    .rap-line { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--slate-700); margin: 0; line-height: 1.45; }
-    .rap-line i { color: var(--beta-navy); margin-top: 2px; }
-    .rap-line a { color: var(--beta-navy); font-weight: 700; text-decoration: none; }
-    .rap-dist { font-size: var(--fs-xs); font-weight: 800; color: var(--color-success); background: var(--color-success-soft); padding: 2px 8px; border-radius: var(--radius-full); align-self: flex-start; }
-    .rap-acts { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-    .rap-acts .btn { padding: 6px 12px; }
-    .rap-acts .btn-primary { flex: 1; }
-    .rap-city { font-size: var(--fs-xs); font-weight: 800; color: var(--beta-navy); background: var(--beta-blue-soft); padding: 2px 8px; border-radius: var(--radius-full); align-self: flex-start; text-transform: uppercase; letter-spacing: .3px; }
-    .muted { color: var(--slate-600); font-style: italic; }
-    /* Chi tiết rạp */
-    .rap-crumb { font-size: var(--fs-sm); color: var(--slate-600); margin-bottom: 14px; }
-    .rap-crumb a { color: var(--beta-navy); font-weight: 700; text-decoration: none; }
-    .rd-head { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); overflow: hidden; }
-    .rd-img { min-height: 220px; background: linear-gradient(135deg, var(--beta-navy), var(--beta-navy) 60%, var(--beta-orange)); display: flex; align-items: center; justify-content: center; }
-    .rd-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .rd-img .logo { width: 160px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
-    .rd-info { padding: 22px 22px 22px 0; display: flex; flex-direction: column; gap: 8px; }
+    /* Trang Rạp (Đợt C giao diện): xếp theo tỉnh thành; rạp chưa có ảnh thì không để khung ảnh trống */
+    .rap-wrap { min-height: 100vh; padding-top: 28px; padding-bottom: 56px; }
+    .rap-wrap h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
+    .rap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 44px; margin-top: 16px; }
+    .rap-tools .chip { min-height: 44px; }
+    .rap-msg { min-height: 20px; margin: 6px 0 0; }
+    .rap-group { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 12px; color: var(--slate-900); font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .rap-group small { color: var(--slate-600); font-size: var(--fs-sm); font-weight: 400; }
+    .rap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .rap-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .rap-card:hover { border-color: var(--beta-navy); }
+    .rap-card > a img { width: 100%; object-fit: cover; background: var(--slate-200); aspect-ratio: 16 / 9; }
+    .rap-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; }
+    .rap-body h3 { font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .rap-body h3 a { color: var(--beta-navy); }
+    .rap-body h3 a:hover { color: var(--beta-orange); }
+    .rap-line { display: flex; align-items: baseline; gap: 8px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.5; }
+    .rap-line i { flex: none; color: var(--beta-navy); transform: translateY(2px); }
+    .rap-line a { color: var(--beta-navy); font-weight: 700; }
+    .rap-dist { align-self: flex-start; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-success-soft); color: var(--color-success); font-size: var(--fs-xs); font-weight: 700; }
+    .rap-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
+    .rap-acts .btn { flex: 1; }
+    /* Chi tiết một rạp */
+    .rap-crumb { margin-bottom: 12px; color: var(--slate-600); font-size: var(--fs-sm); }
+    .rap-crumb a { color: var(--beta-navy); font-weight: 700; }
+    .rd-head { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; padding: 0; }
+    .rd-head.has-img { grid-template-columns: 380px minmax(0, 1fr); }
+    .rd-img img { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+    .rd-info { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 172px; padding: 22px 24px; }
     .rd-info .rap-line { font-size: var(--fs-md); }
-    .rd-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-    .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; margin-top: 20px; align-items: start; }
-    .card { margin-bottom: 16px; }
-    .card h2 { font: 800 var(--fs-md)/1.2 var(--font-main); color: var(--beta-navy); margin: 0 0 12px; text-transform: uppercase; }
-    .card p { margin: 0 0 10px; font-size: var(--fs-sm); line-height: 1.6; color: var(--slate-700); }
-    .rd-amen { display: flex; flex-wrap: wrap; gap: 8px; }
-    .rd-amen span { font-size: var(--fs-sm); font-weight: 700; padding: 6px 12px; border-radius: var(--radius-full); background: var(--beta-blue-soft); color: var(--beta-navy); }
-    .rd-rooms { list-style: none; margin: 0; padding: 0; }
-    .rd-rooms li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--slate-100); font-size: var(--fs-sm); }
+    .rd-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 20px; }
+    .rd-grid .card { margin-bottom: 16px; }
+    .rd-grid .card h2 { margin-bottom: 12px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .rd-grid .card p { font-size: var(--fs-sm); line-height: 1.65; }
+    .rd-amen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .rd-amen span { padding: 6px 12px; border-radius: var(--radius-full); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; }
+    .rd-rooms { list-style: none; }
+    .rd-rooms li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--slate-200); font-size: var(--fs-sm); }
     .rd-rooms li:first-child { border-top: 0; }
-    .rd-prices { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin-bottom: 10px; }
-    .rd-prices td { padding: 8px 0; border-top: 1px solid var(--slate-100); }
-    .rd-prices td:last-child { text-align: right; font-weight: 800; }
-    .card a.more { color: var(--beta-navy); font-weight: 700; font-size: var(--fs-sm); text-decoration: none; }
-    .rd-days { margin-bottom: 14px; }
-    .rd-movie { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-top: 1px solid var(--slate-100); }
-    .rd-movie:first-child { border-top: 0; padding-top: 0; }
-    .rd-movie img { width: 70px; height: 104px; object-fit: cover; border-radius: var(--radius-sm); background: var(--slate-200); }
-    .rd-movie h3 { margin: 0 0 4px; font: 800 var(--fs-md)/1.3 var(--font-main); }
-    .rd-movie h3 a { color: var(--slate-900); text-decoration: none; }
+    .rd-prices { width: 100%; margin-bottom: 10px; border-collapse: collapse; font-size: var(--fs-sm); }
+    .rd-prices td { padding: 9px 0; border-top: 1px solid var(--slate-200); }
+    .rd-prices tr:first-child td { border-top: 0; }
+    .rd-prices td:last-child { font-weight: 800; text-align: right; }
+    .rd-days { margin-bottom: 6px; }
+    #rd-shows { min-height: 240px; }
+    .rd-movie { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--slate-200); }
+    .rd-movie:first-child { border-top: 0; }
+    .rd-movie > a { grid-row: 1 / span 2; }
+    .rd-movie img { width: 64px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 400 / 633; }
+    .rd-movie h3 { font: 800 var(--fs-md)/1.35 var(--font-main); }
     .rd-movie h3 a:hover { color: var(--beta-orange); }
-    .rd-movie small { color: var(--slate-600); font-size: var(--fs-xs); }
-    .rd-times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .rd-times a, .rd-times span { min-width: 64px; text-align: center; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--slate-200); font-weight: 800; font-size: var(--fs-sm); color: var(--slate-900); text-decoration: none; border: 1px solid transparent; }
-    .rd-times a:hover { border-color: var(--beta-navy); background: var(--beta-blue-line); }
-    .rd-times span { opacity: .5; text-decoration: line-through; }
-    @media (max-width: 900px) {
-      .rd-head { grid-template-columns: 1fr; }
-      .rd-img { min-height: 160px; }
-      .rd-info { padding: 0 18px 18px; }
-      .rd-grid { grid-template-columns: 1fr; }
+    .rd-times { margin-top: 6px; }
+    @media (max-width: 960px) {
+      .rap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rd-head.has-img, .rd-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 640px) {
-      .rap-wrap { padding: 18px 12px 40px; }
+      .rap-wrap { padding-top: 18px; }
       .rap-wrap h1 { font-size: var(--fs-xl); }
-      .rap-acts { flex-wrap: wrap; }
+      .rap-tools .btn { width: 100%; }
+      .rap-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .rd-info { min-height: 0; padding: 16px; }
+      .rd-acts .btn { flex: 1 1 45%; }
+      .rd-days { margin-right: -20px; padding-right: 20px; }
+      .rd-times { grid-column: 1 / -1; }
+      .rd-movie > a { grid-row: 1; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -155,32 +146,32 @@
     </div>
   </header>
 
-  <main id="main" class="rap-wrap">
+  <main id="main" class="container rap-wrap">
     <!-- Danh sách rạp -->
     <section id="rap-list-view" aria-labelledby="rap-title">
       <h1 id="rap-title">Hệ thống rạp Beta Cinemas</h1>
-      <p class="rap-sub" id="rap-count">Đang tải danh sách rạp…</p>
+      <p class="m" id="rap-count">Đang tải danh sách rạp…</p>
       <div class="rap-tools">
         <div class="chip-row" id="rap-cities" role="group" aria-label="Lọc theo tỉnh / thành phố"></div>
         <button type="button" class="btn btn-outline" id="rap-near"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
       </div>
-      <p class="rap-msg" id="rap-msg" role="status"></p>
+      <p class="m rap-msg" id="rap-msg" role="status"></p>
       <div id="rap-grid" aria-live="polite"></div>
     </section>
 
     <!-- Chi tiết một rạp (rap.html?id=...) -->
     <section id="rap-detail-view" hidden>
       <nav class="rap-crumb" aria-label="Đường dẫn"><a href="rap.html">Hệ thống rạp</a> › <span id="rd-crumb"></span></nav>
-      <div class="rd-head">
-        <div class="rd-img" id="rd-img"></div>
+      <div class="card rd-head" id="rd-head">
+        <div class="rd-img" id="rd-img" hidden></div>
         <div class="rd-info">
           <h1 id="rd-name"></h1>
           <p class="rap-line"><i class="ph-map-pin" aria-hidden="true"></i><span id="rd-address"></span></p>
           <p class="rap-line"><i class="ph-phone" aria-hidden="true"></i><span id="rd-phone"></span></p>
           <div class="rd-acts">
-            <a class="btn btn-primary btn-sm" id="rd-schedule" href="schedule.html"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu đầy đủ</a>
-            <a class="btn btn-outline btn-sm" id="rd-map" target="_blank" rel="noopener"><i class="ph-map-pin" aria-hidden="true"></i> Chỉ đường</a>
-            <button type="button" class="btn btn-outline btn-sm" id="rd-fav" aria-pressed="false">☆ Lưu rạp yêu thích</button>
+            <a class="btn btn-primary" id="rd-schedule" href="schedule.html"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu</a>
+            <a class="btn btn-outline" id="rd-map" target="_blank" rel="noopener"><i class="ph-map-pin" aria-hidden="true"></i> Chỉ đường</a>
+            <button type="button" class="btn btn-outline btn-heart" id="rd-fav" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
           </div>
         </div>
       </div>
@@ -188,8 +179,8 @@
         <div>
           <section class="card" aria-labelledby="rd-shows-title">
             <h2 id="rd-shows-title">Suất chiếu</h2>
-            <div class="chip-row rd-days" id="rd-days" role="group" aria-label="Chọn ngày"></div>
-            <div id="rd-shows" aria-live="polite"><p class="muted rd-loading">Đang tải suất chiếu…</p></div>
+            <div class="day-row rd-days" id="rd-days" role="group" aria-label="Chọn ngày"></div>
+            <div id="rd-shows" aria-live="polite"><p class="m">Đang tải suất chiếu…</p></div>
           </section>
         </div>
         <aside>
@@ -204,8 +195,8 @@
           </section>
           <section class="card" aria-labelledby="rd-price-title">
             <h2 id="rd-price-title">Giá vé tham khảo</h2>
-            <table class="rd-prices" id="rd-prices"><tbody><tr><td colspan="2" class="muted">Đang tải…</td></tr></tbody></table>
-            <a class="more" href="gia-ve.html">Xem bảng giá đầy đủ →</a>
+            <table class="rd-prices" id="rd-prices"><tbody><tr><td colspan="2" class="m">Đang tải…</td></tr></tbody></table>
+            <a class="link" href="gia-ve.html">Xem bảng giá đầy đủ</a>
           </section>
         </aside>
       </div>

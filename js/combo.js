@@ -13,23 +13,7 @@ const items = {};
 function renderComboGrid() {
   const chosen = Pay.combosFromUrl();
   for (const k in BetaCatalog.COMBOS) items[k] = { ...BetaCatalog.COMBOS[k], qty: Math.min(BetaCatalog.MAX_COMBO_QTY, chosen[k] || 0) };
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  document.getElementById('combo-grid').innerHTML = Object.entries(items).map(([k, c]) => `
-        <section class="card combo-card${c.qty ? ' on' : ''}" id="combo-${k}">
-          <img class="combo-img" src="${esc(c.img || 'images/combo.webp')}" alt="" loading="lazy">
-          <div class="combo-body">
-            <h2>${esc(c.name)}${c.badge ? ` <span class="badge badge-format">${esc(c.badge)}</span>` : ''}</h2>
-            <p class="m">${esc(c.desc || '')}</p>
-            <div class="combo-buy">
-              <span class="combo-price">${Pay.vnd(c.price)}</span>
-              <div class="combo-qty">
-                <button type="button" class="qty-btn" aria-label="Bớt ${esc(c.name)}" data-on-click="updateQty('${k}', -1)">−</button>
-                <b id="qty-${k}" aria-live="polite">${c.qty}</b>
-                <button type="button" class="qty-btn" aria-label="Thêm ${esc(c.name)}" data-on-click="updateQty('${k}', 1)">+</button>
-              </div>
-            </div>
-          </div>
-        </section>`).join('');
+  document.getElementById('combo-grid').innerHTML = Object.entries(items).map(([k, c]) => Pay.comboCard(k, c, c.qty)).join('');
 }
 
 function updateQty(key, delta) {
