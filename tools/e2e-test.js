@@ -279,6 +279,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await m.$eval('.hdr-search', el => el.click());
       await m.waitForSelector('#ss-q', { visible: true });
       await m.type('#ss-q', 'my dinh');
+      expect(await m.$eval('#ss-q', el => el.value) === 'my dinh', 'Ô tìm kiếm làm mất chữ khi khách gõ ngay sau khi mở');
       await m.waitForFunction(() => /Mỹ Đình/.test(document.getElementById('ss-list').innerText), { timeout: 8000 });
       await m.keyboard.press('Enter');
       await m.waitForFunction(() => /rap\.html\?id=beta-my-dinh/.test(location.href), { timeout: 8000 });

@@ -241,7 +241,7 @@
     ssPrevFocus = document.activeElement;
     ss.classList.add('open');
     document.body.style.overflow = 'hidden';
-    setTimeout(function () { ssInput.focus(); ssInput.select(); }, 20);
+    ssInput.focus(); ssInput.select();   // ngay trong lần bấm: chờ thêm thì khách gõ nhanh bị bôi đen và mất mấy chữ đầu, iPhone không bật bàn phím
     if (ssData) { renderSearch(); return; }
     Promise.all([loadMovies(), loadCinemas()]).then(function (r) {
       ssData = { movies: r[0] || [], cinemas: r[1] || [] };
