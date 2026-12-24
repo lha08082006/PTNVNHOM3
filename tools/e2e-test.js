@@ -53,11 +53,11 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
     const api = (pathname, opts) => p.evaluate(async (u, o) => { const r = await fetch(u, o); return { status: r.status, data: await r.json().catch(() => null) }; }, pathname, opts || {});
     const st = { id: null, code: null, qr: null };
 
-    await step('Quản lý tạo suất chiếu 90 phút nữa (để soát vé được)', async () => {
+    await step('Quản lý tạo suất chiếu 25 phút nữa (cửa soát vé mở trước giờ chiếu 30 phút)', async () => {
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       const lg = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: 'quanly@beta.local', password: 'beta-admin' }) });
       expect(lg.status === 200, 'Quản lý không đăng nhập được');
-      const soon = new Date(Date.now() + 7 * 3600e3 + 90 * 60000);
+      const soon = new Date(Date.now() + 7 * 3600e3 + 25 * 60000);
       const date = soon.toISOString().slice(0, 10), time = soon.toISOString().slice(11, 16);
       const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', date, times: time }) });
       expect(r.status === 200 && r.data.created === 1, 'Không tạo được suất: ' + JSON.stringify(r.data));
@@ -161,6 +161,9 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await a.select('#qc-cinema', 'beta-thanh-xuan');
       await a.type('#ck-input', st.qr);
       await a.keyboard.press('Enter');
+      // Đơn có combo chưa nhận: nhắc trước, vé chưa bị đánh dấu đã soát; nhân viên xác nhận rồi mới vào
+      await a.waitForFunction(() => /Combo chưa nhận/.test(document.getElementById('ck-result').innerText), { timeout: 10000 });
+      await a.$eval('#ck-result .ck-actions button', el => el.click());
       await a.waitForFunction(() => /HỢP LỆ – MỜI VÀO|KHÔNG HỢP LỆ/.test(document.getElementById('ck-result').innerText), { timeout: 10000 });
       if (SHOTS) await a.screenshot({ path: path.join(SHOTS, 'e2e-quay-hop-le.png') });
       const first = await a.$eval('#ck-result', el => el.innerText);
@@ -169,6 +172,61 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await a.type('#ck-input', st.qr);
       await a.keyboard.press('Enter');
       await a.waitForFunction(() => /ĐÃ ĐƯỢC SOÁT/.test(document.getElementById('ck-result').innerText), { timeout: 10000 });
+    });
+
+    // ===== Đợt 12: bán vé tại quầy, hủy suất chiếu =====
+    let quay = null;
+    await step('Nhân viên quầy mở ca, bán vé tiền mặt, in được vé', async () => {
+      const a = await browser.newPage();
+      await a.setViewport({ width: 1280, height: 900 });
+      a.on('pageerror', e => errors.push('bán vé: ' + e.message));
+      const click = async (sel) => { await a.waitForSelector(sel, { visible: true, timeout: 8000 }); await a.$eval(sel, el => el.click()); };
+      await a.goto(B + '/admin.html#banve', { waitUntil: 'networkidle2' });
+      if (await a.$eval('body', b => !b.classList.contains('authed'))) {
+        await a.type('#lg-email', 'quay@beta.local');
+        await a.type('#lg-pass', 'beta-admin');
+        await click('#login-form button');
+      }
+      await a.waitForSelector('#os-cinema option[value="beta-thanh-xuan"]', { timeout: 8000 });
+      await a.select('#os-cinema', 'beta-thanh-xuan');
+      await a.type('#os-cash', '500000');
+      await click('#bv-noshift button.primary');
+      await a.waitForSelector('#bv-date', { visible: true, timeout: 8000 });
+      const next = new Date(Date.now() + 31 * 3600e3).toISOString().slice(0, 10);
+      const listed = a.waitForResponse(r => r.url().includes('date=' + next), { timeout: 8000 });
+      await a.$eval('#bv-date', (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, next);
+      await listed;
+      await click('.bv-show');
+      await click('[data-seat=C3]');
+      await click('[data-seat=C4]');
+      await a.waitForFunction(() => [...document.querySelectorAll('button')].some(b => /Giữ ghế và thu tiền/.test(b.textContent) && !b.disabled), { timeout: 8000 });
+      await a.evaluate(() => [...document.querySelectorAll('button')].find(b => /Giữ ghế và thu tiền/.test(b.textContent)).click());
+      await a.waitForSelector('#bv-cash', { visible: true, timeout: 8000 });
+      await a.type('#bv-cash', '1000000');
+      await a.evaluate(() => [...document.querySelectorAll('button')].find(b => /Đã thu đủ/.test(b.textContent)).click());
+      await a.waitForSelector('dialog[open] .tk', { visible: true, timeout: 8000 });
+      const tk = await a.$eval('dialog[open]', d => d.innerText);
+      if (SHOTS) await a.screenshot({ path: path.join(SHOTS, 'e2e-ban-tai-quay.png') });
+      quay = (tk.match(/BC\d{10}/) || [])[0];
+      expect(quay && /C3/.test(tk) && /C4/.test(tk), 'Vé in thiếu mã đơn hoặc ghế: ' + tk.slice(0, 200));
+      await a.close();
+    });
+
+    await step('Quản lý hủy suất: vé quầy hết hiệu lực, trang đơn hàng hướng dẫn nhận lại tiền tại quầy', async () => {
+      const lg = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: 'quanly@beta.local', password: 'beta-admin' }) });
+      const o = await api('/api/order-status?code=' + quay);
+      const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_cancel', id: o.data.showtime_id, reason: 'Máy chiếu hỏng' }) });
+      expect(r.status === 200, 'Không hủy được suất: ' + JSON.stringify(r.data));
+      const k = await browser.newPage();
+      await k.setRequestInterception(true);
+      k.on('request', q => EXTERNAL.test(q.url()) ? q.abort() : q.continue());
+      k.on('pageerror', e => errors.push('đơn hàng: ' + e.message));
+      await k.goto(B + '/order.html?code=' + quay, { waitUntil: 'networkidle2' });
+      const t = await k.$eval('#od-root', el => el.innerText);
+      if (SHOTS) await k.screenshot({ path: path.join(SHOTS, 'e2e-suat-huy.png'), fullPage: true });
+      expect(/đã bị rạp hủy/.test(t) && /quầy vé của rạp để nhận lại tiền/.test(t), 'Trang đơn hàng thiếu hướng dẫn: ' + t.slice(0, 400));
+      expect(!/Điền biểu mẫu/.test(t), 'Đơn quầy không được yêu cầu điền biểu mẫu');
+      await k.close();
     });
 
     // ===== Đợt 8 + 9: điện thoại – menu ☰, tìm rạp không dấu, trang Rạp; Mua vé nhanh 4 bước =====

@@ -137,7 +137,6 @@
       if (window.BetaI18n) window.BetaI18n.set(window.BetaI18n.lang === 'en' ? 'vi' : 'en');
     };
     drawer.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeDrawer(); return; }
       if (e.key !== 'Tab') return;
       var f = [].slice.call(drawer.querySelectorAll('a[href],button:not([disabled])'));
       if (!f.length) return;
@@ -171,6 +170,8 @@
     document.body.classList.remove('drawer-open');
     if (burger) { burger.setAttribute('aria-expanded', 'false'); burger.focus(); }
   }
+  // Nghe Esc ở cả trang: con trỏ chỉ vào menu sau 30 ms, bấm Esc ngay lúc vừa mở vẫn phải đóng được
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) closeDrawer(); });
   // Xoay ngang / phóng to màn hình lên cỡ máy tính: đóng menu
   window.addEventListener('resize', function () { if (window.innerWidth > 1100 && document.body.classList.contains('drawer-open')) closeDrawer(); });
 

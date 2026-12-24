@@ -31,7 +31,8 @@ const selected = new Set();
 let csVisible = [];
 
 // Quyền của nhân viên đang đăng nhập (MANAGER = '*')
-const can = (perm) => !!ME && (ME.perms.includes('*') || ME.perms.includes(perm));
+// Đã có tài khoản Quản trị thì máy chủ trả thêm '-staff.manage', '-params.manage' cho Quản lý
+const can = (perm) => !!ME && !ME.perms.includes('-' + perm) && (ME.perms.includes('*') || ME.perms.includes(perm));
 const isManager = () => !!ME && ME.role === 'MANAGER';
 // Tab hiển thị theo vai trò
 const TAB_RULE = {
@@ -39,7 +40,8 @@ const TAB_RULE = {
   cskh: () => can('refund.decide') || can('ticket.view'),
   ketoan: () => can('refund.pay') || can('report.view'),
   quay: () => can('ticket.checkin'),
-  it: isManager, nhansu: isManager, danhmuc: () => can('catalog.manage')
+  banve: () => can('counter.sell'),
+  it: () => can('system'), nhansu: () => can('staff.manage') || can('audit.view'), danhmuc: () => can('catalog.manage')
 };
 const TK_LABEL = { GENERAL: 'Yêu cầu hỗ trợ', PAYMENT_REPORT: 'Khách báo lỗi', MANUAL_REVIEW: 'Hoàn tiền thủ công', DATA_MISMATCH: 'Dữ liệu lệch', UNMATCHED_TX: 'Tiền không khớp đơn' };
 const TK_STATUS = { OPEN: 'Mới / cần xử lý', WAITING_CUSTOMER: 'Chờ khách cập nhật', WAITING_ACCOUNTING: 'Chờ Kế toán' };
@@ -48,9 +50,9 @@ const pill = (txt, tone) => `<span class="pill p-${tone || 'muted'}">${esc(txt)}
 
 // ===================== Đợt 11: công cụ giao diện dùng chung =====================
 const CANCEL = Symbol('huy-thao-tac');
-const TAB_TITLE = { tongquan: 'Tổng quan', cskh: 'Chăm sóc khách hàng', ketoan: 'Kế toán', danhmuc: 'Danh mục', quay: 'Quầy soát vé', it: 'IT / Vận hành', nhansu: 'Nhân sự & nhật ký' };
-// Trang mở đầu theo vai trò: Quầy vào thẳng soát vé, CSKH vào hàng đợi, Kế toán vào bàn duyệt chi
-const LANDING = { COUNTER: 'quay', CS: 'cskh', ACCOUNTANT: 'ketoan', MANAGER: 'tongquan' };
+const TAB_TITLE = { tongquan: 'Tổng quan', cskh: 'Chăm sóc khách hàng', ketoan: 'Kế toán', danhmuc: 'Danh mục', banve: 'Bán vé tại quầy', quay: 'Quầy soát vé', it: 'IT / Vận hành', nhansu: 'Nhân sự & nhật ký' };
+// Trang mở đầu theo vai trò: Quầy vào thẳng bán vé / soát vé, Quản trị vào nhân sự, CSKH vào hàng đợi, Kế toán vào bàn duyệt chi
+const LANDING = { COUNTER: 'banve', SELLER: 'banve', USHER: 'quay', ADMIN: 'nhansu', CS: 'cskh', ACCOUNTANT: 'ketoan', MANAGER: 'tongquan' };
 const canTab = (n) => Object.prototype.hasOwnProperty.call(TAB_RULE, n) && !!TAB_RULE[n]();
 const initials = (n) => String(n || '?').trim().split(/\s+/).slice(-2).map(w => w[0] || '').join('').toUpperCase();
 let dmGroup = '';
@@ -320,7 +322,7 @@ async function bootstrap() {
 }
 
 function logout(expired) {
-  stopCamera(); exitKiosk();
+  stopCamera(); exitKiosk(); bvResetSale(); BV.board = null; BV.last = null; document.getElementById('bv-noshift').innerHTML = '';
   TOKEN = ''; ME = null; overview = null;
   try { sessionStorage.removeItem('beta_staff_token'); } catch (e) {}
   closeUserMenu(); closeDrawer(); toggleNav(false);
@@ -373,6 +375,7 @@ async function enter() {
   document.getElementById('tabs').style.display = 'flex';
   document.querySelectorAll('#tabs button[data-tab]').forEach(btn => { btn.hidden = !canTab(btn.dataset.tab); });
   document.querySelectorAll('#tabs .nav-group').forEach(g => { g.hidden = ![...g.querySelectorAll('button[data-tab]')].some(b => !b.hidden); });
+  document.querySelectorAll('main [data-perm]').forEach(el => { el.hidden = !can(el.dataset.perm); }); // thẻ trong tab chỉ dành cho người có quyền
   const visible = [...document.querySelectorAll('#tabs button[data-tab]')].filter(b => !b.hidden);
   document.getElementById('nav-toggle').hidden = visible.length <= 1;
   try { await load(); } catch (e) { if (!ME) throw e; toast('Không tải được dữ liệu: ' + e.message, 'danger'); }
@@ -416,7 +419,7 @@ function show(name) {
   const changed = tab !== name;
   tab = name;
   document.querySelectorAll('#tabs button[data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  ['tongquan', 'cskh', 'ketoan', 'danhmuc', 'quay', 'it', 'nhansu'].forEach(n => { document.getElementById('tab-' + n).hidden = n !== name; });
+  Object.keys(TAB_RULE).forEach(n => { document.getElementById('tab-' + n).hidden = n !== name; });
   document.getElementById('page-title').textContent = TAB_TITLE[name] || '';
   document.documentElement.classList.toggle('dm-open', name === 'danhmuc');
   document.title = (TAB_TITLE[name] || 'Quản trị') + ' · Beta Cinemas';
@@ -425,13 +428,14 @@ function show(name) {
   if (location.hash !== h) history.replaceState(null, '', h);
   toggleNav(false);
   if (changed) window.scrollTo(0, 0);
-  if (name === 'ketoan') { if (can('report.view') && !document.getElementById('r-table').innerHTML) loadReport(); if (overview) { ktHeavyAt = 0; renderKetoan(); } }
-  if (name === 'cskh') { loadReviews(); loadEvents(); }
-  if (name === 'it') { loadSystem(); loadHealthLights(); }
+  if (name === 'ketoan') { if (can('report.view') && !document.getElementById('r-table').innerHTML) loadReport(); if (overview) { ktHeavyAt = 0; renderKetoan(); } loadShare(); }
+  if (name === 'cskh') { loadReviews(); loadEvents(); loadShowCancels(); }
+  if (name === 'it') { loadSystem(); loadHealthLights(); loadParams(); }
   if (name === 'nhansu') loadStaff().catch(e => toast('Không tải được danh sách nhân viên: ' + e.message, 'danger'));
   if (name === 'danhmuc') { dmShow(dmGroup || 'lich-chieu'); loadCatalog().catch(e => toast('Không tải được danh mục: ' + e.message, 'danger')); }
   if (name === 'tongquan') loadDashboard();
   if (name === 'quay') initCounter();
+  if (name === 'banve') initBanVe();
 }
 document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
 window.addEventListener('hashchange', () => {
@@ -580,6 +584,7 @@ async function loadDashboard() {
           <table><thead><tr><th>Ngày</th><th>Doanh thu</th><th>Đơn</th><th>Vé</th></tr></thead><tbody>${
         d.days.map(x => `<tr><td>${x.date.split('-').reverse().join('/')}</td><td>${vnd(x.revenue)}</td><td>${x.orders}</td><td>${x.tickets}</td></tr>`).join('')}</tbody></table>
         </details>`;
+  renderDashboardExtra(d);
   document.getElementById('db-movies').innerHTML = hbars(d.by_movie, 'revenue', 'title');
   document.getElementById('db-cinemas').innerHTML = hbars(d.by_cinema, 'revenue', 'name');
   document.getElementById('db-slots').innerHTML = hbars(d.by_slot, 'revenue', 'label');
@@ -589,10 +594,11 @@ async function loadDashboard() {
     ['Vé', vnd(m.ticket)], ['Bắp nước kèm vé', vnd(m.fnb_with_ticket)], ['Bắp nước mua riêng', vnd(m.fnb_only)],
     ['Giảm do voucher', (m.discount ? '−' : '') + vnd(m.discount)], ['Trả bằng điểm Beta Club', (m.points ? '−' : '') + vnd(m.points)]], '');
   document.getElementById('db-occ').innerHTML = tbl(['Phim', 'Suất', 'Ghế bán', 'Lấp đầy'], d.occupancy_by_movie.map(x => [esc(x.title), x.shows, x.sold + '/' + x.total, pctTxt(x.rate)]), 'Chưa có suất nào đã chiếu trong kỳ.');
-  document.getElementById('db-vouchers').innerHTML = tbl(['Mã', 'Lượt', 'Tổng giảm', 'Doanh thu kèm mã'], d.vouchers.map(x => [`<span class="mono">${esc(x.code)}</span>`, x.uses, vnd(x.discount), vnd(x.revenue)]), 'Chưa có đơn dùng voucher.');
+  document.getElementById('db-vouchers').innerHTML = tbl(['Chương trình', 'Đơn', 'Tổng giảm', 'Doanh thu kèm mã', 'Đơn hủy, hoàn tiền'], d.vouchers.map(x => [`<span class="mono">${esc(x.code)}</span>`, x.uses, vnd(x.discount), vnd(x.revenue), x.cancelled])
+    .concat([[`Đổi điểm Beta Club <span class="hint">${numTxt(d.points_promo.points)} điểm</span>`, d.points_promo.orders, vnd(d.points_promo.discount), vnd(d.points_promo.revenue), d.points_promo.cancelled]]), '');
   document.getElementById('db-refunds').innerHTML = tbl(['Lý do', 'Hồ sơ', 'Số tiền'], d.refunds_by_reason.map(x => [esc(x.label), x.count, vnd(x.amount)]), 'Không có khoản hoàn tiền nào trong kỳ.');
   const lo = d.loyalty;
-  document.getElementById('db-loyalty').innerHTML = tbl(['Hạng mục', 'Điểm', 'Quy ra tiền'], [['Tích từ đơn', lo.earned], ['Quà sinh nhật', lo.birthday], ['Đã dùng', lo.redeemed], ['Hết hạn', lo.expired]].map(([a, b]) => [a, numTxt(b), vnd(b * 1000)]), '');
+  document.getElementById('db-loyalty').innerHTML = tbl(['Hạng mục', 'Điểm', 'Quy ra tiền'], [['Tích từ đơn', lo.earned], lo.birthday && ['Quà sinh nhật (chính sách cũ)', lo.birthday], ['Đã dùng', lo.redeemed], ['Hết hạn', lo.expired]].filter(Boolean).map(([a, b]) => [a, numTxt(b), vnd(b * d.point_value)]), '');
   // Suất 3 ngày tới: 8 suất đầu, phần còn lại thu gọn
   const upHead = '<thead><tr><th>Suất</th><th>Phim</th><th>Rạp</th><th style="width: 34%;">Lấp đầy</th></tr></thead>';
   const upRow = (x) => `<tr><td><b>${esc(x.time)}</b> <span class="hint">${esc(x.date_label)}</span></td><td>${esc(x.movie)}</td><td>${esc(x.cinema)}</td>
@@ -620,11 +626,15 @@ const CK_HEAD = {
   ok: '<i class="ph-check-circle" aria-hidden="true"></i> HỢP LỆ – MỜI VÀO',
   used: '<i class="ph-x-circle" aria-hidden="true"></i> KHÔNG HỢP LỆ – VÉ ĐÃ ĐƯỢC SOÁT',
   other: '<i class="ph-warning" aria-hidden="true"></i> VÉ CỦA RẠP KHÁC',
+  check: '<i class="ph-warning" aria-hidden="true"></i> CẦN XÁC NHẬN TRƯỚC KHI VÀO',
+  age: '<i class="ph-user" aria-hidden="true"></i> KIỂM TRA ĐỘ TUỔI',
   wait: '<i class="ph-clock" aria-hidden="true"></i> CHƯA TỚI GIỜ VÀO',
   bad: '<i class="ph-x-circle" aria-hidden="true"></i> KHÔNG HỢP LỆ',
   retry: '<i class="ph-warning" aria-hidden="true"></i> CHƯA KIỂM TRA ĐƯỢC – QUÉT LẠI'
 };
-const CK_LABEL = { ok: ['Vào', 'ok'], used: ['Đã soát trước đó', 'danger'], other: ['Rạp khác', 'warn'], wait: ['Chưa tới giờ', 'warn'], bad: ['Từ chối', 'danger'], retry: ['Lỗi kết nối', 'warn'] };
+const CK_LABEL = { ok: ['Vào', 'ok'], used: ['Đã soát trước đó', 'danger'], other: ['Rạp khác', 'warn'], age: ['Chờ kiểm tra tuổi', 'warn'], check: ['Chờ xác nhận', 'warn'], wait: ['Chưa tới giờ', 'warn'], bad: ['Từ chối', 'danger'], retry: ['Lỗi kết nối', 'warn'] };
+// Chữ trên nút xác nhận nêu đúng việc nhân viên vừa kiểm tra (Đợt 14: thẻ ưu đãi, combo chưa nhận)
+const ckConfirm = (needs) => [needs.includes('age') && 'Đủ điều kiện độ tuổi', needs.includes('card') && 'Thẻ hợp lệ', needs.includes('combo') && 'Khách nhận combo sau'].filter(Boolean).join(' · ') + ', cho vào';
 const ckTime = (ms) => new Date(ms).toLocaleTimeString('vi-VN', { hour12: false });
 async function doCheckin(raw, opts = {}) {
   raw = String(raw || '').trim();
@@ -648,7 +658,7 @@ async function doCheckin(raw, opts = {}) {
   box.innerHTML = `<div class="ck ck-checking"><div class="ck-head">Đang kiểm tra vé…</div><div class="ck-msg mono" style="font-weight: 600;">${esc(raw.slice(0, 28))}</div></div>`;
   let ok = false, data = null, msg = '', status = 0;
   try {
-    data = await api('admin', { method: 'POST', body: JSON.stringify({ action: 'checkin', qr: raw, cinema_id: val('qc-cinema') || undefined, force: opts.force === true ? true : undefined }),
+    data = await api('admin', { method: 'POST', body: JSON.stringify({ action: 'checkin', qr: raw, cinema_id: val('qc-cinema') || undefined, force: opts.force === true ? true : undefined, age_ok: opts.age_ok, card_ok: opts.card_ok, combo_ok: opts.combo_ok }),
       signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
     ok = true;
   } catch (e) { msg = e.message || ''; data = e.data || null; status = e.status || 0; }
@@ -656,14 +666,14 @@ async function doCheckin(raw, opts = {}) {
   const sm = data && data.summary;
   // Mất mạng / quá 12 giây / máy chủ lỗi 5xx: KHÔNG phải vé hỏng -> báo quét lại, không nói "không hợp lệ"
   const retry = !ok && !sm && (!status || status >= 500);
-  const kind = ok ? 'ok' : retry ? 'retry' : data && data.already ? 'used' : data && data.wrong_cinema ? 'other' : /Chưa đến giờ/i.test(msg) ? 'wait' : 'bad';
+  const kind = ok ? 'ok' : retry ? 'retry' : data && data.already ? 'used' : data && data.wrong_cinema ? 'other' : data && (data.needs || []).length ? (data.needs_age ? 'age' : 'check') : /Chưa đến giờ/i.test(msg) ? 'wait' : 'bad';
   if (kind === 'other') msg = msg.replace(/^VÉ CỦA RẠP KHÁC:\s*/i, 'Vé của rạp ');
   if (kind === 'retry') msg = 'Máy chủ chưa trả lời (' + (status ? 'lỗi ' + status : 'mất kết nối hoặc quá lâu') + ') – vé CHƯA bị từ chối, hãy quét lại.';
   if (ok) ckOkAt.set(raw, Date.now());
   if (kind === 'retry') ckRetryAt.set(raw, Date.now());
   // Camera: tính lại 20 giây kể từ lúc có kết quả (kể cả lượt "vẫn cho vào"); lỗi kết nối thì cho quét lại sau ~3 giây
   ckRecent.set(raw, kind === 'retry' ? Date.now() - 17000 : Date.now());
-  ckHistory.unshift({ at, kind, code: sm ? sm.code : raw.slice(0, 20), seats: sm ? (sm.kind === 'FNB' ? 'Bắp nước' : (sm.seats || []).join(', ')) : '', room: sm ? sm.room || '' : '' });
+  if (!['age', 'check'].includes(kind)) ckHistory.unshift({ at, kind, code: sm ? sm.code : raw.slice(0, 20), seats: sm ? (sm.kind === 'FNB' ? 'Bắp nước' : (sm.seats || []).join(', ')) : '', room: sm ? sm.room || '' : '' });
   ckHistory = ckHistory.slice(0, 30);
   try { sessionStorage.setItem('beta_ck_hist', JSON.stringify(ckHistory)); } catch (e) {}
   renderCkHistory();
@@ -680,7 +690,8 @@ async function doCheckin(raw, opts = {}) {
         : `${sm.movie_title ? `<div><b>${esc(sm.movie_title)}</b></div>` : ''}
                <div>${esc(sm.cinema || '')}${sm.room ? ' · <b>' + esc(sm.room) + '</b>' : ''} · <b>${esc(sm.show_time || '')}</b> ${esc(sm.show_date || '')}</div>
                <div>Ghế: <span class="ck-big">${esc((sm.seats || []).join(', '))}</span></div>
-               ${items ? `<div>Kèm bắp nước: <b>${items}</b> – giao tại quầy bắp</div>` : ''}`}
+               ${items ? `<div>Kèm bắp nước: <b>${items}</b> – ${sm.combo_delivered_at ? 'đã nhận' : 'CHƯA NHẬN'}</div>` : ''}
+               ${sm.surcharge_paid ? `<div>Đã trả chênh lệch vé ưu đãi: <b>${vnd(sm.surcharge_paid)}</b>, không cần kiểm tra thẻ</div>` : ''}`}
           <div style="font-size: 13px; margin-top: 4px;">Đơn <span class="mono">${esc(sm.code)}</span>${sm.signed ? '' : ' · soát bằng mã đơn (nhập tay)'}${sm.customer_name ? ' · ' + esc(sm.customer_name) : ''}</div>
           ${(sm.special || []).length ? `<div class="ck-special"><i class="ph-warning" aria-hidden="true"></i> Kiểm tra giấy tờ: ${sm.special.map(x => esc(x.seat + ' – ' + x.label)).join(', ')}</div>` : ''}
         </div>` : '';
@@ -691,10 +702,12 @@ async function doCheckin(raw, opts = {}) {
     : errBefore && Date.now() - errBefore < 120000
       ? `<div class="ck-repeat">Lần quét mã này lúc ${ckTime(errBefore)} bị lỗi kết nối nên có thể đã được ghi nhận. Nếu giờ soát và tên nhân viên ở trên là của quầy này thì mời vào.</div>` : '';
   // Nút "Vẫn cho vào" gắn đúng mã của khung kết quả này (không dùng biến chung của lượt quét sau)
-  const actions = kind === 'other' ? `<div class="ck-actions"><button type="button" class="btn" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { force: true })"><i class="ph-check" aria-hidden="true"></i> Vẫn cho vào (ghi nhận ngoại lệ)</button></div>` : '';
+  const actions = kind === 'other' ? `<div class="ck-actions"><button type="button" class="btn" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { force: true })"><i class="ph-check" aria-hidden="true"></i> Vẫn cho vào (ghi nhận ngoại lệ)</button></div>`
+    : ['age', 'check'].includes(kind) ? `<div class="ck-actions"><button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: true, card_ok: true, combo_ok: true, force: ${opts.force === true} })"><i class="ph-check" aria-hidden="true"></i> ${esc(ckConfirm(data.needs))}</button>
+        ${kind === 'check' ? '' : `<button type="button" class="btn lg" data-raw="${esc(raw)}" data-on-click="doCheckin(this.dataset.raw, { age_ok: false, force: ${opts.force === true} })"><i class="ph-x" aria-hidden="true"></i> Từ chối vì độ tuổi</button>`}</div>` : '';
   box.innerHTML = `<div class="ck ck-${kind}"><div class="ck-head">${CK_HEAD[kind]}</div>${msg ? `<div class="ck-msg">${esc(msg)}</div>` : ''}${data && data.forced ? '<div class="ck-msg">Đã cho vào dù vé của rạp khác – đã ghi vào nhật ký thao tác.</div>' : ''}${repeat}${body}${actions}</div>`;
-  try { if (navigator.vibrate) navigator.vibrate(ok ? 90 : ['other', 'wait', 'retry'].includes(kind) ? [60, 50, 60] : [120, 70, 120]); } catch (e) {}
-  if (kind !== 'retry') beep(ok);
+  try { if (navigator.vibrate) navigator.vibrate(ok ? 90 : ['other', 'wait', 'retry', 'age', 'check'].includes(kind) ? [60, 50, 60] : [120, 70, 120]); } catch (e) {}
+  if (!['retry', 'age', 'check'].includes(kind)) beep(ok);
 }
 function renderCkHistory() {
   const box = document.getElementById('ck-history');
@@ -771,6 +784,7 @@ function saveCounterCinema() {
 let qcSeq = 0;
 async function loadCounterBoard() {
   if (!document.getElementById('qc-cinema') || !val('qc-cinema')) return;
+  loadScans();
   const seq = ++qcSeq; // đổi rạp / làm mới chồng nhau: chỉ vẽ kết quả của lượt mới nhất
   try {
     const d = await api('admin?action=counter_board&cinema=' + encodeURIComponent(val('qc-cinema')));
@@ -786,7 +800,7 @@ async function loadCounterBoard() {
       list.map(s => { const rate = s.sold_seats ? Math.round(s.checked_seats / s.sold_seats * 100) : 0; return `<tr class="${s.phase === 'ENDED' ? 'inactive' : ''}" style="${s.phase === 'SOON' ? 'background: #fffbeb;' : ''}">
             <td><b style="font-size: 15px;">${esc(s.time)}</b><div class="hint">→ ${esc(s.end_time || '')}</div></td><td>${esc(s.movie)}<div class="hint">${esc(s.format || '')}</div></td><td>${esc(s.room || '')}</td>
             <td><div class="hbar" style="grid-template-columns: 1fr auto; padding: 0;"><span class="track"><i style="width: ${Math.max(rate, 0.5)}%"></i></span><span class="v">${s.checked_seats}/${s.sold_seats} ghế</span></div><div class="hint">${s.sold_seats}/${s.seats_total} ghế đã bán · ${s.orders} đơn</div></td>
-            <td>${s.active ? PH[s.phase] : pill('Ngừng bán', 'danger')}</td></tr>`; }).join('')}</tbody></table>`;
+            <td>${s.cancelled ? pill('Đã hủy', 'danger') : s.active ? PH[s.phase] : pill('Ngừng bán', 'danger')}</td></tr>`; }).join('')}</tbody></table>`;
     document.getElementById('qc-board').innerHTML = !rows.length ? '<div class="empty">Rạp không có suất chiếu hôm nay.</div>'
       : (live.length ? table(live) : '<div class="empty">Đã hết suất chiếu trong hôm nay.</div>') + (past.length ? `<details class="board-past"><summary>Đã chiếu (${past.length} suất)</summary>${table(past)}</details>` : '');
     document.getElementById('qc-pickups').innerHTML = d.pickups.length ? `<table><thead><tr><th>Mã đơn</th><th>Khách</th><th>Món</th><th>Thanh toán lúc</th><th></th></tr></thead><tbody>${
@@ -1044,8 +1058,8 @@ const deletePost = (id) => act(async () => {
   await post('post_delete', { id }); if (val('ps-id') === String(id)) resetPostForm(); await loadPosts();
 }, 'Đã xóa bài');
 
-// ---- Danh mục chia 6 mục con (Đợt 11): mỗi lúc một nhóm thẻ, có đường dẫn riêng admin.html#danhmuc/<mục> ----
-const DM_GROUPS = ['lich-chieu', 'phim', 'gia-ve', 'khuyen-mai', 'noi-dung', 'rap-phong'];
+// ---- Danh mục chia mục con (Đợt 11, thêm nhà phát hành và combo ở Đợt 12): mỗi lúc một nhóm thẻ, có đường dẫn riêng admin.html#danhmuc/<mục> ----
+const DM_GROUPS = ['lich-chieu', 'phim', 'phat-hanh', 'combo', 'gia-ve', 'khuyen-mai', 'noi-dung', 'rap-phong'];
 function dmShow(g, focusTab) {
   if (!DM_GROUPS.includes(g)) g = 'lich-chieu';
   const changed = dmGroup !== g;
@@ -1090,6 +1104,7 @@ const MV_FIELDS = ['mv-id', 'mv-title', 'mv-short', 'mv-age', 'mv-dur', 'mv-meta
 function resetMovieForm() {
   MV_FIELDS.forEach(id => { document.getElementById(id).value = ''; });
   const st = document.getElementById('mv-status'); if ([...st.options].some(o => o.value === 'NOW')) st.value = 'NOW';
+  setMovieContract(null);
   lockId('mv-id', false); markEditing('mv-form', '');
 }
 function resetVoucherForm() {
@@ -1105,7 +1120,7 @@ function resetCinemaForm() {
 }
 
 async function loadCatalog() {
-  loadPricing().catch(e => console.warn(e));
+  loadPricing().catch(e => console.warn(e)); loadCombos(); loadDist();
   loadBanners().catch(e => { document.getElementById('bn-table').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
   CAT = await api('admin?action=catalog');
   const opt = (rows, label, sel) => rows.map(r => `<option value="${esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${esc(label(r))}</option>`).join('');
@@ -1122,7 +1137,7 @@ async function loadCatalog() {
   if (!val('rm-layout')) { document.getElementById('rm-layout').value = CAT.default_layout_text; previewRoom(); }
   const cname = (id) => (CAT.cinemas.find(c => c.id === id) || {}).name || id;
   document.getElementById('rm-table').innerHTML = CAT.rooms.length ? `<table><thead><tr><th>Phòng</th><th>Rạp</th><th>Số ghế</th><th>Trạng thái</th><th></th></tr></thead><tbody>${
-    CAT.rooms.map(r => `<tr class="${r.active === false ? 'inactive' : ''}"><td><b>${esc(r.name)}</b>${r.kind ? `<div class="hint">${esc(r.kind)}</div>` : ''}</td><td>${esc(cname(r.cinema_id))}</td><td>${r.seats}</td>
+    CAT.rooms.map(r => `<tr class="${r.active === false ? 'inactive' : ''}"><td><b>${esc(r.name)}</b>${r.supports_3d ? ' ' + pill('3D', 'info') : ''}${r.kind ? `<div class="hint">${esc(r.kind)}</div>` : ''}</td><td>${esc(cname(r.cinema_id))}</td><td>${r.seats}</td>
           <td>${r.active === false ? pill('Ngừng', 'muted') : pill('Đang dùng', 'ok')}</td><td><button class="btn" data-on-click="editRoom('${esc(r.id)}')">Sửa</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="empty">Chưa có phòng riêng – mọi suất dùng sơ đồ chuẩn 74 ghế.</div>';
   const slc = document.getElementById('sl-cinema');
@@ -1229,7 +1244,7 @@ function cmParam() {
   const s = val('cm-seg'), wrap = document.getElementById('cm-param-wrap'), p = document.getElementById('cm-param');
   wrap.hidden = !['TIER', 'FAV_MOVIE', 'INACTIVE'].includes(s);
   document.getElementById('cm-param-label').textContent = s === 'TIER' ? 'Hạng' : s === 'FAV_MOVIE' ? 'Phim' : 'Không đặt vé trong';
-  p.innerHTML = s === 'TIER' ? '<option value="VIP">VIP</option><option value="VVIP">VVIP</option><option value="MEMBER">Thành viên</option>'
+  p.innerHTML = s === 'TIER' ? '<option value="VIP">VIP</option><option value="VVIP">VVIP</option><option value="MEMBER">Thường</option>'
     : s === 'FAV_MOVIE' ? (CAT ? CAT.movies : []).map(m => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('')
     : '<option value="30">30 ngày</option><option value="60" selected>60 ngày</option><option value="90">90 ngày</option>';
 }
@@ -1281,15 +1296,17 @@ async function loadShowtimeList() {
       return `<tr class="${x.active ? '' : 'inactive'}">
           <td><b>${x.time}</b></td><td>${esc(x.movie.title)}</td><td>${esc(x.format)}<div class="hint">${esc(x.room)}</div></td>
           <td>${vnd(x.prices.standard)} / ${vnd(x.prices.vip)} / ${vnd(x.prices.sweetbox)}</td><td>${sold} / ${x.seats_total}</td>
-          <td>${past ? (running ? pill('Đang chiếu', 'info') : pill('Đã chiếu', 'muted')) : x.active ? pill('Đang bán', 'ok') : pill('Ngừng bán', 'danger')}</td>
-          <td>${past ? '' : `<button class="btn ${x.active ? 'danger' : 'ok'}" data-on-click="toggleShowtime('${x.id}', ${!x.active})">${x.active ? 'Ngừng bán' : 'Mở bán lại'}</button>`}</td></tr>`; }).join('')
+          <td>${x.cancelled ? pill('Đã hủy', 'danger') : past ? (running ? pill('Đang chiếu', 'info') : pill('Đã chiếu', 'muted')) : x.active ? pill('Đang bán', 'ok') : pill('Ngừng bán', 'danger')}</td>
+          <td class="row-actions">${past || x.cancelled ? '' : `<button class="btn ${x.active ? '' : 'ok'}" data-on-click="toggleShowtime('${x.id}', ${!x.active})">${x.active ? 'Ngừng bán' : 'Mở bán lại'}</button>`}${x.cancelled || (past && !running) ? '' : `<button class="btn danger" data-on-click="cancelShowtime('${x.id}')">Hủy suất</button>`}</td></tr>`; }).join('')
   }</tbody></table>` : '<div class="empty">Rạp chưa có suất chiếu nào trong ngày này.</div>';
 }
 const createShowtimes = () => act(async () => {
   const r = await post('showtime_create', { movie_id: val('sc-movie'), cinema_id: val('sc-cinema'), date: val('sc-date'), days: val('sc-days'), times: val('sc-times'),
-    format: val('sc-format'), room: val('sc-room'), room_id: val('sc-room-id'), price_standard: val('sc-p1'), price_vip: val('sc-p2'), price_sweetbox: val('sc-p3') });
+    format: val('sc-format'), room: val('sc-room'), room_id: val('sc-room-id'), price_standard: val('sc-p1'), price_vip: val('sc-p2'), price_sweetbox: val('sc-p3'), no_concession: document.getElementById('sc-nocon').checked });
+  document.getElementById('sc-nocon').checked = false;
   // Có suất bị bỏ qua (trùng, đã qua giờ, phòng bận) -> thông báo giữ lại tới khi đóng để kịp đọc
   toast(`Đã tạo ${r.created} suất chiếu.` + (r.skipped.length ? '\nBỏ qua ' + r.skipped.length + ': ' + r.skipped.slice(0, 8).join('; ') + (r.skipped.length > 8 ? '…' : '') : ''), r.skipped.length ? 'warn' : 'ok', r.skipped.length ? 0 : undefined);
+  if (r.warning) toast(r.warning, 'warn', 0);
   document.getElementById('sl-cinema').value = val('sc-cinema');
   document.getElementById('sl-date').value = val('sc-date');
   await loadShowtimeList();
@@ -1305,7 +1322,7 @@ function editMovie(id) {
   set('mv-id', m.id); set('mv-title', m.title); set('mv-short', m.short_title); set('mv-age', m.age); set('mv-dur', m.duration_min);
   set('mv-status', m.status || 'NOW'); set('mv-meta', m.meta); set('mv-poster', m.poster); set('mv-format', m.format); set('mv-badge', m.badge);
   set('mv-genre', m.genre); set('mv-lang', m.language); set('mv-release', m.release_date); set('mv-director', m.director);
-  set('mv-cast', m.cast_list); set('mv-trailer', m.trailer); set('mv-synopsis', m.synopsis);
+  set('mv-cast', m.cast_list); set('mv-trailer', m.trailer); set('mv-synopsis', m.synopsis); setMovieContract(m);
   lockId('mv-id', true);
   markEditing('mv-form', 'phim "' + m.title + '"', resetMovieForm);
 }
@@ -1313,7 +1330,7 @@ const saveMovie = () => act(async () => {
   await post('movie_save', { id: val('mv-id'), title: val('mv-title'), short_title: val('mv-short'), age: val('mv-age'), duration_min: val('mv-dur'),
     status: val('mv-status'), meta: val('mv-meta'), poster: val('mv-poster'), format: val('mv-format'), badge: val('mv-badge'),
     genre: val('mv-genre'), language: val('mv-lang'), release_date: val('mv-release'), director: val('mv-director'), cast: val('mv-cast'),
-    trailer: val('mv-trailer'), synopsis: val('mv-synopsis') });
+    trailer: val('mv-trailer'), synopsis: val('mv-synopsis'), ...movieContractPayload() });
   resetMovieForm();
   await loadCatalog();
 }, 'Đã lưu phim');
@@ -1373,18 +1390,18 @@ function editRoom(id) {
   const r = CAT.rooms.find(x => x.id === id);
   document.getElementById('rm-id').value = r.id; document.getElementById('rm-cinema').value = r.cinema_id;
   document.getElementById('rm-name').value = r.name; document.getElementById('rm-kind').value = r.kind || '';
-  document.getElementById('rm-active').value = String(r.active !== false); document.getElementById('rm-layout').value = r.layout_text;
+  document.getElementById('rm-3d').value = String(!!r.supports_3d); document.getElementById('rm-active').value = String(r.active !== false); document.getElementById('rm-layout').value = r.layout_text;
   previewRoom();
   markEditing('rm-form', r.name, resetRoom);
 }
 function resetRoom() {
   ['rm-id', 'rm-name', 'rm-kind'].forEach(id => { document.getElementById(id).value = ''; });
-  document.getElementById('rm-active').value = 'true';
+  document.getElementById('rm-active').value = 'true'; document.getElementById('rm-3d').value = 'false';
   document.getElementById('rm-layout').value = CAT.default_layout_text; previewRoom();
   markEditing('rm-form', '');
 }
 const saveRoom = () => act(async () => {
-  await post('room_save', { id: val('rm-id'), cinema_id: val('rm-cinema'), name: val('rm-name'), kind: val('rm-kind'), active: val('rm-active') === 'true', layout_text: val('rm-layout') });
+  await post('room_save', { id: val('rm-id'), cinema_id: val('rm-cinema'), name: val('rm-name'), kind: val('rm-kind'), active: val('rm-active') === 'true', supports_3d: val('rm-3d') === 'true', layout_text: val('rm-layout') });
   resetRoom();
   await loadCatalog();
 }, 'Đã lưu phòng chiếu');
@@ -1410,14 +1427,15 @@ const saveCinema = () => act(async () => {
 // ---------------- NHÂN SỰ & NHẬT KÝ (Quản lý) ----------------
 let STAFF = [], ROLES = {}, AUDIT = [];
 async function loadStaff() {
-  const [st, au] = await Promise.all([api('admin?action=staff_list'), api('admin?action=audit')]);
-  STAFF = st.staff; ROLES = st.roles; AUDIT = au.logs;
+  const [st, au] = await Promise.all([can('staff.manage') ? api('admin?action=staff_list') : { staff: [] }, api('admin?action=audit')]);
+  STAFF = st.staff; ROLES = au.roles; AUDIT = au.logs;
+  if (!can('staff.manage')) return renderAudit(); // đã có Quản trị: Quản lý chỉ xem nhật ký
   const nsr = document.getElementById('ns-role'), keepRole = ROLES[nsr.value] ? nsr.value : 'CS';
   nsr.innerHTML = Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === keepRole ? 'selected' : ''}>${esc(v)}</option>`).join('');
   document.getElementById('staff-table').innerHTML = `<table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Bảo mật 2 lớp</th><th>Đăng nhập gần nhất</th><th></th></tr></thead><tbody>${
     STAFF.map(x => `<tr class="${x.active ? '' : 'inactive'}"><td><b>${esc(x.full_name)}</b></td><td class="mono">${esc(x.email)}</td>
           <td><select aria-label="Vai trò của ${esc(x.name || x.email || '')}" data-on-change="updateStaff('${x.id}', { role: this.value })" ${x.id === ME.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === x.role ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></td>
-          <td>${x.active ? pill('Đang hoạt động', 'ok') : pill('Đã khóa', 'muted')}</td><td>${x.totp_enabled ? pill('Đã bật', 'ok') : pill('Chưa bật', ['MANAGER', 'ACCOUNTANT'].includes(x.role) ? 'warn' : 'muted')}</td><td>${t(x.last_login_at) || '—'}</td>
+          <td>${x.active ? pill('Đang hoạt động', 'ok') : pill('Đã khóa', 'muted')}</td><td>${x.totp_enabled ? pill('Đã bật', 'ok') : pill('Chưa bật', ['MANAGER', 'ACCOUNTANT', 'ADMIN'].includes(x.role) ? 'warn' : 'muted')}</td><td>${t(x.last_login_at) || '—'}</td>
           <td class="row-actions">${x.id === ME.id ? '<span class="hint">(bạn)</span>' : `
             <button class="btn" data-on-click="resetStaffPass('${x.id}')">Đặt lại mật khẩu</button>
             ${x.totp_enabled ? `<button class="btn" data-on-click="reset2fa('${x.id}')" title="Nhân viên mất điện thoại">Tắt 2 lớp</button>` : ''}
@@ -1428,7 +1446,9 @@ async function loadStaff() {
 const AUDIT_LABEL = { login: 'Đăng nhập', send_to_accounting: 'Gửi Kế toán', accounting_reject: 'Trả về nhân viên', accounting_paid: 'Duyệt chi', decide: 'Đối chiếu hồ sơ',
   remind: 'Nhắc khách', confirm_done: 'Xác nhận hoàn tất', resolve_ticket: 'Đóng phiếu', ticket_reply: 'Trả lời khách', run_job: 'Chạy Job', staff_create: 'Thêm nhân viên', staff_update: 'Sửa nhân viên',
   movie_save: 'Lưu phim', ticket_type_save: 'Sửa loại vé', post_save: 'Lưu tin / ưu đãi', post_delete: 'Xóa tin / ưu đãi', price_rule_save: 'Lưu quy tắc giá', price_rule_delete: 'Xóa quy tắc giá', holiday_save: 'Thêm ngày lễ', holiday_delete: 'Xóa ngày lễ', dashboard: 'Xem tổng quan', cinema_save: 'Lưu rạp', showtime_create: 'Tạo suất chiếu', room_save: 'Lưu phòng chiếu', showtime_copy: 'Sao chép lịch chiếu', campaign_create: 'Gửi email ưu đãi', review_hide: 'Ẩn/hiện đánh giá', event_update: 'Cập nhật yêu cầu thuê rạp', invoice_issue: 'Xác nhận đã xuất hóa đơn', invoice_cancel: 'Hủy yêu cầu hóa đơn', showtime_update: 'Sửa suất chiếu', voucher_save: 'Lưu voucher', checkin: 'Soát vé',
-  change_password: 'Đổi mật khẩu', totp_setup: 'Tạo mã bảo mật 2 lớp', totp_enable: 'Bật bảo mật 2 lớp', totp_disable: 'Tắt bảo mật 2 lớp', staff_reset_2fa: 'Đặt lại bảo mật 2 lớp của nhân viên', ticket_assign: 'Nhận / trả phiếu', ticket_note: 'Ghi chú nội bộ phiếu', staff_resend_ticket: 'Gửi lại vé cho khách', accounting_paid_batch: 'Đã chi hàng loạt', day_close: 'Chốt sổ ngày', day_reopen: 'Mở lại sổ ngày', payout_csv: 'Xuất bảng kê chuyển khoản', bootstrap_manager: 'Tạo Quản lý đầu tiên' };
+  change_password: 'Đổi mật khẩu', totp_setup: 'Tạo mã bảo mật 2 lớp', totp_enable: 'Bật bảo mật 2 lớp', totp_disable: 'Tắt bảo mật 2 lớp', staff_reset_2fa: 'Đặt lại bảo mật 2 lớp của nhân viên', ticket_assign: 'Nhận / trả phiếu', ticket_note: 'Ghi chú nội bộ phiếu', staff_resend_ticket: 'Gửi lại vé cho khách', accounting_paid_batch: 'Đã chi hàng loạt', day_close: 'Chốt sổ ngày', day_reopen: 'Mở lại sổ ngày', payout_csv: 'Xuất bảng kê chuyển khoản', bootstrap_manager: 'Tạo Quản lý đầu tiên',
+  showtime_cancel: 'Hủy suất chiếu', counter_refund_paid: 'Xác nhận hoàn tiền tại quầy', invoice_adjust: 'Nhập hóa đơn điều chỉnh', distributor_save: 'Lưu nhà phát hành', contract_save: 'Lưu hợp đồng phát hành', combo_save: 'Lưu combo', param_save: 'Sửa tham số hệ thống',
+  shift_open: 'Mở ca', shift_close: 'Đóng ca', shift_reconcile: 'Đối soát ca', sale_create: 'Lập đơn tại quầy', birthday_gift: 'Tặng combo sinh nhật', customer_birthday: 'Sửa ngày sinh khách hàng', student_verify: 'Xác minh thẻ HSSV', surcharge: 'Thu chênh lệch vé ưu đãi', showcancel_call: 'Ghi kết quả gọi báo khách', sale_pay: 'Thu tiền tại quầy', sale_cancel: 'Hủy đơn tại quầy', combo_deliver: 'Giao combo', backup: 'Tải bản sao lưu' };
 function renderAudit() {
   // Danh sách lọc theo nhân viên / thao tác dựng từ chính nhật ký (giữ lựa chọn đang chọn)
   const fs = document.getElementById('au-staff'), fa = document.getElementById('au-action');
@@ -1462,8 +1482,9 @@ const updateStaff = (id, patch) => act(async () => {
   const x = STAFF.find(s => s.id === id) || {};
   if (patch.active === false && !(await uiConfirm({ title: 'Khóa tài khoản ' + (x.full_name || '') + '?', body: 'Nhân viên bị đăng xuất ngay và không đăng nhập được nữa cho tới khi mở khóa.', confirmLabel: 'Khóa tài khoản', danger: true }))) return CANCEL;
   // Đổi vai trò là đổi quyền ngay lập tức -> luôn hỏi lại (trước đây chọn nhầm trong danh sách là áp dụng luôn)
-  if (patch.role && !(await uiConfirm({ title: `Đổi vai trò của ${x.full_name || ''}?`, confirmLabel: 'Đổi vai trò', danger: patch.role === 'MANAGER',
-    body: kvHtml([['Từ', esc(ROLES[x.role] || x.role || '')], ['Thành', '<b>' + esc(ROLES[patch.role] || patch.role) + '</b>']]) + (patch.role === 'MANAGER' ? '<p>Quản lý có <b>toàn quyền</b>: nhân sự, danh mục, sao lưu dữ liệu khách hàng.</p>' : '<p>Quyền của nhân viên thay đổi ngay khi lưu.</p>') }))) { await loadStaff(); return CANCEL; }
+  if (patch.role && !(await uiConfirm({ title: `Đổi vai trò của ${x.full_name || ''}?`, confirmLabel: 'Đổi vai trò', danger: ['MANAGER', 'ADMIN'].includes(patch.role),
+    body: kvHtml([['Từ', esc(ROLES[x.role] || x.role || '')], ['Thành', '<b>' + esc(ROLES[patch.role] || patch.role) + '</b>']]) + (patch.role === 'MANAGER' ? '<p>Quản lý có <b>toàn quyền nghiệp vụ</b>: danh mục, báo cáo, hủy suất, sao lưu dữ liệu khách hàng.</p>'
+      : patch.role === 'ADMIN' ? '<p>Khi có tài khoản Quản trị, <b>chỉ Quản trị</b> quản lý tài khoản và tham số hệ thống; Quản lý không còn hai quyền này.</p>' : '<p>Quyền của nhân viên thay đổi ngay khi lưu.</p>') }))) { await loadStaff(); return CANCEL; }
   try { await post('staff_update', { id, ...patch }); } catch (e) { await loadStaff().catch(() => {}); throw e; } // lỗi: vẽ lại theo dữ liệu thật
   await loadStaff();
 }, patch.active === false ? 'Đã khóa tài khoản' : patch.active === true ? 'Đã mở khóa tài khoản' : 'Đã đổi vai trò');
@@ -1680,9 +1701,9 @@ async function openCustomer(id, back) {
   document.getElementById('d-body').innerHTML = `
         <div class="kv">
           <span>Email / SĐT</span><b>${esc(c.email)} · <span class="mono">${esc(c.phone || '—')}</span></b>
-          <span>Thành viên từ</span><span>${t(c.created_at)}${c.birthday ? ' · sinh ' + esc(c.birthday.split('-').reverse().join('/')) : ''}</span>
+          <span>Thành viên từ</span><span>${t(c.created_at)}${c.birthday ? ' · sinh ' + esc(c.birthday.split('-').reverse().join('/')) : ''}${can('ticket.resolve') && !c.deleted ? ` <button class="btn" data-on-click="editBirthday('${esc(c.id)}', '${esc(c.birthday || '')}')">Sửa ngày sinh</button>` : ''}</span>
           <span>Email ưu đãi</span><span>${c.marketing_opt_in ? 'Đồng ý nhận' : 'Không nhận'}</span>
-          ${d.points ? `<span>Beta Club</span><span>Hạng <b>${esc(d.points.tier)}</b> · ${d.points.balance} điểm${d.points.expiring_soon ? ' · ' + d.points.expiring_soon + ' điểm sắp hết hạn' : ''}</span>` : ''}
+          ${d.points ? `<span>Beta Club</span><span>Hạng <b>${esc(d.points.tier)}</b>${d.points.tier_until ? ' đến ' + esc(d.points.tier_until.split('-').reverse().join('/')) : ''} · ${numTxt(d.points.balance)} điểm${d.points.expiring_soon ? ' · ' + numTxt(d.points.expiring_soon) + ' điểm sắp hết hạn' : ''}</span>` : ''}
         </div>
         <div class="kpis">${[[s.paid_orders + '/' + s.orders, 'Đơn đã xuất vé'], [vnd(s.spend), 'Tổng chi tiêu'], [s.refunds, 'Hồ sơ hoàn tiền'], [s.open_tickets, 'Phiếu đang mở']].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
         <h3 style="font-size: 13px; color: #005198;">ĐƠN HÀNG</h3>
@@ -1697,6 +1718,17 @@ async function openCustomer(id, back) {
         ${d.invoices.length ? `<h3 style="font-size: 13px; color: #005198; margin-top: 14px;">HÓA ĐƠN</h3>${d.invoices.map(i => `<div class="hint mono">${esc(i.order_code)} · ${esc(i.status)} ${esc(i.company_name || '')} ${esc(i.invoice_no || '')}</div>`).join('')}` : ''}`;
   showDrawer();
   } catch (e) { if (drawerKey === key) toast('Không mở được hồ sơ khách: ' + e.message, 'danger'); }
+}
+// Đợt 15 (ĐX-19): khách không tự sửa được ngày sinh đã khai
+function editBirthday(id, cur) {
+  return act(async () => {
+    const r = await uiDialog({ title: 'Sửa ngày sinh', confirmLabel: 'Lưu', body: 'Chỉ sửa khi khách đã xuất trình giấy tờ có ngày sinh. Thao tác được ghi nhật ký.', fields: [
+      { name: 'birthday', label: 'Ngày sinh', type: 'date', value: cur, required: true },
+      { name: 'note', label: 'Giấy tờ đã đối chiếu', required: true, minlength: 5, maxlength: 200, placeholder: 'VD: CCCD, gọi video ngày 24/12' }] });
+    if (!r) return CANCEL;
+    await post('customer_birthday', { customer_id: id, ...r });
+    drawerKey = null; await openCustomer(id);
+  }, 'Đã sửa ngày sinh');
 }
 async function staffResend(code, btn) {
   btn.disabled = true;
@@ -1730,7 +1762,7 @@ function renderCsRefunds() {
           <td>${sendable(r) ? `<input type="checkbox" aria-label="Chọn hồ sơ ${esc(r.code)}" ${selected.has(r.code) ? 'checked' : ''} data-on-change="toggleSel('${esc(r.code)}', this.checked)">` : ''}</td>
           <td class="mono">${esc(r.code)}${r.returned_count ? `<div class="hint">bị trả ${r.returned_count} lần</div>` : ''}</td>
           <td class="mono"><a href="#" data-on-click="openOrder('${esc(r.order_code)}'); return false;">${esc(r.order_code)}</a></td>
-          <td><b>${vnd(r.amount)}</b><div class="hint">${esc(r.reason)}</div></td>
+          <td><b>${vnd(r.amount)}</b><div class="hint">${esc(reasonVi(r.reason))}</div></td>
           <td>${pill(RF_LABEL[r.status], RF_TONE[r.status])}
             ${r.status === 'ACC_RETURNED' && r.acc_note ? `<div class="ret-note"><i class=ph-arrow-u-up-left aria-hidden=true></i> ${esc(r.acc_note)}</div>` : (r.cs_note ? `<div class="hint">${esc(r.cs_note)}</div>` : '')}</td>
           <td>${r.acc_number ? `${esc(r.bank_name)}<br><span class="mono">${esc(r.acc_number)}</span> · ${esc(r.acc_name)}${r.has_receipt ? ' · <i class=ph-receipt aria-hidden=true></i>' : ''}` : '<span class="hint">chưa có</span>'}</td>
@@ -1780,8 +1812,8 @@ async function loadInvoices() {
       r.requests.map(x => `<tr><td class="mono">${esc(x.order_code)}<div class="hint">${t(x.created_at)}</div></td>
             <td>${x.buyer_type === 'COMPANY' ? `<b>${esc(x.company_name)}</b><div class="hint mono">MST ${esc(x.tax_code)}</div><div class="hint">${esc(x.address)}</div>` : `<b>${esc(x.buyer_name)}</b><div class="hint">Cá nhân</div>`}</td>
             <td>${esc(x.email)}</td><td>${vnd(x.amount)}</td>
-            <td>${pill(r.statuses[x.status] || x.status, x.status === 'PENDING' ? 'warn' : x.status === 'ISSUED' ? 'ok' : 'muted')}${x.invoice_no ? `<div class="hint">Số ${esc(x.invoice_no)}${x.invoice_series ? ' · ' + esc(x.invoice_series) : ''}</div>` : ''}${x.note ? `<div class="hint">${esc(x.note)}</div>` : ''}</td>
-            <td style="white-space: nowrap;">${x.status === 'PENDING' ? `<button class="btn ok" data-on-click="issueInvoice('${esc(x.order_code)}')">Đã xuất</button> <button class="btn danger" data-on-click="cancelInvoice('${esc(x.order_code)}')">Hủy</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+            <td>${pill(r.statuses[x.status] || x.status, ['PENDING', 'NEEDS_ADJUST'].includes(x.status) ? 'warn' : x.status === 'ISSUED' ? 'ok' : 'muted')}${x.invoice_no ? `<div class="hint">Số ${esc(x.invoice_no)}${x.invoice_series ? ' · ' + esc(x.invoice_series) : ''}</div>` : ''}${x.adjust_no ? `<div class="hint">Điều chỉnh bằng số ${esc(x.adjust_no)}</div>` : ''}${x.note ? `<div class="hint">${esc(x.note)}</div>` : ''}</td>
+            <td style="white-space: nowrap;">${x.status === 'NEEDS_ADJUST' && can('refund.pay') ? `<button class="btn warn" data-on-click="adjustInvoice('${esc(x.order_code)}')">Nhập hóa đơn điều chỉnh</button>` : ''}${x.status === 'PENDING' ? `<button class="btn ok" data-on-click="issueInvoice('${esc(x.order_code)}')">Đã xuất</button> <button class="btn danger" data-on-click="cancelInvoice('${esc(x.order_code)}')">Hủy</button>` : ''}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Không có yêu cầu hóa đơn.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
@@ -1888,7 +1920,10 @@ async function loadAccSummary() {
       [s.paid_today_count + ' · ' + vnd(s.paid_today_amount), 'Đã chi hôm nay', ''],
       [s.invoices_pending, 'Hóa đơn chờ xuất', s.invoices_pending ? 'warn' : ''],
       [s.unmatched_count + ' · ' + vnd(s.unmatched_amount), 'Tiền vào chưa khớp đơn (chưa xử lý)', s.unmatched_count ? 'danger' : ''],
-      [s.days_unclosed.length, 'Ngày chưa chốt sổ (7 ngày qua)', s.days_unclosed.length ? 'warn' : '']
+      [s.days_unclosed.length, 'Ngày chưa chốt sổ (7 ngày qua)', s.days_unclosed.length ? 'warn' : ''],
+      [s.shifts_pending, 'Ca bán vé chờ đối soát', s.shifts_pending ? 'warn' : ''],
+      [s.counter_refunds + ' · ' + vnd(s.counter_refunds_amount), 'Chờ hoàn tiền tại quầy', s.counter_refunds ? 'warn' : ''],
+      [s.invoices_adjust, 'Hóa đơn cần điều chỉnh', s.invoices_adjust ? 'warn' : '']
     ].map(([v, l, tone]) => `<div class="kpi ${tone ? 'tone-' + tone : ''}"><b>${v}</b><span>${l}</span></div>`).join('');
   } catch (e) { /* không chặn tab nếu lỗi */ }
 }
@@ -1901,7 +1936,7 @@ async function loadDays() {
     const st = { OPEN: pill('Chưa chốt', 'warn'), TODAY: pill('Hôm nay', 'info'), CLOSED: pill('Đã chốt', 'ok'), CHANGED: pill('Phát sinh sau chốt', 'danger') };
     const head = '<thead><tr><th>Ngày</th><th>Tiền vào</th><th>Theo kênh</th><th>Chưa khớp</th><th>Doanh thu xuất vé</th><th>Đã hoàn</th><th>Kế toán đã chi</th><th>Hồ sơ hoàn mở</th><th>Trạng thái</th><th></th></tr></thead>';
     const row = (x) => `<tr class="${x.status === 'CHANGED' ? 'flag' : ''}"><td><b>${x.date.split('-').reverse().join('/')}</b></td><td><b>${vnd(x.received)}</b><div class="hint">${x.tx_count} GD</div></td>
-            <td class="hint">${Object.entries(x.by_channel).filter(([, v]) => v).map(([k, v]) => esc(k) + ' ' + vnd(v)).join('<br>') || '—'}</td>
+            <td class="hint">${Object.entries(x.by_channel).filter(([, v]) => v).map(([k, v]) => esc(PAY_VI[k] ? PAY_VI[k] + ' tại quầy' : k) + ' ' + vnd(v)).join('<br>') || '—'}</td>
             <td>${x.unmatched ? `<b style="color: var(--danger-text);">${vnd(x.unmatched)}</b>` : '—'}</td><td>${vnd(x.revenue)}<div class="hint">${x.orders} đơn</div></td>
             <td>${vnd(x.refunded_auto + x.refunded_manual)}${x.refunded_manual ? `<div class="hint">thủ công ${vnd(x.refunded_manual)}</div>` : ''}</td><td>${x.payouts ? vnd(x.payouts) : '—'}</td><td>${x.refunds_open ? vnd(x.refunds_open) : '—'}</td>
             <td>${st[x.status]}${x.closing ? `<div class="hint">${esc(x.closing.closed_by)} · ${t(x.closing.closed_at)}</div>${x.closing.note ? `<div class="hint">${esc(x.closing.note)}</div>` : ''}` : ''}${x.status === 'CHANGED' ? `<div class="ret-note">Đổi: ${esc(x.changed.join(', '))}</div>` : ''}</td>
@@ -1943,23 +1978,46 @@ async function loadUnmatched() {
   const box = document.getElementById('kt-unmatched');
   try {
     const r = await api('admin?action=unmatched_list');
-    box.innerHTML = r.rows.length ? `<table><thead><tr><th>Thời điểm</th><th>Mã GD</th><th>Số tiền</th><th>Nội dung khách ghi</th><th>Phiếu CSKH</th></tr></thead><tbody>${
+    box.innerHTML = r.rows.length ? `<table><thead><tr><th>Thời điểm</th><th>Mã GD</th><th>Số tiền</th><th>Nội dung khách ghi</th><th>Xử lý</th></tr></thead><tbody>${
       r.rows.map(x => `<tr class="${x.resolved ? 'inactive' : 'flag'}"><td>${t(x.transaction_date)}</td><td class="mono">${esc(x.reference_code)}<div class="hint">${esc(x.gateway || '')}</div></td><td><b>${vnd(x.amount)}</b></td>
-            <td>${esc(x.content || '')}</td><td>${x.ticket_code ? `<span class="mono">${esc(x.ticket_code)}</span> ${pill(x.resolved ? 'Đã xử lý' : 'Đang xử lý', x.resolved ? 'ok' : 'warn')}${x.ticket_note ? `<div class="hint">${esc(x.ticket_note)}</div>` : ''}` : '<span class="hint">chưa có phiếu</span>'}</td></tr>`).join('')}</tbody></table>`
+            <td>${esc(x.content || '')}</td><td>${x.ticket_code ? `<span class="mono">${esc(x.ticket_code)}</span> ${pill(x.resolved ? 'Đã xử lý' : 'Chờ xử lý', x.resolved ? 'ok' : 'warn')}${x.ticket_note ? `<div class="hint">${esc(x.ticket_note)}</div>` : ''}` : '<span class="hint">chưa có phiếu</span>'}${x.resolved || !can('refund.pay') ? '' : `<div class="toolbar"><button type="button" class="btn ok" data-ref="${esc(x.reference_code)}" data-on-click="attachTx(this.dataset.ref)">Gắn vào đơn</button><button type="button" class="btn" data-ref="${esc(x.reference_code)}" data-on-click="closeTx(this.dataset.ref)">Ghi kết quả</button></div>`}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Không có khoản tiền nào không khớp đơn trong 30 ngày.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
+async function loadDayReport() {
+  const box = document.getElementById('kt-report');
+  try {
+    const r = (await api('admin?action=day_report_list')).reports[0];
+    box.innerHTML = r ? `<details class="board-past"><summary>Tổng kết ngày ${esc(r.date.split('-').reverse().join('/'))}: ${r.matched} khoản khớp, ${r.duplicates} thu trùng, ${r.mismatched.length} lệch, ${r.exceptions} chờ xử lý</summary><p style="white-space: pre-line;">${esc(r.message)}</p><p class="hint">Lập lúc ${t(r.created_at)}${r.sent ? ' · đã gửi email cho Kế toán' : ' · chưa gửi được email'}</p></details>`
+      : '<p class="hint">Chưa có báo cáo tổng kết ngày. Hệ thống tự lập vào sáng hôm sau.</p>';
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function runDayReport() { return act(async () => { await post('day_report_run', {}); await Promise.all([loadDayReport(), loadUnmatched()]); }, 'Đã lập báo cáo ngày hôm qua'); }
+function attachTx(ref) { return act(async () => {
+  const code = await uiPrompt({ title: 'Gắn khoản tiền vào đơn', body: 'Mã giao dịch ' + ref + '. Đơn còn giữ ghế thì được xuất vé; đơn đã hết hạn thì tiền được hoàn ngay.', label: 'Mã đơn (BC…)', required: true, confirmLabel: 'Gắn vào đơn' });
+  if (code === null) return CANCEL;
+  const r = await post('unmatched_attach', { reference_code: ref, order_code: code });
+  await loadUnmatched(); loadAccSummary();
+  toast('Đơn ' + r.order_code + ': ' + r.status_label);
+}); }
+function closeTx(ref) { return act(async () => {
+  const note = await uiPrompt({ title: 'Ghi kết quả xử lý', body: 'Mã giao dịch ' + ref + '. Dùng khi không gắn được với đơn nào, ví dụ đã trả lại người chuyển kèm số chứng từ.', label: 'Kết quả xử lý', multiline: true, required: true, minlength: 5, confirmLabel: 'Đóng ngoại lệ' });
+  if (note === null) return CANCEL;
+  await post('unmatched_close', { reference_code: ref, note });
+  await loadUnmatched(); loadAccSummary();
+}, 'Đã đóng ngoại lệ'); }
+
 // Phần nặng (sổ ngày, tiền không khớp, hóa đơn) chỉ tải khi đang mở tab Kế toán và tối đa 1 lần mỗi phút
 let ktHeavyAt = 0;
-const REASON_VI = { LATE: 'Chuyển sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền' };
+const REASON_VI = { LATE: 'Tiền về sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền', HUY_SUAT: 'Rạp hủy suất chiếu', KHACH_HUY: 'Khách tự hủy vé' };
 const reasonVi = (k) => REASON_VI[k] || k || '';
 // Nguyên tắc 2 người: người gửi hồ sơ sang Kế toán không được tự duyệt chi (máy chủ cũng chặn)
 const mineSent = (r) => !!r && ((r.review_log || []).filter(x => x.role === 'NHÂN VIÊN').pop() || {}).actor_id === (ME && ME.id);
 function renderKetoan() {
   if (can('report.view') && tab === 'ketoan') {
     loadAccSummary();
-    if (Date.now() - ktHeavyAt > 60000) { ktHeavyAt = Date.now(); loadInvoices(); loadDays(); loadUnmatched(); }
+    if (Date.now() - ktHeavyAt > 60000) { ktHeavyAt = Date.now(); loadInvoices(); loadDays(); loadUnmatched(); loadDayReport(); loadShifts(); loadCounterRefunds(); }
   }
   setTimeout(ktSync);
   const rf = overview.refunds.filter(r => r.status === 'CS_APPROVED')
@@ -2096,8 +2154,8 @@ function renderIt() {
   document.getElementById('config').innerHTML = [
     ['Giữ ghế (Seat Lock)', m(c.HOLD_MS)], ['Chờ Webhook', m(c.WEBHOOK_WAIT_MS)], ['Short Polling', `${m(c.SHORT_POLL_MS)}/lần × ${c.SHORT_POLL_COUNT}`],
     ['Final Check', m(c.FINAL_CHECK_MS) + '/lần'], ['Lịch tra cứu Tầng 1', overview.schedule.map(s => m(s.at)).join(' · ') + ' · 10 phút (chốt)'],
-    ['Job Tầng 2 / gửi lại Refund', m(c.JOB_MS) + '/lần'], ['Cửa sổ ScanList', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
-    ['Cấp vé bù khi còn', '≥ ' + m(c.MIN_BEFORE_SHOW_MS) + ' trước giờ chiếu'], ['Cảnh báo khi API lỗi liên tiếp', c.ALERT_CONSECUTIVE_ERRORS + ' lần']
+    ['Đối soát 30 phút đầu', m(c.EARLY_JOB_MS) + '/lần'], ['Đối soát sau đó / gửi lại Refund', m(c.JOB_MS) + '/lần'], ['Cửa sổ ScanList', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
+    ['Cảnh báo khi API lỗi liên tiếp', c.ALERT_CONSECUTIVE_ERRORS + ' lần']
   ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
   document.getElementById('orders').innerHTML = !overview.orders.length ? '<div class="empty">Chưa có đơn hàng nào.</div>' : `<table><thead><tr><th>Mã đơn</th><th>Trạng thái</th><th>Ghế</th><th>Giá trị</th><th>Đã nhận</th><th>Tạo lúc</th></tr></thead><tbody>${
     overview.orders.map(o => `<tr class="clickable" tabindex="0" aria-label="Mở đơn ${esc(o.code)}" data-on-click="openOrder('${esc(o.code)}')" data-on-keydown="openOrderKey(event, '${esc(o.code)}')"><td class="mono">${esc(o.code)}</td><td>${pill(o.label, STATUS_TONE[o.status])}</td><td>${esc((o.seats || []).join(', '))}</td><td>${vnd(o.total)}</td><td>${vnd(o.paid_amount)}</td><td>${t(o.created_at)}</td></tr>`).join('')
@@ -2112,7 +2170,7 @@ const logTable = (logs) => logs.length ? `<table><thead><tr><th>Thời điểm</
 
 const runJob = (force) => act(async () => {
   if (force && !(await uiConfirm({ title: 'Kiểm tra ngay mọi đơn hết hạn giữ ghế?', confirmLabel: 'Chạy ngay',
-    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn EXPIRED mà không chờ tới lịch – có thể tự cấp vé bù hoặc tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
+    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn EXPIRED mà không chờ tới lịch – có thể tự tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
   const r = await post('run_job', { force });
   document.getElementById('job-result').textContent = `Đã quét ${r.pending} đơn chờ thanh toán, ${r.expired} đơn hết hạn giữ ghế, ${r.refunds} lệnh hoàn. ${r.changed.length ? 'Thay đổi: ' + r.changed.join(' | ') : 'Không có thay đổi.'}`;
   return r;
@@ -2206,7 +2264,7 @@ async function openOrder(code, back) {
   if (!can('refund.view')) {
     const o = c.order || {}, phone = String(o.phone || '');
     document.getElementById('d-title').innerHTML = `Đơn <span class="mono">${esc(code)}</span> ${pill(v.status_label, STATUS_TONE[v.status])}`;
-    const canCheck = ['CONFIRMED', 'CONFIRMED_LATE'].includes(v.status) && !v.checked_in_at;
+    const canCheck = can('ticket.checkin') && !v.show_cancelled && ['CONFIRMED', 'CONFIRMED_LATE'].includes(v.status) && !v.checked_in_at;
     document.getElementById('d-body').innerHTML = kvHtml([
       ['Nội dung', esc(o.kind === 'FNB' ? 'Phiếu bắp nước' : (o.movie_key || ''))],
       ['Rạp / suất', esc([o.cinema, o.show_time, o.show_date].filter(Boolean).join(' · '))],
@@ -2223,7 +2281,7 @@ async function openOrder(code, back) {
         <div class="card" style="padding: 12px 14px;">
           <div class="kv">
             <span>Hồ sơ</span><b class="mono">${esc(r.code)} ${pill(RF_LABEL[r.status], RF_TONE[r.status])}</b>
-            <span>Số tiền / lý do</span><b>${vnd(r.amount)} · ${esc(r.reason)}</b>
+            <span>Số tiền / lý do</span><b>${vnd(r.amount)} · ${esc(reasonVi(r.reason))}${r.counter_method ? ' · hoàn tại quầy' : ''}</b>
             <span>idempotencyKey</span><span class="mono">${esc(r.idempotency_key)}</span>
             <span>Số lần gửi / lỗi gần nhất</span><span>${r.attempts} · ${esc(r.last_error || '—')}</span>
             <span>Hạn tự hoàn</span><span>${t(r.deadline_at)}</span>
@@ -2268,7 +2326,7 @@ Object.assign(window, {
 // Mở lại trang khi còn phiên: lỗi 401 thì api() đã tự đăng xuất; lỗi khác báo đúng lỗi, không nói "hết phiên"
 if (TOKEN) enter().catch(e => { if (e && e.status === 401) return; if (ME) toast(e.message, 'danger'); else { logout(); loginMsg('Không vào được trang quản trị: ' + e.message); } }); else initLogin();
 // Tự làm mới 20 giây/lần cho tab đang mở – bỏ qua khi đang gõ, đang mở ngăn kéo / hộp thoại, trang ẩn, hoặc đang ở Quầy (Quầy tự làm mới bảng suất riêng)
-setInterval(() => { if (TOKEN && ME && !document.hidden && !userBusy() && tab !== 'quay') load(true).catch(() => {}); }, 20000);
+setInterval(() => { if (TOKEN && ME && !document.hidden && !userBusy() && tab !== 'quay' && tab !== 'banve') load(true).catch(() => {}); }, 20000);
 // ---- Hàm nhỏ cho các nút trong admin.html (trước là thuộc tính sự kiện viết thẳng; CSP không cho chạy nữa) ----
 function closeTwofa() { document.getElementById('twofa').hidden = true; }
 function showLoginPass(on) { document.getElementById('lg-pass').type = on ? 'text' : 'password'; }

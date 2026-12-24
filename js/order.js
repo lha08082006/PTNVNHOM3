@@ -7,16 +7,34 @@ const root = document.getElementById('od-root');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const EXPLAIN = {
-  PENDING: 'Đơn đang trong 10 phút giữ ghế. Hệ thống tự kiểm tra với cổng thanh toán, bạn không cần thao tác thêm sau khi chuyển khoản.',
-  EXPIRED: 'Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng 30 phút/lần trong 24 giờ. Nếu tiền đã bị trừ: còn ghế và còn ít nhất 30 phút trước giờ chiếu thì bạn được cấp vé bù, nếu không thì được hoàn tiền tự động.',
+  PENDING: 'Đơn đang trong thời gian giữ ghế. Hệ thống tự kiểm tra với cổng thanh toán, bạn không cần thao tác thêm sau khi chuyển khoản.',
+  EXPIRED: 'Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.',
   CONFIRMED: 'Thanh toán đã được xác nhận và vé điện tử đã được xuất.',
   CONFIRMED_LATE: 'Giao dịch được ghi nhận trễ nhưng tiền vào trước hạn giữ ghế và ghế vẫn còn trống, nên hệ thống đã cấp vé bù cho bạn.',
   REFUND_REQUESTED: 'Không thể cấp vé cho đơn này nên hệ thống đang tự gửi lệnh hoàn tiền về tài khoản bạn đã dùng để chuyển khoản (tối đa 24 giờ). Bạn không cần điền form hay gọi CSKH.',
   REFUNDED: 'Lệnh hoàn tiền đã được gửi. Thời gian tiền về tài khoản tùy ngân hàng (thường 3–7 ngày làm việc).',
   MANUAL_REVIEW: 'Hệ thống chưa thể tự hoàn tiền cho đơn này. Vui lòng điền biểu mẫu nhận hoàn tiền để CSKH đối chiếu và chuyển Kế toán hoàn tiền thủ công (3–7 ngày làm việc).',
   CANCELLED: 'Đơn đã hủy và không ghi nhận giao dịch nào. Nếu bạn chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.',
-  FAILED: 'Cổng thanh toán báo giao dịch thất bại, bạn không bị trừ tiền.'
+  FAILED: 'Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.'
 };
+// Suất bị rạp hủy và đơn mua tại quầy có lời giải thích riêng (không hướng dẫn chuyển khoản / điền biểu mẫu)
+function explainOf(o) {
+  const waiting = ['REFUND_REQUESTED', 'MANUAL_REVIEW'].includes(o.status);
+  if (waiting && (o.refunds || []).some(r => r.counter_method && r.status !== 'DONE')) {
+    return (o.show_cancelled ? 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. ' : '') + 'Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.';
+  }
+  if (o.customer_cancelled) {
+    const kept = o.cancel_deduct ? ` Đã trừ ${Pay.vnd(o.cancel_deduct)} do điểm tích từ đơn này đã được dùng.` : '';
+    return (o.status === 'REFUNDED' ? 'Bạn đã hủy vé này và lệnh hoàn tiền đã được gửi. Thời gian tiền về tùy ngân hàng (thường 3–7 ngày làm việc).' : 'Bạn đã hủy vé này. Tiền đang được hoàn về nguồn bạn đã dùng để thanh toán.') + kept;
+  }
+  if (o.show_cancelled) {
+    if (o.status === 'REFUND_REQUESTED') return 'Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Hệ thống đang tự hoàn toàn bộ số tiền về tài khoản bạn đã dùng để chuyển khoản, bạn không cần làm thêm thủ tục.';
+    if (o.status === 'EXPIRED' || o.status === 'CANCELLED') return 'Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, hệ thống sẽ tự hoàn.';
+  }
+  if (o.status === 'PENDING' && o.channel === 'QUAY') return 'Đơn được lập tại quầy vé. Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.';
+  if (o.status === 'REFUNDED' && (o.refunds || []).some(r => r.counter_method)) return 'Quầy vé đã hoàn tiền cho đơn này.';
+  return EXPLAIN[o.status] || '';
+}
 const REFUND_STATUS = {
   REQUESTED: 'Đã tạo yêu cầu, đang gửi lệnh hoàn', RETRYING: 'Cổng hoàn tiền chưa phản hồi – hệ thống tự gửi lại mỗi 30 phút',
   DONE: 'Đã chuyển hoàn', MANUAL_REVIEW: 'Chờ bạn điền biểu mẫu nhận hoàn tiền', FORM_SUBMITTED: 'CSKH đang đối chiếu biểu mẫu',
@@ -40,21 +58,61 @@ function refundBlock(r) {
           <div class="row"><span>Mã hồ sơ</span><strong style="font-family: monospace;">${esc(r.code)}</strong></div>
           <div class="row"><span>Số tiền hoàn</span><strong style="color: #c2410c;">${Pay.vnd(r.amount)}</strong></div>
           <div class="row"><span>Lý do</span><span>${esc(r.reason_label)}</span></div>
-          <div class="row"><span>Tình trạng</span><span>${esc(REFUND_STATUS[r.status] || r.status)}${r.is_manual ? ' · hoàn thủ công' : ' · tự động'}</span></div>
+          <div class="row"><span>Tình trạng</span><span>${r.counter_method ? (r.status === 'DONE' ? 'Đã hoàn tại quầy' : 'Chờ bạn nhận lại tiền tại quầy') : esc(REFUND_STATUS[r.status] || r.status) + (r.is_manual ? ' · hoàn thủ công' : ' · tự động')}</span></div>
           ${r.source_account ? `<div class="row"><span>Hoàn về</span><span>${esc(r.source_account.bank_name || '')} ${esc(r.source_account.acc_masked)}</span></div>` : ''}
           ${r.refund_ref ? `<div class="row"><span>Mã giao dịch hoàn</span><strong style="font-family: monospace;">${esc(r.refund_ref)}</strong></div>` : ''}
-          ${r.status !== 'DONE' && !r.is_manual ? `<div class="row"><span>Hạn gửi lệnh hoàn</span><span>${Pay.fmtTime(r.deadline_at)}</span></div>` : ''}
+          ${r.status !== 'DONE' && !r.is_manual && !r.counter_method ? `<div class="row"><span>Hạn gửi lệnh hoàn</span><span>${Pay.fmtTime(r.deadline_at)}</span></div>` : ''}
           <div class="steps">${steps}</div>
           ${form}
         </div>`;
 }
 
+// ---------------- Khách tự hủy vé (Đợt 15, ĐX-10) ----------------
+// Trang tự vẽ lại mỗi 10 giây nên nội dung khung hủy vé nằm ở biến này, không nằm trong HTML
+let LAST = null, CANCEL = null; // CANCEL: { info } | { error } | { busy }
+const canCancel = (o) => !!(o.cancel_until && window.BetaAuth && BetaAuth.isLoggedIn() && new Date(o.cancel_until) > new Date());
+function cancelBlock(o) {
+  if (!CANCEL || !o.cancel_until) return '';
+  const wrap = (html) => `<div class="od-card" id="od-cancel" style="margin-top: 18px;" role="region" aria-label="Hủy vé"><h2>Hủy vé</h2>${html}</div>`;
+  if (CANCEL.busy) return wrap('<p role="status">Đang kiểm tra…</p>');
+  const q = CANCEL.info, err = CANCEL.error ? `<div class="callout tone-danger" role="alert">${esc(CANCEL.error)}</div>` : '';
+  if (!q) return wrap(err + '<div class="actions"><button type="button" class="btn btn-outline btn-sm" data-on-click="closeCancel()">Đóng</button></div>');
+  const row = (a, b) => `<div class="row"><span>${a}</span><strong style="white-space: nowrap;">${b}</strong></div>`;
+  return wrap(`${err}<p style="font-size: 14px; margin: 0 0 10px;">Bạn sẽ hủy cả đơn, gồm mọi ghế và combo chưa nhận. Hủy rồi không khôi phục được.</p>
+            ${row('Số tiền hoàn', Pay.vnd(q.amount))}
+            ${q.deduct ? row('Đã trừ do điểm tích từ đơn này đã được dùng', Pay.vnd(q.deduct)) : ''}
+            ${q.points_returned ? row('Điểm được trả lại', q.points_returned.toLocaleString('vi-VN')) : ''}
+            ${q.points_clawed ? row('Điểm tích từ đơn bị thu hồi', q.points_clawed.toLocaleString('vi-VN')) : ''}
+            ${row('Lượt hủy còn lại tháng này', q.cancels_left + '/' + q.cancels_limit)}
+            <p style="font-size: 13px; color: #475569;">${esc(q.eta)}</p>
+            <div class="actions"><button type="button" class="btn btn-primary btn-sm" data-on-click="confirmCancelTicket()">Xác nhận hủy vé</button><button type="button" class="btn btn-outline btn-sm" data-on-click="closeCancel()">Giữ vé</button></div>`);
+}
+function showCancel(state) {
+  CANCEL = state;
+  if (LAST) render(LAST);
+  const box = document.getElementById('od-cancel');
+  if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function closeCancel() { showCancel(null); }
+async function openCancel() {
+  showCancel({ busy: true });
+  try { showCancel({ info: (await Pay.cancelTicket(code)).preview }); } catch (e) { showCancel({ error: e.message }); }
+}
+async function confirmCancelTicket() {
+  const q = CANCEL && CANCEL.info;
+  if (!q) return;
+  showCancel({ busy: true });
+  try { const o = await Pay.cancelTicket(code, q.amount); CANCEL = null; render(o); document.getElementById('inv-wrap').hidden = true; }
+  catch (e) { showCancel({ info: e.data && e.data.preview, error: e.message }); }
+}
+
 function render(o) {
+  LAST = o;
   const m = Pay.movieOf(o);
   const tone = Pay.statusTone(o.status);
   const refunds = o.refunds || [];
   const reported = o.tickets && o.tickets.some(t => t.type === 'PAYMENT_REPORT');
-  const canReport = ['PENDING', 'EXPIRED', 'CANCELLED'].includes(o.status) && !reported;
+  const canReport = o.channel !== 'QUAY' && ['PENDING', 'EXPIRED', 'CANCELLED', 'FAILED'].includes(o.status) && !reported;
   const history = (o.history || []).slice().reverse();
 
   root.innerHTML = `
@@ -74,7 +132,7 @@ function render(o) {
         <div>
           <div class="od-card">
             <h2>Tình trạng giao dịch</h2>
-            <div class="callout tone-${tone}" style="margin-top: 0;">${esc(EXPLAIN[o.status] || '')}</div>
+            <div class="callout tone-${tone}" style="margin-top: 0;">${esc(explainOf(o))}</div>
             <div style="margin-top: 12px;">
               <div class="row"><span>Giá trị đơn</span><strong>${Pay.vnd(o.total)}</strong></div>
               <div class="row"><span>Đã nhận</span><strong>${Pay.vnd(o.paid_amount)}</strong></div>
@@ -84,15 +142,18 @@ function render(o) {
             </div>
             <div class="actions">
               ${o.has_ticket ? `<a class="btn btn-primary btn-sm" href="ticket.html?order=${encodeURIComponent(o.code)}"><i class=ph-ticket aria-hidden=true></i> Xem vé điện tử</a>` : ''}
-              ${o.status === 'PENDING' ? `<a class="btn btn-primary btn-sm" href="${Pay.routeFor(o)}"><i class=ph-device-mobile aria-hidden=true></i> Quay lại màn hình thanh toán</a>` : ''}
-              ${o.status === 'PENDING' && !o.paid_amount && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.confirmCancel('${esc(o.code)}', this)" style="color: #b91c1c; border-color: #fecaca;"><i class=ph-x aria-hidden=true></i> Hủy đơn & nhả ghế</button>` : ''}
+              ${o.status === 'PENDING' && o.channel !== 'QUAY' ? `<a class="btn btn-primary btn-sm" href="${Pay.routeFor(o)}"><i class=ph-device-mobile aria-hidden=true></i> Quay lại màn hình thanh toán</a>` : ''}
+              ${o.status === 'PENDING' && o.channel !== 'QUAY' && !o.paid_amount && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.confirmCancel('${esc(o.code)}', this)" style="color: #b91c1c; border-color: #fecaca;"><i class=ph-x aria-hidden=true></i> Hủy đơn & nhả ghế</button>` : ''}
               ${o.has_ticket && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.resendTicketUI('${esc(o.code)}', this)"><i class=ph-envelope aria-hidden=true></i> Gửi lại vé qua email</button>` : ''}
+              ${canCancel(o) ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="openCancel()"><i class=ph-x aria-hidden=true></i> Hủy vé</button>` : ''}
               ${canReport ? `<button class="btn btn-outline btn-sm" data-on-click="report()" style="color: #dc2626; border-color: #fca5a5;"><i class=ph-megaphone aria-hidden=true></i> Báo lỗi: đã chuyển tiền nhưng chưa có vé</button>` : ''}
               <a class="btn btn-outline btn-sm" href="betabot.html?order=${encodeURIComponent(o.code)}"><i class=ph-robot aria-hidden=true></i> Chat BetaBot hỗ trợ đối soát</a>
             </div>
+            ${o.cancel_until ? `<div style="font-size: 12.5px; color: #475569; margin-top: 8px;">${canCancel(o) ? 'Hủy được đến ' : 'Đã hết hạn tự hủy vé lúc '}${Pay.fmtTime(o.cancel_until)}</div>` : ''}
             ${reported ? `<div style="font-size: 12.5px; color: #475569; margin-top: 8px;"><i class=ph-check aria-hidden=true></i> Đã gửi phiếu hỗ trợ #${esc(o.tickets.find(t => t.type === 'PAYMENT_REPORT').code)} – CSKH đã có đủ thông tin đơn.</div>` : ''}
           </div>
 
+          ${cancelBlock(o)}
           ${refunds.length ? `<div class="od-card" style="margin-top: 18px;"><h2>Tiến trình hoàn tiền</h2>${refunds.map(refundBlock).join('<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0;">')}</div>` : ''}
         </div>
 

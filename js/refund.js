@@ -50,7 +50,8 @@ async function load() {
     document.getElementById('refund-tx-ref').textContent = rf && rf.tx_refs ? rf.tx_refs.replace(/\+/g, ', ') : '—';
     if (!rf || !rf.needs_form) {
       if (rf && rf.form_submitted) return lockForm('Bạn đã gửi biểu mẫu cho đơn này. CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.');
-      return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý (cấp vé bù hoặc tự hoàn tiền về tài khoản đã chuyển trong 24 giờ).');
+      if (rf && rf.counter_method) return lockForm('Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.');
+      return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý (tự hoàn tiền về tài khoản đã chuyển trong 24 giờ).');
     }
   } catch (e) {
     lockForm('Không tải được thông tin đơn: ' + e.message);

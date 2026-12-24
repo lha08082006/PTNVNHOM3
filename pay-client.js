@@ -101,6 +101,7 @@ const Pay = {
       if (!r.ok) {
         const err = new Error(j.error || j.message || 'Lỗi hệ thống (' + r.status + ')');
         err.status = r.status;
+        err.data = j;
         throw err;
       }
       Pay._absorb(j);
@@ -120,6 +121,8 @@ const Pay = {
 
   // Chủ đơn (đã đăng nhập): hủy đơn chưa thanh toán để nhả ghế / gửi lại vé qua email
   cancelOrder: (code) => Pay.post('order-action?action=cancel&code=' + encodeURIComponent(code)),
+  // Hủy vé đã thanh toán (Đợt 15): không có amount thì chỉ xem trước tiền hoàn; có amount là khách đã xác nhận số đó
+  cancelTicket: (code, amount) => Pay.post('order-action?action=cancel-ticket&code=' + encodeURIComponent(code), amount == null ? {} : { confirm: true, amount }),
   resendTicket: (code) => Pay.post('order-action?action=resend-ticket&code=' + encodeURIComponent(code)),
 
   // Gửi lại vé qua email, báo kết quả ngay trên nút
@@ -141,7 +144,7 @@ const Pay = {
   // Hủy đơn sau khi khách xác nhận; xong thì mở trang theo dõi đơn
   async confirmCancel(code, btn) {
     if (!code) return;
-    if (!confirm('Hủy đơn ' + code + ' và nhả ghế ngay?\n\nChỉ hủy khi bạn CHƯA chuyển khoản. Nếu lỡ đã chuyển, hệ thống vẫn tự cấp vé bù hoặc hoàn tiền.')) return;
+    if (!confirm('Hủy đơn ' + code + ' và nhả ghế ngay?\n\nChỉ hủy khi bạn CHƯA chuyển khoản. Nếu lỡ đã chuyển, hệ thống sẽ tự hoàn tiền.')) return;
     if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Đang hủy…'; }
     try {
       await Pay.cancelOrder(code);
@@ -308,6 +311,29 @@ const Pay = {
     if (!Pay._pricing) Pay._pricing = Pay.catalog("pricing").catch(() => null);
     return Pay._pricing;
   },
+  // Trang viết sẵn "10 phút" giữ ghế; Quản trị đổi tham số thì sửa lại các câu có đánh dấu data-hold
+  showHoldMinutes(n) {
+    if (!(n > 0) || Number(n) === 10 || typeof document === "undefined") return;
+    document.querySelectorAll("[data-hold]").forEach((el) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/\b10 (phút|minutes)/, n + " $1");
+    });
+  },
+  // Combo đang bán và giá trị 1 điểm do Quản lý đặt trong database: nạp vào BetaCatalog trước khi dựng trang / tính tiền.
+  // Không tải được thì giữ bản mặc định trong catalog.js (máy chủ vẫn tính lại tiền khi tạo đơn).
+  _combos: null,
+  async combos() {
+    if (!Pay._combos) {
+      Pay._combos = Pay.catalog("combos").then((r) => {
+        BetaCatalog.setCombos([...Object.entries(r.combos || {}).map(([id, c]) => ({ id, ...c })),
+          ...Object.entries(r.retired || {}).map(([id, c]) => ({ id, ...c, active: false }))]);
+        Pay.showHoldMinutes(r.hold_minutes);
+        if (r.point_value > 0) BetaCatalog.LOYALTY.POINT_VALUE = Number(r.point_value);
+        return r;
+      }).catch(() => null);
+    }
+    return Pay._combos;
+  },
   // Số vé theo loại khách chọn ở bước Ghế, truyền qua URL: ?types={"STUDENT":1}
   typesFromUrl() {
     try {
@@ -354,6 +380,7 @@ const Pay = {
 // Đưa Pay lên global window
 if (typeof window !== 'undefined') {
   window.Pay = Pay;
+  document.addEventListener('DOMContentLoaded', () => { if (document.querySelector('[data-hold]')) Pay.combos(); });
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = Pay;

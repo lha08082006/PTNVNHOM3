@@ -148,15 +148,35 @@ document.querySelectorAll('.r i[data-id]').forEach(seat => {
 // Cập nhật thanh tóm tắt & tính tổng tiền
 // ---------- Loại vé ----------
 let TYPES = BetaCatalog.TICKET_TYPES;
-let CHILD_OFF = false; // phim từ T13 trở lên: không bán vé Trẻ em
+// Đợt 14 (ĐX-02): trực tuyến chỉ bán vé HSSV cho tài khoản đã xác minh thẻ, một vé mỗi suất; loại ưu đãi khác mua tại quầy
+let TYPE_NOTE = '';
+async function pickOnlineTypes() {
+  const all = TYPES, me = window.BetaAuth ? await BetaAuth.me() : null;
+  const special = Object.keys(all).filter(k => k !== 'ADULT' && k !== 'COUPLE');
+  const until = me && me.student_until;
+  TYPES = { ADULT: all.ADULT || BetaCatalog.TICKET_TYPES.ADULT };
+  if (!special.length) TYPE_NOTE = '';
+  else if (SHOWTIME.no_concession) TYPE_NOTE = 'Suất chiếu sớm / đặc biệt không áp dụng vé ưu đãi.';
+  else if (all.STUDENT && until && until >= SHOWTIME.date) {
+    TYPES.STUDENT = all.STUDENT;
+    TYPE_NOTE = 'Mỗi tài khoản mua một vé HSSV cho mỗi suất. Mang thẻ khi vào rạp; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.';
+  } else TYPE_NOTE = (all.STUDENT ? (until ? 'Ưu đãi HSSV của bạn đã hết hiệu lực trước ngày chiếu. Mang thẻ mới đến quầy để xác minh lại. ' : 'Mua vé HSSV trực tuyến: mang thẻ học sinh, sinh viên đến quầy xác minh một lần. ') : '') + 'Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.';
+  for (const k of Object.keys(typeCounts)) if (!TYPES[k]) delete typeCounts[k];
+  if (typeCounts.STUDENT > 1) typeCounts.STUDENT = 1;
+}
+// ĐX-08: cảnh báo độ tuổi ngay khi chọn ghế
+function renderAgeWarn() {
+  const mv = SHOWTIME.movie || {}, el = document.getElementById('age-warn');
+  el.hidden = !/^(K|T\d+)$/i.test(mv.age || '');
+  if (!el.hidden) el.textContent = 'Phim ' + mv.age + ': ' + String(mv.age_note || '').replace(/^Phim dành/, 'dành') + ' Mang giấy tờ có ngày sinh; khách không đủ điều kiện không được vào phòng chiếu và không được hoàn tiền.';
+}
 const typeCounts = Pay.typesFromUrl();
 const eligibleCount = () => selectedSeats.filter(s => s.type !== 'sweetbox').length;
 const specialCount = () => Object.values(typeCounts).reduce((a, b) => a + b, 0);
 function renderTypes() {
   const panel = document.getElementById('ticket-type-panel');
-  // Chỉ hiện khi máy chủ đang áp dụng ít nhất một loại vé ưu đãi (ngoài Người lớn / Ghế đôi)
-  const hasSpecial = Object.keys(TYPES || {}).some(k => k !== 'ADULT' && k !== 'COUPLE');
-  panel.hidden = selectedSeats.length === 0 || !hasSpecial;
+  // Chỉ hiện khi máy chủ đang áp dụng ít nhất một loại vé ưu đãi (TYPE_NOTE rỗng = không có loại nào)
+  panel.hidden = selectedSeats.length === 0 || !TYPE_NOTE;
   // Bớt ghế thì bớt vé ưu đãi tương ứng (ưu đãi lớn bị bớt sau cùng)
   let over = specialCount() - eligibleCount();
   const order = Object.keys(typeCounts).sort((a, b) => ((TYPES[a] || {}).off || 0) - ((TYPES[b] || {}).off || 0));
@@ -165,7 +185,7 @@ function renderTypes() {
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   document.getElementById('tt-list').innerHTML = Object.entries(TYPES).map(([code, t]) => {
     const n = code === 'ADULT' ? adults : (typeCounts[code] || 0);
-    const canAdd = code !== 'ADULT' && adults > 0;
+    const canAdd = code !== 'ADULT' && adults > 0 && !(code === 'STUDENT' && n >= 1);
     return `<div style="border: 1.5px solid ${n ? 'var(--a, #005198)' : 'var(--border-dark, #cbd5e1)'}; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
           <div style="min-width: 0;">
             <b style="font-size: 14px;">${esc(t.label)}</b>${t.off ? ` <span style="color: #15803d; font-weight: 800; font-size: 12.5px;">−${Pay.vnd(t.off)}</span>` : ''}
@@ -178,13 +198,14 @@ function renderTypes() {
             <button type="button" class="o" style="min-width: 34px; min-height: 34px; padding: 0;" aria-label="Thêm vé ${esc(t.label)}" data-on-click="changeType('${code}', 1)" ${canAdd ? '' : 'disabled'}>+</button>
           </div>`}
         </div>`;
-  }).join('') + (CHILD_OFF ? `<div class="m" style="font-size: 12px; line-height: 1.4;">Phim ${esc(SHOWTIME.movie.age)}: không bán vé Trẻ em (dưới 13 tuổi).</div>` : '');
+  }).join('');
+  document.getElementById('tt-note').textContent = TYPE_NOTE;
   const rules = (SHOWTIME && SHOWTIME.prices && SHOWTIME.prices.rules) || [];
   document.getElementById('tt-price-note').textContent = rules.length ? 'Giá suất này: ' + rules.join(' · ') + (SHOWTIME.prices.holiday ? ' (' + SHOWTIME.prices.holiday + ')' : '') : '';
 }
 function changeType(code, d) {
   const next = (typeCounts[code] || 0) + d;
-  if (next < 0 || (d > 0 && specialCount() >= eligibleCount())) return;
+  if (next < 0 || (code === 'STUDENT' && next > 1) || (d > 0 && specialCount() >= eligibleCount())) return;
   if (next) typeCounts[code] = next; else delete typeCounts[code];
   updateSummary();
 }
@@ -306,8 +327,8 @@ async function markTakenSeats() {
   if (SHOWTIME.layout) LAYOUT = SHOWTIME.layout;
   const pr = await Pay.pricing();
   if (pr && pr.ticket_types) TYPES = pr.ticket_types;
-  CHILD_OFF = !!TYPES.CHILD && ['T13', 'T16', 'T18'].includes(String((SHOWTIME.movie && SHOWTIME.movie.age) || '').toUpperCase());
-  if (CHILD_OFF) { TYPES = { ...TYPES }; delete TYPES.CHILD; delete typeCounts.CHILD; }
+  await pickOnlineTypes();
+  renderAgeWarn();
   ['standard', 'vip', 'sweetbox'].forEach(t => { const el = document.getElementById('lg-' + t); if (el) el.textContent = Pay.vnd(PRICES[t]).replace(' ', ''); });
   renderGrid();
   setupAutoPick();

@@ -35,7 +35,7 @@ create table if not exists orders (
   combos          jsonb not null default '{}',
   voucher         text,
   kind            text not null default 'TICKET' check (kind in ('TICKET','FNB')),  -- FNB = đơn chỉ mua bắp nước
-  points_used     int not null default 0,             -- điểm Beta Club đã dùng trả tiền (1 điểm = 1.000 đ)
+  points_used     int not null default 0,             -- điểm Beta Club đã dùng trả tiền (giá trị một điểm: tham số GIA_TRI_DIEM)
   total           bigint not null check (total >= 0),
   paid_amount     bigint not null default 0,
   status          text not null default 'PENDING' check (status in (
@@ -653,3 +653,202 @@ create index if not exists bank_tx_date_idx on bank_transactions(transaction_dat
 create index if not exists orders_showtime_status_idx on orders(showtime_key, status);
 create index if not exists ticket_checkins_staff_idx on ticket_checkins(staff_id, created_at);
 
+
+-- ===================== Đợt 12: bổ sung theo khóa luận =====================
+-- Vai trò nhân viên: thêm Bán vé (SELLER), Soát vé (USHER), Quản trị hệ thống (ADMIN); COUNTER = kiêm bán + soát vé
+alter table staff drop constraint if exists staff_role_check;
+alter table staff add constraint staff_role_check check (role in ('MANAGER','ACCOUNTANT','CS','COUNTER','SELLER','USHER','ADMIN'));
+
+-- Nhà phát hành và hợp đồng phát hành phim
+create table if not exists distributors (
+  id         uuid primary key default gen_random_uuid(),
+  name       text unique not null,
+  tax_code   text,
+  email      text,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists distribution_contracts (
+  id             uuid primary key default gen_random_uuid(),
+  distributor_id uuid not null references distributors(id),
+  number         text unique not null,
+  signed_at      date not null,
+  valid_from     date not null,
+  valid_to       date not null,
+  share_rate     numeric(5,4) not null check (share_rate between 0 and 1),   -- phần nhà phát hành được chia (0–1)
+  status         text not null default 'HIEU_LUC' check (status in ('HIEU_LUC','HET_HAN','HUY')),
+  created_at     timestamptz not null default now(),
+  check (signed_at <= valid_from and valid_from <= valid_to)
+);
+create index if not exists distribution_contracts_distributor_idx on distribution_contracts(distributor_id);
+alter table movies add column if not exists distributor_id uuid references distributors(id);
+alter table movies add column if not exists contract_id uuid references distribution_contracts(id);
+alter table movies add column if not exists share_rate numeric(5,4);           -- trống = tỷ lệ mặc định của hợp đồng
+alter table movies add column if not exists show_from date;                    -- thời gian được phép chiếu
+alter table movies add column if not exists show_to date;
+
+-- Phòng hỗ trợ 3D
+alter table rooms add column if not exists supports_3d boolean not null default false;
+
+-- Hủy suất chiếu (một chiều): cancelled_at khác null = đã hủy. Suất hủy không chiếm chỗ của suất lập lại cùng giờ.
+alter table showtimes add column if not exists cancelled_at timestamptz;
+alter table showtimes add column if not exists cancelled_by uuid;
+alter table showtimes add column if not exists cancelled_by_name text;
+alter table showtimes add column if not exists cancel_reason text;
+alter table showtimes drop constraint if exists showtimes_movie_id_cinema_id_starts_at_key;
+create unique index if not exists showtimes_open_slot_idx on showtimes(movie_id, cinema_id, starts_at) where cancelled_at is null;
+create index if not exists showtimes_cancelled_idx on showtimes(cancelled_at) where cancelled_at is not null;
+
+-- Hoàn tiền do hủy suất; đơn bán tại quầy hoàn ngoài cổng thanh toán (counter_method = CASH / CARD)
+alter table refunds drop constraint if exists refunds_reason_check;
+alter table refunds add constraint refunds_reason_check check (reason in ('LATE','SEAT_TAKEN','NEAR_SHOWTIME','SHORT','EXCESS','DUPLICATE','MISMATCH','HUY_SUAT'));
+alter table refunds add column if not exists counter_method text check (counter_method in ('CASH','CARD'));
+
+-- Hóa đơn của đơn bị hủy suất: cần lập hóa đơn điều chỉnh
+alter table invoice_requests drop constraint if exists invoice_requests_status_check;
+alter table invoice_requests add constraint invoice_requests_status_check check (status in ('PENDING','ISSUED','CANCELLED','NEEDS_ADJUST','ADJUSTED'));
+alter table invoice_requests add column if not exists adjust_no text;
+alter table invoice_requests add column if not exists adjusted_at timestamptz;
+
+-- Ca bán vé: mỗi nhân viên tối đa một ca đang mở; OPEN -> CLOSED -> RECONCILED
+create table if not exists shifts (
+  id                 uuid primary key default gen_random_uuid(),
+  code               text unique not null,
+  staff_id           uuid not null references staff(id),
+  staff_name         text,
+  cinema_id          text not null references cinemas(id),
+  cinema_name        text,
+  status             text not null default 'OPEN' check (status in ('OPEN','CLOSED','RECONCILED')),
+  opened_at          timestamptz not null default now(),
+  opening_cash       bigint not null default 0 check (opening_cash >= 0),
+  closed_at          timestamptz,
+  counted_cash       bigint check (counted_cash >= 0),    -- tiền mặt nhân viên kiểm đếm
+  pos_total          bigint check (pos_total >= 0),       -- tổng tiền thẻ trên phiếu kết toán POS
+  cash_sales         bigint,
+  card_sales         bigint,
+  system_cash        bigint,                              -- tiền đầu ca + tiền mặt bán vé
+  cash_diff          bigint,                              -- kiểm đếm - hệ thống
+  card_diff          bigint,                              -- phiếu POS - hệ thống
+  order_count        int,
+  close_note         text,
+  explanation        text,                                -- giải trình chênh lệch do Kế toán ghi
+  reconciled_at      timestamptz,
+  reconciled_by      uuid references staff(id),
+  reconciled_by_name text,
+  created_at         timestamptz not null default now()
+);
+create unique index if not exists shifts_one_open_idx on shifts(staff_id) where status = 'OPEN';
+create index if not exists shifts_status_idx on shifts(status, opened_at desc);
+
+-- Đơn bán tại quầy, giá combo lúc bán, giao combo
+alter table orders add column if not exists channel text not null default 'ONLINE' check (channel in ('ONLINE','QUAY'));
+alter table orders add column if not exists shift_id uuid references shifts(id);
+alter table orders add column if not exists sold_by_name text;
+alter table orders add column if not exists pay_method text check (pay_method in ('CASH','CARD'));
+alter table orders add column if not exists pos_ref text;
+alter table orders add column if not exists cash_received bigint;
+alter table orders add column if not exists combo_prices jsonb not null default '{}';
+alter table orders add column if not exists points_amount bigint;            -- tiền trả bằng điểm (theo giá trị điểm lúc bán)
+alter table orders add column if not exists combo_delivered_at timestamptz;
+alter table orders add column if not exists combo_delivered_by text;
+create index if not exists orders_shift_idx on orders(shift_id) where shift_id is not null;
+
+-- Lịch sử mọi lượt soát vé (kể cả lượt bị từ chối)
+create table if not exists ticket_scans (
+  id         uuid primary key default gen_random_uuid(),
+  order_code text,
+  result     text not null check (result in ('HOP_LE','DA_SOAT_TRUOC','KHONG_HOP_LE','NGOAI_GIO','TU_CHOI_DO_TUOI')),
+  note       text,
+  cinema_id  text,
+  staff_id   uuid references staff(id),
+  staff_name text,
+  created_at timestamptz not null default now()
+);
+create index if not exists ticket_scans_created_idx on ticket_scans(created_at desc);
+create index if not exists ticket_scans_order_idx on ticket_scans(order_code);
+
+-- Combo bắp nước do Quản lý sửa
+create table if not exists combos (
+  id          text primary key,
+  name        text unique not null,
+  price       bigint not null check (price > 0),
+  description text,
+  image       text,
+  badge       text,
+  active      boolean not null default true,
+  sort        int not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+-- Tham số vận hành do Quản trị hệ thống sửa; không có dòng = giá trị mặc định trong lib/settings.js
+create table if not exists system_params (
+  id         text primary key,
+  value      int not null,
+  updated_by text,
+  updated_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+alter table distributors           enable row level security;
+alter table distribution_contracts enable row level security;
+alter table shifts                 enable row level security;
+alter table ticket_scans           enable row level security;
+alter table combos                 enable row level security;
+alter table system_params          enable row level security;
+
+insert into combos (id, name, price, description, image, badge, active, sort) values
+  ('solo', 'Combo Solo', 69000, '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', 'images/combo.webp', 'Tiết kiệm', true, 0),
+  ('couple', 'Combo Couple', 89000, '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', 'images/combosieucu-1702x621-115549-081026-63.webp', 'Bán chạy nhất', true, 1),
+  ('party', 'Combo Party Gold', 129000, '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', 'images/combo.webp', null, true, 2),
+  ('family', 'Combo Siêu Nhóm (Family)', 139000, '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', 'images/combosieucu-1702x621-115549-081026-63.webp', null, true, 3),
+  ('sausage', 'Xúc Xích Nướng Phô Mai', 25000, '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', 'images/combo.webp', null, true, 4)
+on conflict do nothing;
+
+-- ===================== Đợt 14: xác minh HSSV, chênh lệch vé ưu đãi, gọi báo khách (khóa luận v23) =====================
+-- Thẻ học sinh, sinh viên đã xác minh tại quầy: ưu đãi trực tuyến có hiệu lực đến 31/12 của năm này. Không lưu ảnh thẻ.
+alter table customers add column if not exists student_card_year int;
+alter table customers add column if not exists student_verified_at timestamptz;
+alter table customers add column if not exists student_verified_by text;
+
+-- Suất chiếu sớm / đặc biệt: không bán vé ưu đãi theo đối tượng
+alter table showtimes add column if not exists no_concession boolean not null default false;
+
+-- Khoản chênh lệch vé ưu đãi thu tại quầy (mỗi đơn một lần), tính vào ca đã thu
+alter table orders add column if not exists surcharge_at timestamptz;
+alter table orders add column if not exists surcharge_amount bigint check (surcharge_amount > 0);
+alter table orders add column if not exists surcharge_seats jsonb;
+alter table orders add column if not exists surcharge_method text check (surcharge_method in ('CASH','CARD'));
+alter table orders add column if not exists surcharge_pos_ref text;
+alter table orders add column if not exists surcharge_shift_id uuid references shifts(id);
+alter table orders add column if not exists surcharge_by text;
+create index if not exists orders_surcharge_shift_idx on orders(surcharge_shift_id) where surcharge_shift_id is not null;
+
+-- Nhật ký gọi báo khách của suất bị hủy
+create table if not exists show_cancel_calls (
+  id          uuid primary key default gen_random_uuid(),
+  showtime_id uuid not null references showtimes(id),
+  order_code  text not null,
+  result      text not null check (result in ('DA_BAO','KHONG_NGHE','SAI_SO')),
+  note        text,
+  staff_id    uuid references staff(id),
+  staff_name  text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists show_cancel_calls_show_idx on show_cancel_calls(showtime_id, created_at);
+alter table show_cancel_calls enable row level security;
+
+-- ===================== Đợt 15: hạng thẻ, điểm, quà sinh nhật, khách tự hủy vé (khóa luận v23) =====================
+-- Khách tự hủy vé: customer_cancel_at khóa đơn lúc khách xác nhận, cancel_reason ghi khi hủy xong,
+-- cancel_deduct là tiền giữ lại do điểm tích từ đơn đã được dùng
+alter table orders add column if not exists customer_cancel_at timestamptz;
+alter table orders add column if not exists cancel_reason text check (cancel_reason in ('KHACH_HUY'));
+alter table orders add column if not exists cancel_deduct bigint check (cancel_deduct >= 0);
+create index if not exists orders_customer_cancel_idx on orders(user_id, customer_cancel_at) where customer_cancel_at is not null;
+alter table refunds drop constraint if exists refunds_reason_check;
+alter table refunds add constraint refunds_reason_check check (reason in ('LATE','SEAT_TAKEN','NEAR_SHOWTIME','SHORT','EXCESS','DUPLICATE','MISMATCH','HUY_SUAT','KHACH_HUY'));
+
+-- Combo tháng sinh nhật: năm đã nhận gần nhất, lúc giao, người giao, món và ca
+alter table customers add column if not exists birthday_gift_year int;
+alter table customers add column if not exists birthday_gift_at timestamptz;
+alter table customers add column if not exists birthday_gift_by text;
+alter table customers add column if not exists birthday_gift_note text;

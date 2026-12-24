@@ -18,7 +18,7 @@ document.querySelectorAll('a[href="betabot.html"]').forEach(a => { a.href = 'bet
 const STEPS = [
   { at: 0, end: 120, label: 'Chờ ngân hàng báo kết quả qua Webhook (tối đa 2 phút)' },
   { at: 120, end: 180, label: 'Short Polling: tra cứu nhanh 15 giây/lần (4 lần)' },
-  { at: 180, end: 525, label: 'Final Check: kiểm tra định kỳ 3 phút/lần' },
+  { at: 180, end: 525, label: 'Final Check: kiểm tra định kỳ 2 phút/lần' },
   { at: 600, end: 600, label: 'Tra cứu chốt khi hết 10 phút giữ ghế' }
 ];
 

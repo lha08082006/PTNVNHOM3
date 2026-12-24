@@ -23,11 +23,11 @@
 
 **Lý do**: webhook trùng, nhiều tab hỏi trạng thái và cron chạy chồng là chuyện bình thường.
 
-### III. "Cứu vé trước – Hoàn tiền sau" (quy trình đối soát 3 tầng)
+### III. Hoàn tiền ngay khi tiền về muộn (quy trình đối soát 3 tầng)
 
 - Tầng 1 (10 phút giữ ghế): chờ webhook → short polling → final check → lần chốt.
-- Tầng 2 (cửa sổ 24 giờ): job 30 phút quét đơn EXPIRED, kiểm tra chéo (BR-01), cấp vé bù
-  nếu ghế còn và còn ≥ 30 phút trước giờ chiếu (BR-03), ngược lại chuyển hoàn tiền.
+- Tầng 2 (cửa sổ 24 giờ): quét đơn EXPIRED 2 phút/lần trong 30 phút đầu rồi 30 phút/lần, kiểm tra
+  chéo (BR-01); tiền về muộn thì hoàn ngay, không cấp vé bù; hết cửa sổ mà không có tiền thì FAILED.
 - Tầng 3: hoàn tự động trong hạn 24 giờ (BR-05); quá hạn → MANUAL_REVIEW + RefundForm +
   phiếu hỗ trợ (BR-06).
 - Thay đổi thời gian, ngưỡng hay luật BR-xx MUST đi kèm cập nhật `CONFIG` trong `lib/flow.js`,

@@ -111,19 +111,11 @@ function renderTicketCombos(combosData) {
     parsed = combosData;
   }
 
-  const COMBO_MAP = {
-    solo: { name: 'Combo Solo', desc: '1 Bắp lớn + 1 Nước lớn' },
-    couple: { name: 'Beta Couple', desc: '1 Bắp caramel/phô mai lớn + 2 Nước lớn' },
-    party: { name: 'Combo Party Gold', desc: '2 Bắp lớn + 3 Nước lớn + 1 Snack' },
-    family: { name: 'Combo Siêu Nhóm (Family)', desc: '2 Bắp lớn + 3 Nước lớn + 1 Snack' },
-    sausage: { name: 'Xúc Xích Nướng Phô Mai', desc: '1 Que xúc xích nướng' }
-  };
-
   const items = [];
   for (const key in parsed) {
     const qty = Number(parsed[key]) || 0;
     if (qty > 0) {
-      const info = COMBO_MAP[key] || { name: key, desc: '' };
+      const info = BetaCatalog.comboInfo(key);
       const qtyStr = qty < 10 ? '0' + qty : qty;
       const descStr = info.desc ? ' (' + info.desc + ')' : '';
       items.push(qtyStr + 'x ' + info.name + descStr);
@@ -337,7 +329,7 @@ function applyOrderToTicket(ord) {
         const el = document.getElementById('ticket-seats-list');
         const note = document.createElement('div');
         note.style.cssText = 'font-size: 12.5px; font-weight: 700; color: #92400e; margin-top: 4px;';
-        note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + '. Vui lòng mang giấy tờ để nhân viên kiểm tra.';
+        note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + (ord.surcharge_amount ? '. Đã trả chênh lệch tại quầy.' : '. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.');
         el.after(note);
       });
     }
@@ -353,6 +345,7 @@ function applyOrderToTicket(ord) {
 
   if (ord.combos) {
     renderTicketCombos(ord.combos);
+    Pay.combos().then(() => renderTicketCombos(ord.combos)); // tên combo do Quản lý sửa trong admin
   }
 
   if (ord.code) {

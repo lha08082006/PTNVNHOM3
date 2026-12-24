@@ -18,6 +18,10 @@
   12. `migrations/2026-11-29_dot-7-ke-toan-cskh-quay.sql` — Kế toán chốt sổ ngày; CSKH nhận xử lý phiếu, ghi chú nội bộ; chỉ mục tăng tốc màn hình Quầy
   13. `migrations/2026-11-30_dot-9-trang-rap-xep-hang.sql` — trang Rạp (hotline, ảnh, giới thiệu, tiện ích của từng rạp), chỉ mục tính phim bán chạy
   14. `migrations/2026-12-01_dot-10-banner-kho-anh.sql` — banner trang chủ quản lý trong admin, kho ảnh "media" để tải poster / banner / ảnh rạp lên
+  15. `migrations/2026-12-23_dot-12-theo-bai-luan.sql` — bán vé tại quầy, hủy suất, nhà phát hành và hợp đồng, combo, tham số hệ thống
+  16. `migrations/2026-12-24_dot-14-theo-khoa-luan-v23.sql` — xác minh thẻ HSSV, chênh lệch vé ưu đãi, nhật ký gọi báo khách khi hủy suất (chạy sau mục 15)
+  17. `migrations/2026-12-24_dot-15-thanh-vien-huy-ve.sql` — khách tự hủy vé, combo sinh nhật (chạy sau mục 16)
+  18. `migrations/2026-12-25_dot-15b-doi-gia-tri-diem.sql` — đổi 1 điểm từ 1.000 đ về 1 đ và nhân số dư cũ. **Chỉ chạy sau khi web thật đã chạy code mới**; chạy trước thì code cũ hiểu sai số điểm
 
   > **Database mới chạy tới mục 6 (2026-11-23)?** Dán và chạy một lần file `migrations/GOP-dot-2-den-dot-10.sql` (gộp sẵn mục 7 → 14, chạy lại an toàn) thay vì chạy từng file. Cuối file in bảng **Đã có** – mọi dòng phải là `true`; sau đó mở `<tên-miền>/api/health?schema=1` phải thấy `"schema":{"ok":true`.
 
@@ -91,7 +95,7 @@ Phải tự làm trên các dịch vụ bên ngoài, code không làm thay đư�
   - [ ] Chuyển đủ → vé xuất trong vài giây, có email, QR soát được 1 lần ở tab Quầy.
   - [ ] Chuyển thiếu, chờ hết 10 phút → hồ sơ hoàn tiền SHORT, tiền về trong 24 giờ.
   - [ ] Chuyển thừa → vẫn có vé + hồ sơ hoàn EXCESS.
-  - [ ] Chuyển sau khi hết 10 phút → cấp vé bù (ghế còn) hoặc hoàn tiền.
+  - [ ] Chuyển sau khi hết 10 phút → tự hoàn tiền, không xuất vé.
   - [ ] Hồ sơ hoàn tiền thủ công: CSKH gửi → Kế toán trả về → gửi lại → chi → hoàn tất.
 - [ ] Rà lại nội dung `policy.html` (điều khoản, bảo mật, hoàn tiền) với người phụ trách pháp lý/kế toán trước khi công bố.
 - [ ] Gửi `https://<tên-miền>/sitemap.xml` lên Google Search Console.

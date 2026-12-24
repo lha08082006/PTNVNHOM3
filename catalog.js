@@ -161,19 +161,37 @@
     sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combo.webp' }
   };
   const MAX_COMBO_QTY = 10;
+  // Đợt 12: Quản lý sửa combo trong admin (bảng combos). COMBOS chỉ gồm món đang bán; COMBO_ALL giữ cả món đã ngừng bán
+  // để đơn cũ vẫn hiện đúng tên. Hai đối tượng được thay nội dung tại chỗ (mọi nơi đang giữ tham chiếu đều thấy bản mới).
+  const COMBO_ALL = { ...COMBOS };
+  function setCombos(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    for (const k of Object.keys(COMBOS)) delete COMBOS[k];
+    for (const r of rows) {
+      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: r.img || r.image || 'images/combo.webp', ...(r.badge ? { badge: r.badge } : {}) };
+      COMBO_ALL[r.id] = c;
+      if (r.active !== false) COMBOS[r.id] = c;
+    }
+  }
+  const comboInfo = (k) => COMBO_ALL[k] || { name: k, price: 0 };
+  // Giá combo của một đơn: giá lúc đặt (orders.combo_prices); đơn cũ chưa lưu thì lấy giá hiện tại
+  const comboPriceIn = (order, k) => { const p = ((order && order.combo_prices) || {})[k]; return p == null ? Number(comboInfo(k).price) || 0 : Number(p); };
+  const comboAmount = (order) => Object.entries((order && order.combos) || {}).reduce((s, [k, q]) => s + comboPriceIn(order, k) * Number(q || 0), 0);
 
-  // Beta Club – điểm thưởng & hạng thành viên (Đợt 2). Hạng xét theo tổng chi tiêu 365 ngày gần nhất.
-  //   ticket / fnb: % tiền thực trả được quy ra điểm cho vé / bắp nước. 1 điểm = 1.000 đ khi dùng để trả tiền.
+  // Beta Club – điểm thưởng & hạng thành viên (khóa luận v23, Bảng PL1.3, ĐX-16 đến ĐX-19).
+  //   min          : tiền thực trả trong một năm dương lịch để đạt hạng (cách xét và giữ hạng: lib/points.js)
+  //   ticket / fnb : % tiền thực trả được quy ra điểm cho vé / bắp nước
+  //   cancels      : số lần tự hủy vé trực tuyến mỗi tháng
   const LOYALTY = {
-    POINT_VALUE: 1000,
+    POINT_VALUE: 1,          // 1 điểm = 1 đ; máy chủ lấy theo tham số GIA_TRI_DIEM
     MAX_SHARE: 0.5,          // điểm trả tối đa 50% giá trị đơn (sau voucher)
     EXPIRE_MONTHS: 12,       // điểm hết hạn sau 12 tháng
-    BIRTHDAY_POINTS: 50,     // quà sinh nhật: 50 điểm (= 50.000 đ), dùng trong 60 ngày
-    BIRTHDAY_DAYS: 60,
+    REMIND_DAYS: 30,         // nhắc trước khi điểm hết hạn
+    RETURN_MIN_DAYS: 30,     // điểm trả lại do hủy / hoàn đơn còn ít nhất 30 ngày sử dụng
     TIERS: [
-      { id: 'MEMBER', label: 'Thành viên', min: 0, ticket: 5, fnb: 3 },
-      { id: 'VIP', label: 'VIP', min: 2000000, ticket: 7, fnb: 4 },
-      { id: 'VVIP', label: 'VVIP', min: 4000000, ticket: 10, fnb: 5 }
+      { id: 'MEMBER', label: 'Thường', min: 0, ticket: 3, fnb: 10, cancels: 2 },
+      { id: 'VIP', label: 'VIP', min: 3000000, ticket: 5, fnb: 15, cancels: 3 },
+      { id: 'VVIP', label: 'VVIP', min: 6000000, ticket: 7, fnb: 15, cancels: 4 }
     ]
   };
   const tierOf = (spend) => LOYALTY.TIERS.filter(t => (spend || 0) >= t.min).pop();
@@ -211,9 +229,9 @@
   // Giá trị mặc định; máy chủ lấy bảng loại vé đang áp dụng trong database (admin > Danh mục > Bảng giá).
   const TICKET_TYPES = {
     ADULT:   { label: 'Người lớn', off: 0, note: '' },
-    STUDENT: { label: 'HSSV / U22', off: 10000, note: 'Xuất trình thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi) khi soát vé' },
+    STUDENT: { label: 'HSSV / U22', off: 10000, note: 'Mang thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi, mua tại quầy)' },
     CHILD:   { label: 'Trẻ em', off: 15000, note: 'Dưới 13 tuổi hoặc cao dưới 1m30; phim phải phù hợp độ tuổi' },
-    SENIOR:  { label: 'Người cao tuổi', off: 15000, note: 'Từ 60 tuổi, xuất trình CCCD khi soát vé' }
+    SENIOR:  { label: 'Người cao tuổi', off: 15000, note: 'Từ 60 tuổi, xuất trình CCCD tại quầy' }
   };
 
   const err = (msg) => Object.assign(new Error(msg), { http: 400 });
@@ -281,7 +299,7 @@
 
     const after = seat_total + combo_total - discount;
     const want_points = Math.max(0, Math.floor(Number(points) || 0));
-    if (want_points > maxPointsFor(after)) throw err('Điểm dùng tối đa ' + maxPointsFor(after) + ' điểm cho đơn này (không quá ' + Math.round(LOYALTY.MAX_SHARE * 100) + '% giá trị đơn).');
+    if (want_points > maxPointsFor(after)) throw err('Điểm dùng tối đa ' + maxPointsFor(after).toLocaleString('vi-VN') + ' điểm cho đơn này (không quá ' + Math.round(LOYALTY.MAX_SHARE * 100) + '% giá trị đơn).');
     const points_discount = want_points * LOYALTY.POINT_VALUE;
     return {
       seats: seatLines, combos: comboLines, voucher: code, ticket_types: type_counts, type_discount,
@@ -294,5 +312,5 @@
     return MOVIES[k] || null;
   }
 
-  return { DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, quote, getMovie };
+  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie };
 });

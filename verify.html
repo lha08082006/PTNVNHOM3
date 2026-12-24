@@ -354,7 +354,7 @@
           <ol id="tier1-steps" style="margin: 0; padding-left: 18px; font-size: 13px; color: #334155; line-height: 1.8;"></ol>
           <div id="tier1-leave" style="display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 12.5px;">
             Cổng thanh toán chưa có kết quả. <strong>Bạn có thể rời trang</strong> – hệ thống vẫn tiếp tục đối soát ngầm.
-            Nếu tiền đã bị trừ, bạn sẽ được <strong>cấp vé bù</strong> hoặc <strong>hoàn tiền tự động</strong> về tài khoản đã chuyển, không cần điền form hay gọi CSKH.
+            Nếu bạn đã chuyển tiền, khoản tiền sẽ được <strong>hoàn lại</strong> và bạn sẽ nhận được thông báo trong vòng 24 giờ, không cần điền form hay gọi CSKH.
             <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
               <a id="btn-track-order" href="order.html" class="btn btn-primary btn-sm">Theo dõi đơn hàng →</a>
               <a href="home.html" class="btn btn-outline btn-sm">Về trang chủ</a>
@@ -381,7 +381,7 @@
         <button type="button" data-on-click="triggerSim('NETWORK_LAG')" class="btn btn-outline btn-sm" style="font-weight: 800;"><i class="ph-broadcast" aria-hidden="true"></i> Webhook thất lạc</button>
         <button type="button" data-on-click="triggerSim('SLOW_BANK')" class="btn btn-outline btn-sm" style="font-weight: 800;"><i class="ph-hourglass-medium" aria-hidden="true"></i> Ngân hàng chậm 12 phút</button>
         <button type="button" data-on-click="triggerSim('SHIFT', { minutes: 1 })" class="btn btn-outline btn-sm" style="font-weight: 800;"><i class="ph-fast-forward" aria-hidden="true"></i> Tua nhanh 1 phút</button>
-        <button type="button" data-on-click="triggerSim('SHIFT', { minutes: 3 })" class="btn btn-outline btn-sm" style="font-weight: 800;"><i class="ph-fast-forward" aria-hidden="true"></i> Tua nhanh 3 phút</button>
+        <button type="button" data-on-click="triggerSim('SHIFT', { minutes: 2 })" class="btn btn-outline btn-sm" style="font-weight: 800;"><i class="ph-fast-forward" aria-hidden="true"></i> Tua nhanh 2 phút</button>
       </div>
       <div id="sandbox-result" style="margin-top: 10px; font-size: 12px; color: #475569; text-align: center;">
 

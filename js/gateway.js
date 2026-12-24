@@ -1,6 +1,6 @@
 // js/gateway.js - mã của gateway.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
 // Tầng 1 – trong 10 phút giữ ghế. Đồng hồ và trạng thái lấy từ MÁY CHỦ (trình duyệt không tự quyết):
-// chờ Webhook 2 phút -> Short Polling 15 giây/lần -> Final Check 3 phút/lần -> tra cứu chốt lúc 10:00.
+// chờ Webhook 2 phút -> Short Polling 15 giây/lần -> Final Check 2 phút/lần -> tra cứu chốt lúc 10:00.
 const params = new URLSearchParams(window.location.search);
 const orderCode = (params.get('order') || '').toUpperCase();
 let order = null;

@@ -7,6 +7,7 @@
   let VDEF = null, HAVE = 0;
 
   const LOGGED = BetaAuth.isLoggedIn();
+  await Pay.combos(); // combo đang bán và giá trị điểm hiện hành
   $('items').innerHTML = Object.entries(C.COMBOS).map(([k, c]) => `
         <div class="item">
           <img src="${esc(c.img)}" alt="" loading="lazy" data-fallback="hide">
@@ -41,14 +42,14 @@
     let pts = 0;
     if (HAVE > 0) {
       const cap = Math.min(HAVE, C.maxPointsFor(after));
-      $('bn-phint').textContent = 'Tối đa ' + cap + ' điểm cho đơn này';
+      $('bn-phint').textContent = 'Tối đa ' + cap.toLocaleString('vi-VN') + ' điểm cho đơn này';
       $('bn-pinput').max = cap;
       if ($('bn-puse').checked) { pts = Math.floor(Number($('bn-pinput').value) || 0) || cap; pts = Math.max(0, Math.min(cap, pts)); $('bn-pinput').value = pts; }
     }
     $('bn-sub').textContent = Pay.vnd(sub);
     $('bn-drow').hidden = !disc; $('bn-disc').textContent = '-' + Pay.vnd(disc);
-    $('bn-prow').hidden = !pts; $('bn-pts').textContent = '-' + Pay.vnd(pts * 1000) + ' (' + pts + ' điểm)';
-    const total = after - pts * 1000;
+    $('bn-prow').hidden = !pts; $('bn-pts').textContent = '-' + Pay.vnd(pts * C.LOYALTY.POINT_VALUE) + ' (' + pts.toLocaleString('vi-VN') + ' điểm)';
+    const total = after - pts * C.LOYALTY.POINT_VALUE;
     $('bn-total').textContent = Pay.vnd(total);
     $('bn-pay').disabled = !sub;
     return { sub, disc, pts, total };

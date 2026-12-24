@@ -8,11 +8,11 @@
 
 ## 1. Tóm tắt
 
-Web đặt vé xem phim cho chuỗi rạp **Beta Cinemas** (đồ án nhóm, mã repo `PTNVNHOM3`). Trọng tâm nghiệp vụ là **quy trình đối soát thanh toán 3 tầng "Cứu vé trước – Hoàn tiền sau"**: khách chuyển khoản VietQR (qua SePay), hệ thống tự khớp tiền với đơn, tự xử lý chuyển thiếu / thừa / trễ / webhook thất lạc, cấp vé bù hoặc hoàn tiền, và có công cụ nội bộ cho CSKH, Kế toán, Quầy, Quản lý.
+Web đặt vé xem phim cho chuỗi rạp **Beta Cinemas** (đồ án nhóm, mã repo `PTNVNHOM3`). Trọng tâm nghiệp vụ là **quy trình đối soát thanh toán 3 tầng**: khách chuyển khoản VietQR (qua SePay), hệ thống tự khớp tiền với đơn, tự xử lý chuyển thiếu / thừa / trễ / webhook thất lạc, cấp vé bù hoặc hoàn tiền, và có công cụ nội bộ cho CSKH, Kế toán, Quầy, Quản lý.
 
 Định vị sản phẩm: **"Đặt vé Beta: rẻ nhất, nhanh nhất, không bao giờ mất tiền oan."**
 
-Hiện trạng (21/11/2026): web thật đã nối Supabase, đủ 34 bảng, có lịch chiếu 14 ngày cho 9 rạp (tự gia hạn mỗi đêm), đã thanh toán thử bằng tiền thật thành công (webhook SePay khớp đơn), vé dùng **mã vạch Code 128**.
+Hiện trạng web thật (21/11/2026): đã nối Supabase, đủ 34 bảng, có lịch chiếu 14 ngày cho 9 rạp (tự gia hạn mỗi đêm), đã thanh toán thử bằng tiền thật thành công (webhook SePay khớp đơn), vé dùng **mã vạch Code 128**. Đợt 12 (23/12/2026, bổ sung theo khóa luận) thêm 6 bảng: **phải chạy migration `2026-12-23` trước khi đưa mã lên web thật**.
 
 ---
 
@@ -69,6 +69,11 @@ lib/                   logic máy chủ
   ticket.js            mã vé ký số (mã vạch + QR cũ), soát vé tại quầy
   access.js            ai được xem gì của một đơn
   auth.js / throttle.js / ratelimit.js   tài khoản khách, chặn dò mật khẩu, chặn spam theo IP
+  counter.js           bán vé tại quầy: ca làm việc, giữ ghế, thu tiền mặt / thẻ, in vé, giao combo, hoàn tại quầy (Đợt 12)
+  showtime-cancel.js   rạp hủy suất: hoàn tiền mọi đơn, trả điểm, báo khách, Job làm tiếp nếu dừng giữa chừng (Đợt 12)
+  distributors.js      nhà phát hành, hợp đồng, báo cáo chia doanh thu (Đợt 12)
+  day-report.js        tổng kết cuối ngày, gắn khoản tiền chưa khớp vào đơn (Đợt 13)
+  settings.js          tham số hệ thống và combo lưu trong database, nạp vào flow.js / catalog.js (Đợt 12)
   staff.js / totp.js   tài khoản nhân viên, phân quyền, nhật ký, đăng nhập 2 lớp
   catalog-db.js / catalog-admin.js       phim, rạp, suất, giá, voucher, phòng chiếu (đọc / quản lý)
   backoffice.js / dashboard.js           công cụ Kế toán, CSKH, Quầy; số liệu tổng quan
@@ -85,9 +90,10 @@ pay-client.js          gọi API từ trình duyệt, lưu vé offline
 auth-client.js         phiên đăng nhập khách ở trình duyệt
 site-chrome.js         đầu / chân trang dùng chung, menu ☰, tìm kiếm, banner cài app, dải bảo trì
 js/<trang>.js          mã riêng của từng trang (vd. js/admin.js cho admin.html) – CSP không cho script viết thẳng trong HTML
+js/admin-ban-ve.js, js/admin-nghiep-vu.js   phần admin thêm ở Đợt 12, nạp trước js/admin.js
 js/actions.js          trình nghe chung: data-on-click="ham('x')" thay onclick, data-fallback thay onerror của ảnh
 schema.sql             cấu trúc đầy đủ (database mới chạy file này)
-migrations/            14 migration theo ngày + file gộp + file dữ liệu mẫu (mục 10)
+migrations/            15 migration theo ngày + file gộp + file dữ liệu mẫu (mục 10)
 tools/                 kiểm thử, sinh dữ liệu, tối ưu ảnh, sao lưu (mục 12)
 css/, images/, vendor/, i18n/, assets/
 ```
@@ -119,7 +125,7 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `auth.html`, `login.html`, `register.html` | Đăng nhập / đăng ký / quên mật khẩu (OTP) |
 | `gia-ve.html`, `tin-tuc.html`, `policy.html`, `thue-rap.html` | Bảng giá; tin tức & ưu đãi; chính sách; thuê rạp / vé nhóm / Private Show |
 | `invoice.html` | Hóa đơn bán hàng điện tử |
-| `admin.html` | **Trang nội bộ** (mục 8): menu trái theo nhóm – Tổng quan, Quầy soát vé, Chăm sóc khách hàng, Kế toán, Danh mục (6 mục con), IT / Vận hành, Nhân sự & nhật ký; mỗi vai trò mở thẳng tab của mình |
+| `admin.html` | **Trang nội bộ** (mục 8): menu trái theo nhóm – Tổng quan, Bán vé tại quầy, Quầy soát vé, Chăm sóc khách hàng, Kế toán, Danh mục (8 mục con), IT / Vận hành, Nhân sự & nhật ký; mỗi vai trò mở thẳng tab của mình |
 | `offline.html`, `404.html`, `showcase.html` | Vé đã lưu khi mất mạng; trang lỗi; bộ prototype giao diện |
 
 ---
@@ -129,7 +135,7 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | API | Việc chính |
 |---|---|
 | `auth` | `register`, `login` (sai 5 lần / 15 phút → khóa), `forgot` / `reset` (OTP 6 số), `me`, `profile`, `password`, `export` (tải dữ liệu), `delete` (xóa tài khoản, ẩn danh đơn), `unsubscribe` |
-| `catalog` | Công khai: `movies`, `cinemas`, `cinema`, `showtimes` (`date`, `days` ≤ 31, `cinema`, `movie`), `showtime`, `banners`, `movie_stats`, `posts`, `post`, `pricing`, `price_summary`, `voucher` |
+| `catalog` | Công khai: `movies`, `cinemas`, `cinema`, `showtimes` (`date`, `days` ≤ 31, `cinema`, `movie`), `showtime`, `banners`, `movie_stats`, `posts`, `post`, `pricing`, `price_summary`, `voucher`, `combos` (combo đang bán, giá trị điểm, phút giữ ghế) |
 | `create-order` | POST tạo đơn `PENDING`, khóa ghế nguyên tử 10 phút. Bắt buộc đăng nhập; **giá do máy chủ tính** (trình duyệt không sửa được) |
 | `order-status` | GET `?code=` trạng thái thời gian thực; mỗi lần hỏi cũng "đẩy" đơn theo lịch Tầng 1 / 2 (cần vì serverless không có tiến trình nền) |
 | `order-action` | Chủ đơn: `cancel` (hủy đơn chưa trả tiền, nhả ghế), gửi lại vé qua email |
@@ -146,10 +152,10 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `seats` | Ghế đang giữ / đã bán của một suất |
 | `movie-page` | Phục vụ `/phim/<mã>` có sẵn thẻ SEO |
 | `sitemap` | `sitemap.xml`, `robots.txt` |
-| `health` | Sống / chết; `?schema=1` thêm **tự kiểm tra database** (34 bảng, 396 cột) và **chẩn đoán SePay** (khóa, API, webhook gần nhất) – chỉ đúng/sai, không lộ khóa |
-| `cron` | Job hằng ngày (header `Bearer <CRON_SECRET>`): đối soát Tầng 2 / 3, thư nhắc, tự gia hạn lịch chiếu, kiểm tra vận hành |
+| `health` | Sống / chết; `?schema=1` thêm **tự kiểm tra database** (40 bảng, 480 cột từ Đợt 12) và **chẩn đoán SePay** (khóa, API, webhook gần nhất) – chỉ đúng/sai, không lộ khóa |
+| `cron` | Job hằng ngày (header `Bearer <CRON_SECRET>`): đối soát Tầng 2 / 3, thư nhắc, tự gia hạn lịch chiếu, tổng kết ngày cho Kế toán, kiểm tra vận hành; `?job=quick` chỉ đối soát đơn |
 | `simulate-payment` | **Sandbox** mô phỏng ngân hàng (mục 7.5). Tắt trên database thật trừ khi `ALLOW_SANDBOX=1` |
-| `admin` | Toàn bộ thao tác nội bộ (khoảng 80 action), mỗi action kiểm tra quyền (mục 8) |
+| `admin` | Toàn bộ thao tác nội bộ (khoảng 100 action), mỗi action kiểm tra quyền (mục 8) |
 
 ---
 
@@ -159,19 +165,20 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 
 ### 7.1 Đơn và mã đơn
 - Mã đơn: `BC` + 10 chữ số (ví dụ `BC2610279854`). Khách ghi mã này trong nội dung chuyển khoản.
-- Trạng thái đơn: `PENDING` → `CONFIRMED` (đủ tiền trong 10 phút) | `CONFIRMED_LATE` (tiền về muộn, cấp vé bù) | `EXPIRED` | `CANCELLED` | `REFUND_REQUESTED` → `REFUNDED` | `MANUAL_REVIEW` | `FAILED`.
+- Trạng thái đơn: `PENDING` → `CONFIRMED` (đủ tiền trong 10 phút) | `CONFIRMED_LATE` (vé bù cấp trước Đợt 13, không còn phát sinh) | `EXPIRED` | `CANCELLED` | `REFUND_REQUESTED` → `REFUNDED` | `MANUAL_REVIEW` | `FAILED`.
 - Ghế: bảng `seat_holds` khóa chính (suất, ghế) → không bao giờ bán trùng (đã kiểm thử 20 khách cùng giành 1 ghế).
 - Sổ cái tiền vào: `bank_transactions` (webhook SePay, API tra cứu SePay, cổng ví đều ghi vào đây).
 
 ### 7.2 Ba tầng (hằng số trong `CONFIG`)
 | Tầng | Khi nào | Làm gì |
 |---|---|---|
-| **1** | Trong 10 phút giữ ghế (`HOLD_MS`) | Chờ webhook 2 phút → Short Polling 15 giây/lần × 4 → Final Check 3 phút/lần → tra cứu chốt lúc hết 10 phút. Đủ tiền → xuất vé; thiếu → trang chuyển bù; thừa → xuất vé + hoàn phần thừa |
-| **2** | Sau khi hết giờ, cửa sổ 24 giờ (`SCAN_WINDOW_MS`) | Job 30 phút/lần quét đơn `EXPIRED`: tiền về muộn mà ghế còn → cấp vé bù (`CONFIRMED_LATE`); ghế đã bán (`SEAT_TAKEN`), còn < 30 phút trước giờ chiếu (`NEAR_SHOWTIME`) hoặc chuyển sau khi hết giờ (`LATE`) → hoàn tiền |
+| **1** | Trong 10 phút giữ ghế (`HOLD_MS`) | Chờ webhook 2 phút → Short Polling 15 giây/lần × 4 → Final Check 2 phút/lần → tra cứu chốt lúc hết 10 phút. Đủ tiền → xuất vé; thiếu → trang chuyển bù; thừa → xuất vé + hoàn phần thừa |
+| **2** | Sau khi hết giờ, cửa sổ 24 giờ (`SCAN_WINDOW_MS`) | Quét đơn `EXPIRED` 2 phút/lần trong 30 phút đầu (`EARLY_JOB_MS`), sau đó 30 phút/lần. Tiền về muộn → hoàn ngay (`LATE`), không cấp vé bù. Hết 24 giờ không có tiền → `FAILED` và báo khách |
 | **3** | Hoàn tiền | Lệnh hoàn có `idempotency_key`, gửi lại mỗi chu kỳ trong 24 giờ; quá hạn → `MANUAL_REVIEW` + RefundForm + phiếu CSKH → CSKH đối chiếu → Kế toán duyệt chi (nguyên tắc 2 người) |
 
-- **Ai "đẩy" quy trình chạy:** ở máy, `server.js` tự chạy Job định kỳ. Trên Vercel không có tiến trình nền và gói Hobby chỉ cho cron **1 lần/ngày**, nên đơn còn được đẩy mỗi khi có người mở trạng thái đơn (`/api/order-status`, trang thanh toán hỏi liên tục), khi webhook về, và khi nhân viên mở đơn trong admin.
-- Lý do hoàn: `LATE`, `SEAT_TAKEN`, `NEAR_SHOWTIME`, `SHORT`, `EXCESS`, `DUPLICATE`, `MISMATCH`.
+- **Ai "đẩy" quy trình chạy:** ở máy, `server.js` tự chạy Job định kỳ. Trên Vercel không có tiến trình nền và gói Hobby chỉ cho cron **1 lần/ngày**, nên đơn còn được đẩy mỗi khi có người mở trạng thái đơn (`/api/order-status`, trang thanh toán hỏi liên tục), khi webhook về, và khi nhân viên mở đơn trong admin. Muốn đúng 2 phút/lần thì chạy `docs/lich-doi-soat-supabase.sql` trong Supabase (gọi `/api/cron?job=quick`).
+- **Tổng kết ngày** (`lib/day-report.js`, chạy trong cron hằng ngày): so bảng kê SePay của hôm qua với sổ cái, bổ sung khoản mất webhook, ghi khoản lệch, gửi báo cáo cho Kế toán. Kế toán gắn khoản chưa khớp vào đơn hoặc ghi kết quả xử lý; ngoại lệ chưa đóng có mặt trong mọi báo cáo sau.
+- Lý do hoàn: `LATE` (tiền về muộn), `SEAT_TAKEN` và `NEAR_SHOWTIME` (chỉ ở hồ sơ trước Đợt 13), `SHORT`, `EXCESS`, `DUPLICATE`, `MISMATCH`.
 - Trạng thái hồ sơ hoàn: `REQUESTED` → `RETRYING` → `DONE` | `MANUAL_REVIEW` → `FORM_SUBMITTED` → `CS_APPROVED` → `PAID_OUT` (Kế toán có thể trả về: `ACC_RETURNED`).
 - **Lưu ý:** VietQR là chuyển khoản một chiều nên "Refund API" là **mô phỏng**. Hệ thống tính đúng số tiền, lập hồ sơ, giữ tài khoản nguồn của khách; tiền thật do Kế toán chuyển trả rồi bấm "Đã chi".
 
@@ -185,7 +192,7 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 ### 7.4 Vé và soát vé
 - Mã vạch Code 128: `BC<10 số mã đơn><8 số chữ ký HMAC>` (khóa từ `AUTH_SECRET`). Sửa 1 chữ số → "vé có thể bị làm giả".
 - QR cũ `BETA1.<mã đơn>.<chữ ký 16 ký tự>` vẫn được nhận (vé đã lưu trước đây).
-- Quầy (admin → Quầy): camera đọc `code_128` + `qr_code` (Chrome Android / macOS), máy quét USB gõ thẳng vào ô, hoặc gõ mã đơn (ghi là nhập tay). Mỗi vé soát **một lần**; chỉ mở soát **từ 2 giờ trước đến 3 giờ sau** giờ chiếu. Phiếu bắp nước dùng trong 30 ngày.
+- Quầy (admin → Quầy): camera đọc `code_128` + `qr_code` (Chrome Android / macOS), máy quét USB gõ thẳng vào ô, hoặc gõ mã đơn (ghi là nhập tay). Mỗi vé soát **một lần**; chỉ mở soát **từ 30 phút trước đến 3 giờ sau** giờ chiếu; phim T13 trở lên hỏi kiểm tra độ tuổi. Phiếu bắp nước dùng trong 30 ngày.
 - Quầy chọn **rạp làm việc**: vé của rạp khác bị chặn ("VÉ CỦA RẠP KHÁC") **trước khi** ghi nhận nên vé không bị "đốt"; nhân viên có thể bấm "Vẫn cho vào" (ghi vào nhật ký thao tác). Kết quả hiện 5 trạng thái màu + âm báo + rung: hợp lệ / đã soát / rạp khác / chưa tới giờ / không hợp lệ. Camera không gửi lại cùng mã trong 20 giây, cùng một mã đang kiểm tra thì không gửi trùng; "Chế độ quầy" ẩn menu, toàn màn hình, giữ màn hình sáng.
 
 ### 7.5 Sandbox (diễn tình huống không cần tiền thật)
@@ -215,13 +222,16 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 
 | Vai trò | Quyền |
 |---|---|
-| `MANAGER` – Quản lý | Toàn quyền: danh mục, nhân sự, nhật ký, công cụ IT, mở lại sổ đã chốt |
-| `ACCOUNTANT` – Kế toán | `order.view`, `refund.view`, `refund.pay` (duyệt chi, bảng kê, chốt sổ, hóa đơn), `refund.return`, `report.view` |
+| `MANAGER` – Quản lý | Toàn quyền nghiệp vụ, hủy suất chiếu. Nhân sự và tham số hệ thống chỉ khi chưa có tài khoản Quản trị đang hoạt động |
+| `ADMIN` – Quản trị hệ thống | `staff.manage`, `params.manage`, `audit.view`, `system`; không làm nghiệp vụ bán vé / tiền |
+| `ACCOUNTANT` – Kế toán | `order.view`, `refund.view`, `refund.pay` (duyệt chi, bảng kê, chốt sổ, hóa đơn), `refund.return`, `report.view`, `shift.view/reconcile` (đối soát ca), `share.view` (chia doanh thu) |
 | `CS` – CSKH | `order.view`, `refund.view/decide/send/remind/confirm`, `ticket.view`, `ticket.resolve` (phiếu, khách 360°, đánh giá, thuê rạp) |
-| `COUNTER` – Quầy | `order.view`, `ticket.checkin` |
+| `SELLER` – Bán vé | `order.view`, `counter.sell` |
+| `USHER` – Soát vé | `order.view`, `ticket.checkin` |
+| `COUNTER` – Quầy | Kiêm bán vé và soát vé (tài khoản tạo trước Đợt 12 giữ nguyên vai trò) |
 
 - Tài khoản Quản lý đầu tiên: tạo một lần bằng `ADMIN_KEY` trên `admin.html` (đã tạo trên web thật; `ADMIN_KEY` giờ không còn tác dụng).
-- Chế độ bộ nhớ trong tự tạo 4 tài khoản demo `quanly@ / ketoan@ / cskh@ / quay@beta.local` (mật khẩu demo trong `lib/staff.js`, hàm `seedDemo`). **Không** tạo trên database thật.
+- Chế độ bộ nhớ trong tự tạo tài khoản demo `quanly@ / quantri@ / ketoan@ / cskh@ / banve@ / soatve@ / quay@beta.local` (mật khẩu demo trong `lib/staff.js`, hàm `seedDemo`). **Không** tạo trên database thật.
 
 ---
 
@@ -230,24 +240,29 @@ Logic nằm ở `lib/flow.js`. Mọi hàm **idempotent**: webhook trùng, nhiề
 - **Giá do máy chủ tính** từ `catalog.js` + bảng giá trong database; trình duyệt không sửa được số tiền.
 - Giá mặc định ghế: thường 45.000 đ, VIP 50.000 đ, ghế đôi (sweetbox) 100.000 đ.
 - Quy tắc giá theo thứ / ngày lễ / khung giờ (`price_rules`, ưu tiên cao áp sau). Mẫu: T2–T5 45k / 50k / 100k; T6–CN 55k / 60k / 120k; ngày lễ 65k / 70k / 140k; suất sớm trước 10:00 40k / 45k / 90k. Mỗi suất có thể đặt **giá riêng**.
-- Loại vé theo đối tượng (HSSV / U22, trẻ em, người cao tuổi) giảm thẳng vào giá ghế (không áp ghế đôi); quầy được nhắc kiểm tra giấy tờ.
-- Combo bắp nước (ví dụ Combo Solo 69.000 đ) trong `catalog.js`.
-- **Beta Club:** hạng Thành viên (5% vé, 3% bắp nước), VIP từ 2 triệu chi tiêu / 365 ngày (7% / 4%), VVIP từ 4 triệu (10% / 5%). 1 điểm = 1.000 đ, dùng tối đa 50% đơn, hết hạn sau 12 tháng, quà sinh nhật 50 điểm. Sổ điểm chỉ ghi thêm, có `ref` duy nhất.
+- Loại vé theo đối tượng (HSSV / U22, trẻ em, người cao tuổi) giảm thẳng vào giá ghế (không áp ghế đôi). **Đợt 14:** trực tuyến chỉ bán vé HSSV cho tài khoản đã xác minh thẻ tại quầy (`customers.student_card_year`, hiệu lực đến 31/12 năm đó), một vé mỗi suất; loại khác mua tại quầy và nhân viên phải xác nhận đã xem giấy tờ. Suất `no_concession` (chiếu sớm / đặc biệt) không bán vé ưu đãi.
+- **Chênh lệch vé ưu đãi:** khách có vé HSSV trực tuyến mà không có thẻ trả phần chênh lệch tại quầy (`orders.surcharge_*`), tính vào ca đã thu; hủy suất thì phần này hoàn tại quầy. Báo cáo doanh thu cộng qua `Flow.withSurcharge`.
+- Suất chỉ được mở bán khi mọi loại ghế của phòng có giá từ quy tắc hoặc giá riêng (`CatalogDB.missingPrices`).
+- Combo bắp nước (ví dụ Combo Solo 69.000 đ) lưu ở bảng `combos`, Quản lý sửa trong admin; `catalog.js` giữ bản mặc định. Đơn cũ giữ giá lúc mua (`orders.combo_prices`).
+- **Beta Club (Đợt 15, Bảng PL1.3 khóa luận):** Thường (3% vé, 10% bắp nước), VIP từ 3 triệu (5% / 15%), VVIP từ 6 triệu (7% / 15%). Chi tiêu = tiền thực trả trong năm dương lịch. Lên hạng ngay, giữ đến hết năm sau; hết hạn mà năm đó không đủ ngưỡng thì xuống một hạng. Hạng **không lưu trong database**: `Points.tierFrom` dựng lại từ các đơn đã xuất vé, nên đơn bị hoàn thì thẻ tự về đúng hạng cũ.
+- **Điểm:** 1 điểm = 1 đ (`GIA_TRI_DIEM`), dùng tối đa 50% đơn ở cả hai kênh, hết hạn sau 12 tháng, điểm cũ dùng trước, nhắc trước 30 ngày. Sổ điểm chỉ ghi thêm, có `ref` duy nhất; `Points.replay` chạy lại sổ để biết từng lô còn bao nhiêu. Điểm trả lại giữ hạn cũ nhưng còn ít nhất 30 ngày.
+- **Combo sinh nhật:** nhận tại quầy trong tháng sinh nhật, mỗi năm một lần (`customers.birthday_gift_*`), không lập đơn, không tính doanh thu. Khách khai ngày sinh một lần, sau đó chỉ CSKH sửa.
+- **Khách tự hủy vé (`lib/customer-cancel.js`):** đơn vé trực tuyến, trước giờ chiếu ít nhất `HAN_HUY_VE_PHUT` (45) phút, chưa soát, chưa nhận combo, chưa thu chênh lệch; 2 / 3 / 4 lần mỗi tháng theo hạng. `orders.customer_cancel_at` là khóa, `cancel_reason = KHACH_HUY` chỉ ghi khi hủy xong, `cancel_deduct` là tiền giữ lại do điểm tích từ đơn đã được dùng (tính là doanh thu trong đối soát). Hoàn tiền đi tiếp như đơn bị rạp hủy suất.
 - Voucher: giới hạn tổng lượt, lượt mỗi khách, thời hạn, điều kiện (đơn tối thiểu, kèm combo, theo thứ, giảm %).
 
 ---
 
 ## 10. Database
 
-34 bảng, định nghĩa đầy đủ trong `schema.sql`:
+40 bảng, định nghĩa đầy đủ trong `schema.sql`:
 
 | Nhóm | Bảng |
 |---|---|
 | Đơn & tiền | `orders`, `seat_holds`, `bank_transactions`, `refunds`, `gateway_logs`, `payment_attempts` |
 | Khách | `customers`, `password_resets`, `auth_throttle`, `point_ledger`, `movie_reviews`, `favorites`, `movie_watches` |
-| Danh mục | `movies`, `cinemas`, `rooms`, `showtimes`, `vouchers`, `ticket_types`, `price_rules`, `holidays`, `posts`, `banners` |
-| Vận hành nội bộ | `staff`, `audit_logs`, `support_tickets`, `notifications`, `ticket_checkins`, `day_closings`, `invoice_requests`, `event_requests`, `campaigns` |
-| Hệ thống | `error_logs`, `system_state` |
+| Danh mục | `movies`, `cinemas`, `rooms`, `showtimes`, `vouchers`, `ticket_types`, `price_rules`, `holidays`, `posts`, `banners`, `combos`, `distributors`, `distribution_contracts` |
+| Vận hành nội bộ | `staff`, `audit_logs`, `support_tickets`, `notifications`, `ticket_checkins`, `day_closings`, `invoice_requests`, `event_requests`, `campaigns`, `shifts`, `ticket_scans` |
+| Hệ thống | `error_logs`, `system_state`, `system_params` |
 
 Storage: kho ảnh công khai `media` (poster, banner, ảnh rạp tải lên từ admin; JPG / PNG / WebP ≤ 2,5 MB, kiểm tra "chữ ký" đầu tệp).
 
@@ -259,11 +274,15 @@ Storage: kho ảnh công khai `media` (poster, banner, ảnh rạp tải lên t�
 5. `2026-11-22_dot-1-gia-ve-tin-tuc.sql` – loại vé, quy tắc giá, ngày lễ, tin tức, tọa độ rạp
 6. `2026-11-23_voucher-dieu-kien-phan-hoi-phieu.sql`
 7. → 14. `2026-11-24` … `2026-12-01` (Đợt 2 → Đợt 10)
+15. `2026-12-23_dot-12-theo-bai-luan.sql` (Đợt 12): 6 bảng mới, cột cho bán tại quầy, hủy suất, hợp đồng. **Chưa chạy trên web thật.**
+16. `2026-12-24_dot-14-theo-khoa-luan-v23.sql` (Đợt 14): cột xác minh HSSV, chênh lệch vé ưu đãi, bảng `show_cancel_calls`. **Chưa chạy trên web thật.**
+17. `2026-12-24_dot-15-thanh-vien-huy-ve.sql` (Đợt 15): cột hủy vé, combo sinh nhật, lý do hoàn `KHACH_HUY`; giữ `GIA_TRI_DIEM` = 1000 cho tới file 18. **Chưa chạy trên web thật.**
+18. `2026-12-25_dot-15b-doi-gia-tri-diem.sql`: đổi 1 điểm về 1 đ và nhân số dư cũ. **Chạy SAU khi web thật đã có code Đợt 15**, không chạy trước.
 
 - `migrations/GOP-dot-2-den-dot-10.sql`: gộp sẵn 7 → 14, không có lệnh xóa, cuối file in bảng **"Đã có"** để tự kiểm tra.
 - `migrations/DU-LIEU-lich-chieu-va-dia-chi-rap.sql`: dữ liệu mẫu – địa chỉ 9 rạp + lịch 14 ngày cho rạp chưa có suất (chạy lại an toàn).
 - Database mới: chạy `schema.sql`. Sau khi sửa `schema.sql` phải chạy `node tools/gen-schema-columns.js` (kiểm thử báo lỗi nếu quên).
-- Web thật hiện **đủ 34 bảng / 396 cột** (kiểm tra bằng `/api/health?schema=1`).
+- Web thật hiện có 34 bảng / 396 cột; sau migration Đợt 12 phải là **40 bảng / 480 cột** (kiểm tra bằng `/api/health?schema=1`).
 
 ---
 
@@ -344,6 +363,10 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 10 | Chốt an toàn database, banner & tải ảnh trong admin, thẻ phim theo admin, sửa lỗi giao diện; nối Supabase thật, file migration gộp, tự kiểm tra database, chuyển hàm về Singapore, tạo suất hàng loạt nhanh, đọc Supabase quá 1.000 dòng, lịch mẫu + cron tự gia hạn, chẩn đoán SePay, đường dự phòng SePay không lọc tài khoản |
 | Đợt 11 (đầu) | Vé dùng **mã vạch Code 128** thay QR; dải chọn ngày đặt vé gọn 7 ngày |
 | Đợt 11 (admin) | Làm lại giao diện `admin.html` sau khi khảo sát các trang quản trị cùng loại: menu trái theo nhóm (điện thoại: menu trượt), đường dẫn chia sẻ được `admin.html#ketoan`, `#danhmuc/lich-chieu`; hộp thoại + thông báo trong trang thay `alert/confirm/prompt`; ngăn kéo chi tiết có "Quay lại". Quầy: 5 trạng thái, chặn vé rạp khác, chế độ quầy. Tổng quan: ô "việc cần xử lý", chọn nhanh kỳ, so với kỳ trước, doanh thu thuần chỉ trừ tiền hoàn do hủy / sự cố. Kế toán: nhắc nguyên tắc 2 người, giữ mã GD đang gõ, gom ngày không phát sinh. Danh mục chia 6 mục con + thanh "Đang sửa". IT: đèn trạng thái từ `/api/health`. Nhân sự: cột bảo mật 2 lớp, lọc nhật ký |
+| Đợt 12 (theo khóa luận) | Bổ sung các màn hình mà Bảng 3.42 (mục 3.4.3) ghi "Một phần" / "Chưa có": bán vé tại quầy theo ca, giao combo, đối soát ca, hủy suất và hoàn tiền, nhà phát hành và chia doanh thu, combo và tham số trong admin, tách vai trò Quản trị / Bán vé / Soát vé, kiểm tra độ tuổi và nhật ký quét vé. Đổi theo khóa luận: cửa soát vé mở trước 30 phút (trước là 2 giờ), Final Check 2 phút/lần (trước là 3), lịch phòng tính thêm 10 phút quảng cáo |
+| Đợt 13 (khóa luận v23, ĐX-07, 12, 13, 14) | Bỏ cấp vé bù, tiền về muộn hoàn ngay; đơn quá 24 giờ thành `FAILED` và báo khách; đối soát 2 phút/lần trong 30 phút đầu; tổng kết ngày và xử lý ngoại lệ cho Kế toán; không bán trùng ghế khi đơn được xử lý trễ. Không đổi cấu trúc database |
+| Đợt 14 (khóa luận v23, ĐX-02, 03, 04, 08, 09, 15, 20) | Xác minh thẻ HSSV tại quầy; quầy xác nhận giấy tờ và lưu số điện thoại; soát vé nhắc thẻ và combo chưa nhận, thu chênh lệch vào ca; CSKH gọi báo khách khi hủy suất và ghi nhật ký; chặn mở bán suất thiếu giá; cảnh báo độ tuổi ở trang chọn ghế |
+| Đợt 15 (khóa luận v23, ĐX-10, 16, 17, 18, 19, 21) | Ba hạng thẻ xét theo năm, tỷ lệ tích điểm mới, 1 điểm = 1 đ, combo sinh nhật tại quầy; khách tự hủy vé trực tuyến, trả và thu hồi điểm, trừ phần điểm thiếu vào tiền hoàn |
 
 ---
 
@@ -365,9 +388,9 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - Thông tin phim trong mỗi suất chiếu được trả kèm đầy đủ (payload lớn khi lấy lịch nhiều rạp – trang Giá vé đã chuyển sang `price_summary`).
 
 **Kế hoạch tiếp (theo định vị "rẻ nhất, nhanh nhất, không mất tiền oan"):**
-- **Đợt 11 – rẻ & nhanh:** đặt vé không cần tài khoản, ưu đãi chỉ có trên web, đặt lại 1 chạm, đo phễu chuyển đổi. Chờ chốt 3 chính sách: (1) có cho đặt không cần tài khoản? (2) mức ưu đãi riêng web? (3) có cho hủy vé đổi điểm (ví dụ trước 2 giờ, hoàn 100% bằng điểm)?
-- **Đợt 12 – an tâm:** hiện cam kết hoàn tiền, nút chat Zalo, trang theo dõi hoàn tiền rõ hơn, bật ví khi có hợp đồng.
-- **Đợt 13 – nội dung:** Góc điện ảnh (bài bình luận phim), popup khuyến mãi, SEO, dịch nốt tiếng Anh.
+- **Đợt 11 – rẻ & nhanh:** đặt vé không cần tài khoản, ưu đãi chỉ có trên web, đặt lại 1 chạm, đo phễu chuyển đổi. Chờ chốt 3 chính sách: (1) có cho đặt không cần tài khoản? (2) mức ưu đãi riêng web? (3) đã có từ Đợt 15: hủy vé hoàn tiền trước giờ chiếu 45 phút.
+- **Đợt 16 – an tâm:** hiện cam kết hoàn tiền, nút chat Zalo, trang theo dõi hoàn tiền rõ hơn, bật ví khi có hợp đồng.
+- **Đợt 17 – nội dung:** Góc điện ảnh (bài bình luận phim), popup khuyến mãi, SEO, dịch nốt tiếng Anh.
 
 **So với đối thủ (khảo sát 21/11/2026 – Beta, CGV, Galaxy, Lotte, CineStar, BHD):** mình hơn ở đối soát / hoàn tiền tự động, giờ kết thúc + ghế trống trên suất, chọn giúp ghế, vé offline, song ngữ, công cụ nội bộ, tốc độ (trang chủ ~1,8 s so với Beta 6,0 s, CGV 4,0 s, Galaxy 3,8 s). Còn thiếu: Góc điện ảnh, chat Zalo / Messenger, eGift, ví điện tử.
 

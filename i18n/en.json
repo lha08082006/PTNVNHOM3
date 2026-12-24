@@ -30,7 +30,7 @@
       "ends ~$1"
     ],
     [
-      "^Tối đa (\\d+) điểm cho đơn này$",
+      "^Tối đa ([\\d.]+) điểm cho đơn này$",
       "Up to $1 points for this order"
     ],
     [
@@ -122,11 +122,11 @@
       "✓ Code $1: $2 off"
     ],
     [
-      "^Bạn chỉ còn (\\d+) điểm$",
+      "^Bạn chỉ còn ([\\d.]+) điểm$",
       "You only have $1 points"
     ],
     [
-      "^Điểm dùng tối đa (\\d+) điểm cho đơn này \\(không quá (\\d+)% giá trị đơn\\)\\.$",
+      "^Điểm dùng tối đa ([\\d.]+) điểm cho đơn này \\(không quá (\\d+)% giá trị đơn\\)\\.$",
       "You can use up to $1 points on this order (max $2% of the order value)."
     ],
     [
@@ -304,6 +304,74 @@
     [
       "^Phim (T13|T16|T18) không bán vé Trẻ em \\(dưới 13 tuổi\\)\\. (.+)$",
       "Rated $1: child tickets (under 13) are not available. {2}"
+    ],
+    [
+      "^Phim (K|T13|T16|T18): (.+) Mang giấy tờ có ngày sinh; khách không đủ điều kiện không được vào phòng chiếu và không được hoàn tiền\\.$",
+      "Rated $1. Bring ID showing your date of birth; guests who do not meet the age rule are not admitted and not refunded."
+    ],
+    [
+      "^Vé HSSV trực tuyến: đã xác minh thẻ, dùng đến (.+)\\.$",
+      "Online student tickets: card verified, valid until $1."
+    ],
+    [
+      "^Vé (.+) chỉ bán tại quầy, vui lòng mang giấy tờ đến rạp\\.$",
+      "{1} tickets are sold at the counter only; please bring ID."
+    ],
+    [
+      "^Vé ưu đãi: (.+)\\. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy\\.$",
+      "Concession ticket: $1. Bring your card; without it you pay the difference to the adult price at the counter."
+    ],
+    [
+      "^Vé ưu đãi: (.+)\\. Đã trả chênh lệch tại quầy\\.$",
+      "Concession ticket: $1. Difference already paid at the counter."
+    ],
+    [
+      "^Chi tiêu năm (\\d{4})$",
+      "Spending in $1"
+    ],
+    [
+      "^Giữ đến (\\d{2}/\\d{2}/\\d{4})$",
+      "Kept until $1"
+    ],
+    [
+      "^1 điểm = ([\\d.]+ ?đ) khi thanh toán; dùng tối đa (\\d+)% giá trị mỗi đơn\\.$",
+      "1 point = $1 at checkout; up to $2% of each order."
+    ],
+    [
+      "^trong năm (\\d{4}) để giữ hạng (.+) thêm một năm\\.$",
+      "in $1 to keep the {2} tier for another year."
+    ],
+    [
+      "^Hủy được đến (.+)$",
+      "Can be cancelled until $1"
+    ],
+    [
+      "^Đã hết hạn tự hủy vé lúc (.+)$",
+      "Self-cancellation closed at $1"
+    ],
+    [
+      "^Chỉ hủy được vé trước giờ chiếu ít nhất (\\d+) phút\\.$",
+      "Tickets can only be cancelled at least $1 minutes before the showtime."
+    ],
+    [
+      "^Bạn đã dùng hết (\\d+) lượt hủy vé của tháng này \\(hạng (.+)\\)\\.$",
+      "You have used all $1 cancellations for this month ({2} tier)."
+    ],
+    [
+      "^Lệnh hoàn được gửi trong tối đa (\\d+) giờ, tiền thường về sau 3–7 ngày làm việc\\.$",
+      "The refund is sent within $1 hours and usually arrives in 3–7 business days."
+    ],
+    [
+      "^Số tiền hoàn hiện là (.+)\\. Vui lòng xem lại trước khi xác nhận\\.$",
+      "The refund amount is now $1. Please review before confirming."
+    ],
+    [
+      "^Bạn đã hủy vé này và lệnh hoàn tiền đã được gửi\\. Thời gian tiền về tùy ngân hàng \\(thường 3–7 ngày làm việc\\)\\.(?: Đã trừ (.+) do điểm tích từ đơn này đã được dùng\\.)?$",
+      "You cancelled these tickets and the refund has been sent. Arrival time depends on your bank (usually 3–7 business days)."
+    ],
+    [
+      "^Bạn đã hủy vé này\\. Tiền đang được hoàn về nguồn bạn đã dùng để thanh toán\\.(?: Đã trừ (.+) do điểm tích từ đơn này đã được dùng\\.)?$",
+      "You cancelled these tickets. The refund is on its way to your original payment source."
     ]
   ],
   "strings": {
@@ -532,7 +600,7 @@
     "Mã giảm giá không hợp lệ hoặc đã hết lượt dùng.": "Invalid or fully used voucher code.",
     "Dùng điểm Beta Club": "Use Beta Club points",
     "Dùng điểm Beta Club (": "Use Beta Club points (",
-    "điểm · 1 điểm = 1.000 đ)": "points · 1 point = 1,000 đ)",
+    "điểm · 1 điểm =": "points · 1 point =",
     "Số điểm muốn dùng": "Points to use",
     "Phương thức thanh toán": "Payment method",
     "Chuyển khoản VietQR": "VietQR bank transfer",
@@ -718,7 +786,6 @@
     "Tổng cộng: ": "Total: ",
     "Điểm hiện có": "Points available",
     "Hạng": "Tier",
-    "Chi tiêu 12 tháng": "12-month spend",
     "Dùng để xét hạng": "Used to determine your tier",
     "Sắp hết hạn": "Expiring soon",
     "điểm hết hạn trong 30 ngày": "points expire within 30 days",
@@ -735,19 +802,9 @@
     "Chưa có điểm. Đặt vé để bắt đầu tích điểm.": "No points yet. Book tickets to start earning.",
     "Bạn đang ở hạng cao nhất.": "You're at the highest tier.",
     "Thành viên": "Member",
-    "BETA THÀNH VIÊN": "BETA MEMBER",
-    "BETA VIP": "BETA VIP",
-    "BETA VVIP": "BETA VVIP",
-    "1 điểm = 1.000 đ khi thanh toán; dùng tối đa 50% giá trị mỗi đơn.": "1 point = 1,000 đ at checkout; up to 50% of each order.",
     "Điểm được cộng khi đơn xuất vé, hết hạn sau 12 tháng (điểm sắp hết hạn được dùng trước).": "Points are added when tickets are issued and expire after 12 months (expiring points are used first).",
-    "Đơn không thành công (hủy, hoàn tiền) được trả lại điểm đã dùng.": "Points used on failed orders (cancelled, refunded) are returned.",
-    "Tháng sinh nhật: tặng 50 điểm, dùng trong 60 ngày (cập nhật ngày sinh ở Thông tin cá nhân).": "Birthday month: 50 bonus points, valid for 60 days (add your birthday in Personal Info).",
-    ": tích 5% tiền vé, 3% tiền bắp nước.": ": earn 5% on tickets, 3% on snacks.",
-    "(chi tiêu từ 2.000.000 đ/12 tháng): tích 7% tiền vé, 4% tiền bắp nước.": "(spend from 2,000,000 đ/12 months): earn 7% on tickets, 4% on snacks.",
-    "(chi tiêu từ 4.000.000 đ/12 tháng): tích 10% tiền vé, 5% tiền bắp nước.": "(spend from 4,000,000 đ/12 months): earn 10% on tickets, 5% on snacks.",
     "Chi tiêu thêm": "Spend",
     "để lên hạng": "more to reach",
-    "(tích 7% vé).": "(earn 7% on tickets).",
     "Tích": "Earn",
     "Cập Nhật Thông Tin Cá Nhân": "Update personal info",
     "Họ và tên": "Full name",
@@ -799,7 +856,6 @@
     "3. Tôi có thể mang đồ ăn bên ngoài vào rạp không?": "3. Can I bring outside food?",
     "4. Quy định độ tuổi T18, T16, T13, P là gì?": "4. What do the T18, T16, T13, P ratings mean?",
     "Quý khách yên tâm, hệ thống SePay tự động lưu trữ webhook và khớp giao dịch. Trong một số ít trường hợp ngân hàng chuyển mạch chậm (NAPAS trễ 1-2 phút), hệ thống sẽ cập nhật trạng thái đơn sang ĐÃ THANH TOÁN ngay khi nhận được tín hiệu. Bạn có thể nhập mã đơn BC... vào ô tra cứu ở trên để xem trạng thái đơn ngay lập tức.": "Don't worry — our system records every bank notification and matches it automatically. If the interbank network is slow (NAPAS delays of 1–2 minutes), your order switches to PAID as soon as the signal arrives. Enter your BC... order code above to check its status instantly.",
-    "Theo quy định chung của các cụm rạp, vé xem phim đã thanh toán thành công không thể hủy hoặc đổi sang suất chiếu khác khi suất chiếu đã diễn ra. Trong trường hợp có sự cố kỹ thuật từ phía phòng chiếu rạp, Beta Cinemas sẽ hoàn tiền 100% hoặc cấp voucher vé mới cho quý khách.": "Paid tickets cannot be cancelled or moved to another showtime once the show has started. If a technical problem occurs on our side, Beta Cinemas will refund 100% or issue a new ticket voucher.",
     "Để đảm bảo vệ sinh phòng chiếu và trải nghiệm tốt nhất cho tất cả khán giả, quý khách vui lòng không mang thức ăn có mùi hoặc đồ uống mua từ bên ngoài vào rạp.": "To keep halls clean and comfortable for everyone, please don't bring strong-smelling food or outside drinks.",
     "Kênh Liên Hệ Khẩn Cấp": "Urgent contact",
     "Chat Với BetaBot Đối Soát Giao Dịch & Hoàn Tiền Tức Thì →": "Chat with BetaBot for instant payment & refund help →",
@@ -933,7 +989,6 @@
     "Xác nhận mật khẩu": "Confirm password",
     "Tạo mật khẩu": "Create a password",
     "Tạo mật khẩu mới": "Create a new password",
-    "Dùng để đối chiếu độ tuổi xem phim": "Used to check movie age ratings",
     "Tạo tài khoản Beta Club để tích điểm và nhận ưu đãi": "Create a Beta Club account to earn points and get offers",
     "Thiết bị này được ghi nhớ đăng nhập 30 ngày": "This device stays signed in for 30 days",
     "Quên mật khẩu": "Forgot password",
@@ -1115,7 +1170,6 @@
     ". Thông tin cá nhân, điểm Beta Club, đánh giá, phim yêu thích bị xóa ngay. Đơn hàng và hóa đơn được giữ ở dạng ẩn danh (không còn tên, email, số điện thoại) do nghĩa vụ lưu chứng từ kế toán.": ". Personal details, Beta Club points, reviews and favourite movies are deleted immediately. Orders and invoices are kept in anonymised form (no name, email or phone number) because accounting records must be retained.",
     "Thắc mắc hoặc khiếu nại về dữ liệu cá nhân: gửi tại": "Questions or complaints about personal data: send them via",
     "3. Chính sách đổi trả & hoàn tiền": "3. Exchange & refund policy",
-    "Vé đã xuất thành công không đổi, không trả, trừ khi rạp hủy suất chiếu. Với các trường hợp lỗi thanh toán, hệ thống tự xử lý như sau:": "Issued tickets cannot be exchanged or returned unless the cinema cancels the showtime. Payment problems are handled automatically as follows:",
     "Trường hợp": "Case",
     "Cách xử lý": "What happens",
     "Chuyển đủ tiền trong 10 phút": "Full amount transferred within 10 minutes",
@@ -1241,6 +1295,86 @@
     "Yêu Cầu Hoàn Tiền / Báo Lỗi Thanh Toán - Beta Cinemas": "Refund Request / Payment Problem Report - Beta Cinemas",
     "Vui lòng hoàn tất ô xác minh \"Tôi không phải robot\" rồi gửi lại.": "Please complete the \"I am not a robot\" check, then submit again.",
     "Xác minh \"Tôi không phải robot\" không hợp lệ hoặc đã hết hạn. Vui lòng xác minh lại rồi gửi.": "The \"I am not a robot\" check is invalid or has expired. Please verify again, then submit.",
-    "Xác minh \"Tôi không phải robot\" không khớp với biểu mẫu này. Vui lòng tải lại trang.": "The \"I am not a robot\" check does not match this form. Please reload the page."
+    "Xác minh \"Tôi không phải robot\" không khớp với biểu mẫu này. Vui lòng tải lại trang.": "The \"I am not a robot\" check does not match this form. Please reload the page.",
+    "Suất chiếu đã bị rạp hủy.": "This showtime was cancelled by the cinema.",
+    "Suất chiếu đã bị rạp hủy": "Showtime cancelled by the cinema",
+    "Suất chiếu đã bị rạp hủy – tiền sẽ được hoàn.": "This showtime was cancelled by the cinema – you will be refunded.",
+    "Suất chiếu đã bị rạp hủy – tiền sẽ được hoàn": "Showtime cancelled by the cinema – you will be refunded",
+    "Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.": "The cinema cancelled this showtime, so your ticket is no longer valid. Tickets bought at the counter are refunded at the counter: bring your ticket or this order code to the box office to get your money back.",
+    "Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn này đến quầy vé của rạp để nhận lại tiền.": "Tickets bought at the counter are refunded at the counter: bring your ticket or this order code to the box office to get your money back.",
+    "Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.": "Tickets bought at the counter are refunded at the counter: bring your ticket or order code to the box office to get your money back.",
+    "Suất chiếu đã bị rạp hủy nên vé hết hiệu lực. Hệ thống đang tự hoàn toàn bộ số tiền về tài khoản bạn đã dùng để chuyển khoản, bạn không cần làm thêm thủ tục.": "The cinema cancelled this showtime, so your ticket is no longer valid. We are automatically refunding the full amount to the account you paid from. You do not need to do anything.",
+    "Suất chiếu đã bị rạp hủy nên đơn này dừng lại. Vui lòng không chuyển tiền; nếu bạn đã chuyển, hệ thống sẽ tự hoàn.": "The cinema cancelled this showtime, so this order has stopped. Please do not transfer any money; if you already have, it will be refunded automatically.",
+    "Đơn được lập tại quầy vé. Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.": "This order was made at the box office. Please pay at the counter before the seat hold runs out.",
+    "Vui lòng thanh toán với nhân viên quầy trước khi hết giờ giữ ghế.": "Please pay at the counter before the seat hold runs out.",
+    "Đang chờ thu tiền tại quầy": "Waiting for payment at the counter",
+    "Quầy vé đã hoàn tiền cho đơn này.": "The box office has refunded this order.",
+    "Chờ bạn nhận lại tiền tại quầy": "Refund ready to collect at the counter",
+    "Đã hoàn tại quầy": "Refunded at the counter",
+    "Đã nhận được tiền sau thời gian giữ ghế – tiền đang được hoàn": "Payment arrived after the seat hold ended – your money is being refunded",
+    "Tiền về sau thời gian giữ ghế": "Payment arrived after the seat hold ended",
+    "Đơn không thành công": "Order unsuccessful",
+    "Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.": "The seat hold ended and the seats were released, but we keep checking with the bank for 24 hours. If you already paid, your money will be refunded and we will notify you.",
+    "Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm \"Báo lỗi\" để CSKH kiểm tra sao kê.": "We checked with the bank and received no payment for this order. You can book again. If you are sure you were charged, tap \"Report a problem\" so our team can check the statement.",
+    "Suất chiếu sớm / đặc biệt không áp dụng vé ưu đãi.": "Concession tickets are not available for early or special screenings.",
+    "Mỗi tài khoản mua một vé HSSV cho mỗi suất. Mang thẻ khi vào rạp; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.": "One student ticket per account per show. Bring your card; without it you pay the difference to the adult price at the counter.",
+    "Mua vé HSSV trực tuyến: mang thẻ học sinh, sinh viên đến quầy xác minh một lần. Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "To buy student tickets online, have your student card verified once at the counter. Child and senior tickets are sold at the counter.",
+    "Ưu đãi HSSV của bạn đã hết hiệu lực trước ngày chiếu. Mang thẻ mới đến quầy để xác minh lại. Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "Your student discount expires before this show. Bring your new card to the counter to verify it again. Child and senior tickets are sold at the counter.",
+    "Trẻ em, người cao tuổi mua vé ưu đãi tại quầy.": "Child and senior tickets are sold at the counter.",
+    "Học sinh, sinh viên: mang thẻ đến quầy xác minh một lần để mua vé HSSV trực tuyến.": "Students: have your card verified once at the counter to buy student tickets online.",
+    "Mang thẻ học sinh, sinh viên đến quầy xác minh một lần để mua vé HSSV trực tuyến.": "Have your student card verified once at the counter to buy student tickets online.",
+    "Mỗi tài khoản mua trực tuyến một vé HSSV cho mỗi suất chiếu.": "Each account can buy one student ticket online per show.",
+    "Bổ sung số điện thoại ở trang Tài khoản trước khi đặt vé, để rạp liên hệ khi suất chiếu thay đổi.": "Add your phone number on the Account page before booking so the cinema can reach you if the show changes.",
+    "Giảm thẳng vào giá ghế thường và VIP (không áp dụng ghế đôi Sweetbox). Mua tại quầy kèm giấy tờ; học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy.": "Taken off standard and VIP seat prices (not Sweetbox couple seats). Buy at the counter with ID; students can buy online after verifying their card once at the counter.",
+    "Khách bị từ chối vì độ tuổi vẫn được soát lại trong khung giờ soát vé nếu bổ sung được giấy tờ hoặc có người giám hộ đi cùng (phim K).": "Guests refused because of age can be checked again during the ticket-check window if they provide ID or come with a guardian (K-rated films).",
+    "Vé ưu đãi": "Concession tickets",
+    "Trẻ em, người cao tuổi mua vé ưu đãi tại quầy và xuất trình giấy tờ. Học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy, mỗi tài khoản một vé cho mỗi suất. Khi vào rạp mà không có thẻ, khách trả phần chênh lệch với giá người lớn tại quầy.": "Child and senior tickets are sold at the counter with ID. Students can buy online after verifying their card once at the counter, one ticket per account per show. Without the card at entry, the guest pays the difference to the adult price at the counter.",
+    "Mang thẻ học sinh, sinh viên hoặc CCCD (dưới 22 tuổi, mua tại quầy)": "Bring a student card, or ID if under 22 (counter sales)",
+    "Từ 60 tuổi, xuất trình CCCD tại quầy": "Aged 60 and over, show ID at the counter",
+    "HẠNG THƯỜNG": "STANDARD TIER",
+    "HẠNG VIP": "VIP TIER",
+    "HẠNG VVIP": "VVIP TIER",
+    "Thường": "Standard",
+    ": tích 3% tiền vé, 10% tiền bắp nước, tự hủy vé 2 lần mỗi tháng.": ": earn 3% on tickets, 10% on snacks, cancel up to 2 orders a month.",
+    "(chi tiêu từ 3.000.000 đ trong năm): tích 5% tiền vé, 15% tiền bắp nước, tự hủy vé 3 lần mỗi tháng.": "(spend from 3,000,000 đ in a year): earn 5% on tickets, 15% on snacks, cancel up to 3 orders a month.",
+    "(chi tiêu từ 6.000.000 đ trong năm): tích 7% tiền vé, 15% tiền bắp nước, tự hủy vé 4 lần mỗi tháng.": "(spend from 6,000,000 đ in a year): earn 7% on tickets, 15% on snacks, cancel up to 4 orders a month.",
+    "Đủ mức chi tiêu thì lên hạng ngay và giữ hạng đến hết năm sau. Hết hạn mà chi tiêu của năm không đủ thì xuống một hạng.": "Reach the spending level to move up right away and keep the tier until the end of next year. If that year's spending falls short, you move down one tier.",
+    "Đơn không thành công (hủy, hoàn tiền) được trả lại điểm đã dùng, còn ít nhất 30 ngày sử dụng.": "Points used on failed orders (cancelled, refunded) are returned with at least 30 days of validity.",
+    "Tháng sinh nhật: nhận một combo tại quầy, mỗi năm một lần. Mang giấy tờ có ngày sinh; cần khai ngày sinh ở Thông tin cá nhân.": "Birthday month: get one free combo at the counter, once a year. Bring ID showing your date of birth; your birthday must be on file in Personal Info.",
+    "(tích 5% vé).": "(earn 5% on tickets).",
+    "(tích 7% vé).": "(earn 7% on tickets).",
+    "Muốn sửa ngày sinh, liên hệ Chăm sóc khách hàng.": "To change your date of birth, contact Customer Care.",
+    "Không bắt buộc. Khai để nhận combo tháng sinh nhật; lưu rồi chỉ Chăm sóc khách hàng sửa được.": "Optional. Add it to get a free combo in your birthday month; once saved, only Customer Care can change it.",
+    "Ngày sinh đã khai chỉ sửa được qua Chăm sóc khách hàng": "Your date of birth can only be changed by Customer Care",
+    "Ngày sinh (nếu muốn khai)": "Date of birth (optional)",
+    "Không bắt buộc. Khai để nhận combo tháng sinh nhật tại quầy": "Optional. Add it to get a free combo at the counter in your birthday month",
+    "Hủy vé": "Cancel tickets",
+    "Giữ vé": "Keep my tickets",
+    "Xác nhận hủy vé": "Confirm cancellation",
+    "Đang kiểm tra…": "Checking…",
+    "Bạn sẽ hủy cả đơn, gồm mọi ghế và combo chưa nhận. Hủy rồi không khôi phục được.": "You are cancelling the whole order, including all seats and uncollected combos. This cannot be undone.",
+    "Số tiền hoàn": "Refund amount",
+    "Đã trừ do điểm tích từ đơn này đã được dùng": "Deducted because points earned on this order were already used",
+    "Điểm được trả lại": "Points returned",
+    "Điểm tích từ đơn bị thu hồi": "Points earned on this order taken back",
+    "Lượt hủy còn lại tháng này": "Cancellations left this month",
+    "Khách tự hủy vé": "Cancelled by customer",
+    "Đã hủy vé – tiền đang được hoàn": "Tickets cancelled – refund in progress",
+    "Vé mua tại quầy không hủy trực tuyến được.": "Tickets bought at the counter cannot be cancelled online.",
+    "Chỉ hủy được đơn đã thanh toán và còn hiệu lực.": "Only paid, valid orders can be cancelled.",
+    "Suất chiếu đã bị rạp hủy. Tiền của đơn được hoàn tự động, bạn không cần hủy vé.": "The cinema cancelled this showtime. Your order is refunded automatically, no need to cancel.",
+    "Vé đã được soát nên không hủy được.": "The ticket has been scanned and cannot be cancelled.",
+    "Combo của đơn đã được giao nên không hủy được.": "The combo has been collected, so this order cannot be cancelled.",
+    "Đơn đã thu chênh lệch vé ưu đãi tại quầy nên không hủy trực tuyến được.": "A concession difference was paid at the counter, so this order cannot be cancelled online.",
+    "Đơn vừa được xử lý ở nơi khác. Tải lại trang để xem.": "This order was just updated elsewhere. Reload the page.",
+    "Vé đã xuất không đổi sang suất khác. Thành viên tự hủy được vé mua trực tuyến theo các điều kiện sau:": "Issued tickets cannot be moved to another showtime. Members can cancel tickets bought online under these conditions:",
+    "Còn ít nhất": "At least",
+    "45 phút": "45 minutes",
+    "tới giờ chiếu, chưa vé nào được soát và chưa nhận combo. Vé mua tại quầy không hủy trực tuyến.": "before the showtime, with no ticket scanned and no combo collected. Counter tickets cannot be cancelled online.",
+    "Mỗi tháng hạng Thường được hủy 2 lần, VIP 3 lần, VVIP 4 lần. Đơn do rạp hủy suất không tính vào số lần này.": "Each month Standard members can cancel 2 orders, VIP 3 and VVIP 4. Showtimes cancelled by the cinema do not count.",
+    "Hủy cả đơn tại trang chi tiết đơn hàng. Tiền được hoàn về nguồn đã thanh toán.": "Cancel the whole order on the order page. The refund goes back to the original payment source.",
+    "Điểm đã dùng được trả lại, còn ít nhất 30 ngày sử dụng. Điểm tích từ đơn bị thu hồi; nếu bạn đã dùng số điểm đó thì phần thiếu trừ vào tiền hoàn, 1 điểm bằng 1 đồng.": "Points you used are returned with at least 30 days of validity. Points earned on the order are taken back; if you already spent them, the shortfall is deducted from the refund at 1 đ per point.",
+    "Rạp hủy suất chiếu thì bạn được hoàn toàn bộ tiền. Với các trường hợp lỗi thanh toán, hệ thống tự xử lý như sau:": "If the cinema cancels the showtime you get a full refund. Payment problems are handled automatically as follows:",
+    "Thành viên tự hủy được vé mua trực tuyến ở trang chi tiết đơn hàng, trước giờ chiếu ít nhất 45 phút, khi vé chưa được soát và chưa nhận combo. Mỗi tháng được hủy 2, 3 hoặc 4 lần tùy hạng Thường, VIP, VVIP. Tiền hoàn về nguồn đã thanh toán. Nếu rạp hủy suất chiếu, bạn được hoàn toàn bộ tiền.": "Members can cancel tickets bought online on the order page, at least 45 minutes before the showtime, if no ticket was scanned and no combo collected. You can cancel 2, 3 or 4 times a month depending on your tier (Standard, VIP, VVIP). Refunds go back to the original payment source. If the cinema cancels the showtime, you get a full refund."
   }
 }
