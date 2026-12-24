@@ -1962,23 +1962,46 @@ async function loadUnmatched() {
   const box = document.getElementById('kt-unmatched');
   try {
     const r = await api('admin?action=unmatched_list');
-    box.innerHTML = r.rows.length ? `<table><thead><tr><th>Thời điểm</th><th>Mã GD</th><th>Số tiền</th><th>Nội dung khách ghi</th><th>Phiếu CSKH</th></tr></thead><tbody>${
+    box.innerHTML = r.rows.length ? `<table><thead><tr><th>Thời điểm</th><th>Mã GD</th><th>Số tiền</th><th>Nội dung khách ghi</th><th>Xử lý</th></tr></thead><tbody>${
       r.rows.map(x => `<tr class="${x.resolved ? 'inactive' : 'flag'}"><td>${t(x.transaction_date)}</td><td class="mono">${esc(x.reference_code)}<div class="hint">${esc(x.gateway || '')}</div></td><td><b>${vnd(x.amount)}</b></td>
-            <td>${esc(x.content || '')}</td><td>${x.ticket_code ? `<span class="mono">${esc(x.ticket_code)}</span> ${pill(x.resolved ? 'Đã xử lý' : 'Đang xử lý', x.resolved ? 'ok' : 'warn')}${x.ticket_note ? `<div class="hint">${esc(x.ticket_note)}</div>` : ''}` : '<span class="hint">chưa có phiếu</span>'}</td></tr>`).join('')}</tbody></table>`
+            <td>${esc(x.content || '')}</td><td>${x.ticket_code ? `<span class="mono">${esc(x.ticket_code)}</span> ${pill(x.resolved ? 'Đã xử lý' : 'Chờ xử lý', x.resolved ? 'ok' : 'warn')}${x.ticket_note ? `<div class="hint">${esc(x.ticket_note)}</div>` : ''}` : '<span class="hint">chưa có phiếu</span>'}${x.resolved || !can('refund.pay') ? '' : `<div class="toolbar"><button type="button" class="btn ok" data-ref="${esc(x.reference_code)}" data-on-click="attachTx(this.dataset.ref)">Gắn vào đơn</button><button type="button" class="btn" data-ref="${esc(x.reference_code)}" data-on-click="closeTx(this.dataset.ref)">Ghi kết quả</button></div>`}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Không có khoản tiền nào không khớp đơn trong 30 ngày.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
+async function loadDayReport() {
+  const box = document.getElementById('kt-report');
+  try {
+    const r = (await api('admin?action=day_report_list')).reports[0];
+    box.innerHTML = r ? `<details class="board-past"><summary>Tổng kết ngày ${esc(r.date.split('-').reverse().join('/'))}: ${r.matched} khoản khớp, ${r.duplicates} thu trùng, ${r.mismatched.length} lệch, ${r.exceptions} chờ xử lý</summary><p style="white-space: pre-line;">${esc(r.message)}</p><p class="hint">Lập lúc ${t(r.created_at)}${r.sent ? ' · đã gửi email cho Kế toán' : ' · chưa gửi được email'}</p></details>`
+      : '<p class="hint">Chưa có báo cáo tổng kết ngày. Hệ thống tự lập vào sáng hôm sau.</p>';
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+function runDayReport() { return act(async () => { await post('day_report_run', {}); await Promise.all([loadDayReport(), loadUnmatched()]); }, 'Đã lập báo cáo ngày hôm qua'); }
+function attachTx(ref) { return act(async () => {
+  const code = await uiPrompt({ title: 'Gắn khoản tiền vào đơn', body: 'Mã giao dịch ' + ref + '. Đơn còn giữ ghế thì được xuất vé; đơn đã hết hạn thì tiền được hoàn ngay.', label: 'Mã đơn (BC…)', required: true, confirmLabel: 'Gắn vào đơn' });
+  if (code === null) return CANCEL;
+  const r = await post('unmatched_attach', { reference_code: ref, order_code: code });
+  await loadUnmatched(); loadAccSummary();
+  toast('Đơn ' + r.order_code + ': ' + r.status_label);
+}); }
+function closeTx(ref) { return act(async () => {
+  const note = await uiPrompt({ title: 'Ghi kết quả xử lý', body: 'Mã giao dịch ' + ref + '. Dùng khi không gắn được với đơn nào, ví dụ đã trả lại người chuyển kèm số chứng từ.', label: 'Kết quả xử lý', multiline: true, required: true, minlength: 5, confirmLabel: 'Đóng ngoại lệ' });
+  if (note === null) return CANCEL;
+  await post('unmatched_close', { reference_code: ref, note });
+  await loadUnmatched(); loadAccSummary();
+}, 'Đã đóng ngoại lệ'); }
+
 // Phần nặng (sổ ngày, tiền không khớp, hóa đơn) chỉ tải khi đang mở tab Kế toán và tối đa 1 lần mỗi phút
 let ktHeavyAt = 0;
-const REASON_VI = { LATE: 'Chuyển sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền', HUY_SUAT: 'Rạp hủy suất chiếu' };
+const REASON_VI = { LATE: 'Tiền về sau hạn giữ ghế', SEAT_TAKEN: 'Ghế đã bán cho khách khác', NEAR_SHOWTIME: 'Sát giờ chiếu', SHORT: 'Chuyển thiếu, hết giờ', EXCESS: 'Chuyển thừa', DUPLICATE: 'Chuyển trùng', MISMATCH: 'Sai số tiền', HUY_SUAT: 'Rạp hủy suất chiếu' };
 const reasonVi = (k) => REASON_VI[k] || k || '';
 // Nguyên tắc 2 người: người gửi hồ sơ sang Kế toán không được tự duyệt chi (máy chủ cũng chặn)
 const mineSent = (r) => !!r && ((r.review_log || []).filter(x => x.role === 'NHÂN VIÊN').pop() || {}).actor_id === (ME && ME.id);
 function renderKetoan() {
   if (can('report.view') && tab === 'ketoan') {
     loadAccSummary();
-    if (Date.now() - ktHeavyAt > 60000) { ktHeavyAt = Date.now(); loadInvoices(); loadDays(); loadUnmatched(); loadShifts(); loadCounterRefunds(); }
+    if (Date.now() - ktHeavyAt > 60000) { ktHeavyAt = Date.now(); loadInvoices(); loadDays(); loadUnmatched(); loadDayReport(); loadShifts(); loadCounterRefunds(); }
   }
   setTimeout(ktSync);
   const rf = overview.refunds.filter(r => r.status === 'CS_APPROVED')
@@ -2115,8 +2138,8 @@ function renderIt() {
   document.getElementById('config').innerHTML = [
     ['Giữ ghế (Seat Lock)', m(c.HOLD_MS)], ['Chờ Webhook', m(c.WEBHOOK_WAIT_MS)], ['Short Polling', `${m(c.SHORT_POLL_MS)}/lần × ${c.SHORT_POLL_COUNT}`],
     ['Final Check', m(c.FINAL_CHECK_MS) + '/lần'], ['Lịch tra cứu Tầng 1', overview.schedule.map(s => m(s.at)).join(' · ') + ' · 10 phút (chốt)'],
-    ['Job Tầng 2 / gửi lại Refund', m(c.JOB_MS) + '/lần'], ['Cửa sổ ScanList', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
-    ['Cấp vé bù khi còn', '≥ ' + m(c.MIN_BEFORE_SHOW_MS) + ' trước giờ chiếu'], ['Cảnh báo khi API lỗi liên tiếp', c.ALERT_CONSECUTIVE_ERRORS + ' lần']
+    ['Đối soát 30 phút đầu', m(c.EARLY_JOB_MS) + '/lần'], ['Đối soát sau đó / gửi lại Refund', m(c.JOB_MS) + '/lần'], ['Cửa sổ ScanList', m(c.SCAN_WINDOW_MS)], ['Hạn tự hoàn', m(c.REFUND_DEADLINE_MS)],
+    ['Cảnh báo khi API lỗi liên tiếp', c.ALERT_CONSECUTIVE_ERRORS + ' lần']
   ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
   document.getElementById('orders').innerHTML = !overview.orders.length ? '<div class="empty">Chưa có đơn hàng nào.</div>' : `<table><thead><tr><th>Mã đơn</th><th>Trạng thái</th><th>Ghế</th><th>Giá trị</th><th>Đã nhận</th><th>Tạo lúc</th></tr></thead><tbody>${
     overview.orders.map(o => `<tr class="clickable" tabindex="0" aria-label="Mở đơn ${esc(o.code)}" data-on-click="openOrder('${esc(o.code)}')" data-on-keydown="openOrderKey(event, '${esc(o.code)}')"><td class="mono">${esc(o.code)}</td><td>${pill(o.label, STATUS_TONE[o.status])}</td><td>${esc((o.seats || []).join(', '))}</td><td>${vnd(o.total)}</td><td>${vnd(o.paid_amount)}</td><td>${t(o.created_at)}</td></tr>`).join('')
@@ -2131,7 +2154,7 @@ const logTable = (logs) => logs.length ? `<table><thead><tr><th>Thời điểm</
 
 const runJob = (force) => act(async () => {
   if (force && !(await uiConfirm({ title: 'Kiểm tra ngay mọi đơn hết hạn giữ ghế?', confirmLabel: 'Chạy ngay',
-    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn EXPIRED mà không chờ tới lịch – có thể tự cấp vé bù hoặc tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
+    body: 'Hệ thống tra cứu ngân hàng cho mọi đơn EXPIRED mà không chờ tới lịch – có thể tự tạo lệnh hoàn tiền. Thường chỉ dùng khi xử lý sự cố.' }))) return CANCEL;
   const r = await post('run_job', { force });
   document.getElementById('job-result').textContent = `Đã quét ${r.pending} đơn chờ thanh toán, ${r.expired} đơn hết hạn giữ ghế, ${r.refunds} lệnh hoàn. ${r.changed.length ? 'Thay đổi: ' + r.changed.join(' | ') : 'Không có thay đổi.'}`;
   return r;

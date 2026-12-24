@@ -91,7 +91,7 @@ Phải tự làm trên các dịch vụ bên ngoài, code không làm thay đư�
   - [ ] Chuyển đủ → vé xuất trong vài giây, có email, QR soát được 1 lần ở tab Quầy.
   - [ ] Chuyển thiếu, chờ hết 10 phút → hồ sơ hoàn tiền SHORT, tiền về trong 24 giờ.
   - [ ] Chuyển thừa → vẫn có vé + hồ sơ hoàn EXCESS.
-  - [ ] Chuyển sau khi hết 10 phút → cấp vé bù (ghế còn) hoặc hoàn tiền.
+  - [ ] Chuyển sau khi hết 10 phút → tự hoàn tiền, không xuất vé.
   - [ ] Hồ sơ hoàn tiền thủ công: CSKH gửi → Kế toán trả về → gửi lại → chi → hoàn tất.
 - [ ] Rà lại nội dung `policy.html` (điều khoản, bảo mật, hoàn tiền) với người phụ trách pháp lý/kế toán trước khi công bố.
 - [ ] Gửi `https://<tên-miền>/sitemap.xml` lên Google Search Console.

@@ -188,36 +188,58 @@ async function test(name, fn) {
     return c;
   };
 
-  await test('Tầng 2: tiền về muộn, ghế còn trống -> cấp vé bù', async () => {
+  await test('Đợt 13 (ĐX-13): tiền về khi đơn không còn giữ ghế -> hoàn ngay, không cấp vé bù, ghế bán lại được', async () => {
     const c = await paidButExpired(['B1']);
-    const o = await sim('SHIFT', c, { minutes: 30 }); // tới chu kỳ Job 30 phút, cổng đã báo SUCCESS
-    assert.strictEqual(o.status, 'CONFIRMED_LATE', JSON.stringify(o));
-    assert.strictEqual((await refundsOf(c)).length, 0);
-    const held = await Store.find('seat_holds', { showtime_key: (await Store.one('orders', { code: c })).showtime_key, seat_id: 'B1' }, { order: null });
-    assert.strictEqual(held.length, 1);
-    assert.strictEqual(held[0].status, 'SOLD');
+    const o = await sim('SHIFT', c, { minutes: 30 }); // cổng đã báo SUCCESS, ghế B1 vẫn trống
+    assert.strictEqual(o.status, 'REFUNDED', JSON.stringify(o));
+    assert.strictEqual(o.has_ticket, false);
+    const rf = await refundsOf(c);
+    assert.deepStrictEqual(rf.map(r => [r.reason, r.status]), [['LATE', 'DONE']]);
+    assert.strictEqual(Number(rf[0].amount), Number(o.total));
+    assert.ok(o.notifications.some(n => n.title === 'Đã nhận được tiền sau thời gian giữ ghế – tiền đang được hoàn' && /3–7 ngày/.test(n.message)), JSON.stringify(o.notifications));
+    assert.strictEqual((await sim('OK', await newOrder(['B1']))).status, 'CONFIRMED');
+    // Ghế đã bán cho khách khác: cũng hoàn đúng một lần
+    const c2 = await paidButExpired(['B2']);
+    assert.strictEqual((await sim('OK', await newOrder(['B2']))).status, 'CONFIRMED');
+    assert.strictEqual((await sim('SHIFT', c2, { minutes: 30 })).status, 'REFUNDED');
+    assert.strictEqual((await refundsOf(c2)).length, 1);
   });
 
-  await test('Tầng 2: ghế đã bán cho khách khác -> hoàn tiền SEAT_TAKEN', async () => {
-    const c = await paidButExpired(['B2']);
-    const other = await newOrder(['B2']); // ghế đã được nhả khi đơn hết hạn
+  await test('Đợt 13 (ĐX-07): đơn vừa hết hạn được đối soát 2 phút/lần, sau 30 phút thì 30 phút/lần', async () => {
+    const c = await newOrder(['B3']);
+    await Store.update('orders', { code: c }, { reported_at: new Date().toISOString() }); // khách đã báo lỗi -> chưa rõ kết quả
+    assert.strictEqual((await sim('SHIFT', c, { minutes: 11 })).status, 'EXPIRED');
+    const scans = async () => (await Store.find('gateway_logs', { order_code: c, phase: 'JOB_30M' }, { limit: 100 })).length;
+    const at = async (min) => { const n = await scans(); const o = await Store.one('orders', { code: c }); await require('../lib/flow').tick(o, {}, new Date(new Date(o.expired_at).getTime() + min * 60000)); return (await scans()) - n; };
+    assert.strictEqual(await at(1), 0);
+    assert.strictEqual(await at(2.1), 1);
+    assert.strictEqual(await at(3), 0);
+    assert.strictEqual(await at(4.2), 1);
+    assert.strictEqual(await at(32), 0); // hết 30 phút đầu: chờ đủ chu kỳ 30 phút
+    assert.strictEqual(await at(35), 1);
+  });
+
+  await test('Đợt 13 (ĐX-12): quá 24 giờ không có tiền -> FAILED, báo khách; tiền đến sau đó vẫn được hoàn', async () => {
+    const c = await newOrder(['B6']);
+    await Store.update('orders', { code: c }, { reported_at: new Date().toISOString() });
+    assert.strictEqual((await sim('SHIFT', c, { minutes: 11 })).status, 'EXPIRED');
+    const o = await sim('SHIFT', c, { minutes: 24 * 60 + 1 });
+    assert.strictEqual(o.status, 'FAILED', JSON.stringify(o));
+    assert.strictEqual(o.notifications.filter(n => n.event === 'FAILED').length, 1);
+    assert.strictEqual((await sim('LATE', c)).status, 'REFUNDED');
+    assert.deepStrictEqual((await refundsOf(c)).map(r => r.reason), ['LATE']);
+  });
+
+  await test('Đợt 13: đơn chờ thanh toán đã mất ghế mà tiền mới về -> hoàn tiền, không bán trùng ghế', async () => {
+    const c = await newOrder(['C1']);
+    const o = await Store.one('orders', { code: c });
+    // Máy chủ không ai gọi tới lúc hết hạn: đơn vẫn PENDING, ghế quá hạn đã sang tay khách khác
+    await Store.remove('seat_holds', { order_id: o.id });
+    const other = await newOrder(['C1']);
     assert.strictEqual((await sim('OK', other)).status, 'CONFIRMED');
-    const o = await sim('SHIFT', c, { minutes: 30 });
-    assert.strictEqual(o.status, 'REFUNDED', JSON.stringify(o));
-    const rf = await refundsOf(c);
-    assert.strictEqual(rf.length, 1);
-    assert.strictEqual(rf[0].reason, 'SEAT_TAKEN');
-    assert.strictEqual(rf[0].status, 'DONE');
-    assert.strictEqual(Number(rf[0].amount), Number((await Store.one('orders', { code: c })).total));
-  });
-
-  await test('Tầng 2: còn dưới 30 phút trước giờ chiếu -> hoàn tiền NEAR_SHOWTIME', async () => {
-    const c = await paidButExpired(['B3']);
-    await sim('SHOWTIME', c, { minutes: 20 });
-    const o = await sim('SHIFT', c, { minutes: 30 });
-    assert.strictEqual(o.status, 'REFUNDED', JSON.stringify(o));
-    const rf = await refundsOf(c);
-    assert.deepStrictEqual(rf.map(r => [r.reason, r.status]), [['NEAR_SHOWTIME', 'DONE']]);
+    assert.strictEqual((await sim('OK', c)).status, 'REFUNDED');
+    const held = await Store.find('seat_holds', { showtime_key: o.showtime_key, seat_id: 'C1' }, { order: null });
+    assert.deepStrictEqual(held.map(h => [h.order_id, h.status]), [[(await Store.one('orders', { code: other })).id, 'SOLD']]);
   });
 
   await test('Tầng 2: chuyển tiền sau khi hết giờ giữ ghế -> hoàn tiền LATE', async () => {
@@ -227,18 +249,18 @@ async function test(name, fn) {
     assert.deepStrictEqual((await refundsOf(c)).map(r => r.reason), ['LATE']);
   });
 
-  await test('Khách đã hủy đơn rồi vẫn chuyển tiền -> cấp vé bù hoặc tự hoàn, không mất tiền', async () => {
+  await test('Khách đã hủy đơn rồi vẫn chuyển tiền -> tự hoàn, không mất tiền', async () => {
     const cancel = async (c) => {
       const x = await call('order-action', { method: 'POST', query: { action: 'cancel', code: c }, token: tokB });
       assert.strictEqual(x.status, 200, JSON.stringify(x.data));
     };
-    // Chuyển đủ ngay trong 10 phút giữ ghế ban đầu, ghế còn trống -> cấp vé bù ("Cứu vé trước")
+    // Chuyển đủ ngay trong 10 phút giữ ghế ban đầu, ghế còn trống -> vẫn hoàn tiền vì đơn không còn giữ ghế
     const c1 = await newOrder(['B7']);
     await cancel(c1);
     const o1 = await sim('LATE', c1);
-    assert.strictEqual(o1.status, 'CONFIRMED_LATE', JSON.stringify(o1.history));
-    assert.strictEqual(o1.has_ticket, true);
-    // Ghế đã bị người khác mua sau khi hủy -> hoàn tiền ("Hoàn tiền sau")
+    assert.strictEqual(o1.status, 'REFUNDED', JSON.stringify(o1.history));
+    assert.strictEqual(o1.has_ticket, false);
+    // Ghế đã bị người khác mua sau khi hủy -> cũng hoàn tiền
     const c2 = await newOrder(['B8']);
     await cancel(c2);
     await sim('SEAT_TAKEN', c2);
@@ -2315,6 +2337,43 @@ async function test(name, fn) {
       assert.ok(Flow12.TIER1_SCHEDULE.every(x => x.at < 8 * 60000));
     } finally { ok12(await qt.post({ action: 'param_save', values: { GIU_GHE_PHUT: 10, GIA_TRI_DIEM: 1000 } })); }
     assert.strictEqual(Set12.get('GIU_GHE_PHUT'), 10);
+  });
+
+  await test('Đợt 13 (ĐX-14): tổng kết ngày – bổ sung khoản mất webhook, khoản lệch, ngoại lệ; Kế toán gắn đơn / ghi kết quả', async () => {
+    const [kt, cs] = [await as12('ketoan'), await as12('cskh')];
+    const Gw = require('../lib/gateway'), DR = require('../lib/day-report');
+    const u = await regis12(8);
+    const st = await show12({ room: 'Phòng 27', price_standard: 80000 });
+    const mk = async (seat) => (await call('create-order', { method: 'POST', token: u.token, body: { showtime_id: st.id, seats: [seat] } })).data;
+    const y = CDB7.addDays(CDB7.vnToday(), -1);
+    const row = (ref, amount, content, hh) => ({ referenceCode: ref, transferAmount: amount, content, transferType: 'in', transactionDate: y + ' ' + hh, gateway: 'MB', accountNumber: '1' });
+    const lost = await mk('A1'); // khách hủy đơn, webhook bị mất
+    await call('order-action', { method: 'POST', token: u.token, query: { action: 'cancel', code: lost.code } });
+    await Store.insert('bank_transactions', { gateway: 'MB', transaction_date: CDB7.vnIso(y, '09:00'), content: 'x', code: null, transfer_type: 'in', amount: 50000, reference_code: 'DR-LECH', result: 'MATCHED', raw: {} });
+    const real = Gw.statement;
+    Gw.statement = async () => [row('DR-MAT', lost.total, lost.code, '10:00:00'), row('DR-LA', 80000, 'tien ve xem phim', '11:00:00'), row('DR-LA2', 33000, 'chuyen nham', '12:00:00'), row('DR-LECH', 55000, 'x', '09:00:00')];
+    let rep;
+    try { rep = ok12(await kt.post({ action: 'day_report_run' })).report; } finally { Gw.statement = real; }
+    assert.strictEqual(rep.date, y);
+    assert.deepStrictEqual(rep.statement, { total: 4, recovered: 3 });
+    assert.deepStrictEqual(rep.mismatched.map(m => m.reference_code), ['DR-LECH']);
+    assert.ok(rep.message.includes('DR-LA:'), rep.message);
+    assert.ok(['REFUNDED', 'REFUND_REQUESTED', 'MANUAL_REVIEW'].includes((await Store.one('orders', { code: lost.code })).status), 'khoản mất webhook được hoàn');
+    assert.strictEqual((await DR.run()).skipped, true, 'mỗi ngày một báo cáo');
+    assert.strictEqual(ok12(await kt.get('day_report_list')).reports[0].date, y);
+
+    // Gắn vào đơn còn giữ ghế -> xuất vé; gắn lần hai bị chặn
+    const o = await mk('A2');
+    assert.strictEqual((await cs.post({ action: 'unmatched_attach', reference_code: 'DR-LA', order_code: o.code })).status, 403);
+    assert.strictEqual((await kt.post({ action: 'unmatched_attach', reference_code: 'DR-LA', order_code: 'BC0000000000' })).status, 404);
+    assert.strictEqual(ok12(await kt.post({ action: 'unmatched_attach', reference_code: 'DR-LA', order_code: o.code })).status, 'CONFIRMED');
+    assert.strictEqual((await kt.post({ action: 'unmatched_attach', reference_code: 'DR-LA', order_code: o.code })).status, 409);
+    // Không tìm được đơn -> phải ghi kết quả mới đóng được
+    assert.strictEqual((await kt.post({ action: 'unmatched_close', reference_code: 'DR-LA2', note: 'x' })).status, 400);
+    ok12(await kt.post({ action: 'unmatched_close', reference_code: 'DR-LA2', note: 'Đã trả lại người chuyển, chứng từ PC-01' }));
+    assert.strictEqual(ok12(await kt.get('unmatched_list')).rows.find(x => x.reference_code === 'DR-LA2').resolved, true);
+    const again = await DR.run({ force: true });
+    assert.ok(!/DR-LA2?:/.test(again.message), 'ngoại lệ đã đóng không còn trong báo cáo');
   });
 
   for (const [ok, name] of results) console.log(ok, name);

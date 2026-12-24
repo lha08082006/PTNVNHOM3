@@ -8,14 +8,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 
 const EXPLAIN = {
   PENDING: 'Đơn đang trong thời gian giữ ghế. Hệ thống tự kiểm tra với cổng thanh toán, bạn không cần thao tác thêm sau khi chuyển khoản.',
-  EXPIRED: 'Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng 30 phút/lần trong 24 giờ. Nếu tiền đã bị trừ: còn ghế và còn ít nhất 30 phút trước giờ chiếu thì bạn được cấp vé bù, nếu không thì được hoàn tiền tự động.',
+  EXPIRED: 'Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.',
   CONFIRMED: 'Thanh toán đã được xác nhận và vé điện tử đã được xuất.',
   CONFIRMED_LATE: 'Giao dịch được ghi nhận trễ nhưng tiền vào trước hạn giữ ghế và ghế vẫn còn trống, nên hệ thống đã cấp vé bù cho bạn.',
   REFUND_REQUESTED: 'Không thể cấp vé cho đơn này nên hệ thống đang tự gửi lệnh hoàn tiền về tài khoản bạn đã dùng để chuyển khoản (tối đa 24 giờ). Bạn không cần điền form hay gọi CSKH.',
   REFUNDED: 'Lệnh hoàn tiền đã được gửi. Thời gian tiền về tài khoản tùy ngân hàng (thường 3–7 ngày làm việc).',
   MANUAL_REVIEW: 'Hệ thống chưa thể tự hoàn tiền cho đơn này. Vui lòng điền biểu mẫu nhận hoàn tiền để CSKH đối chiếu và chuyển Kế toán hoàn tiền thủ công (3–7 ngày làm việc).',
   CANCELLED: 'Đơn đã hủy và không ghi nhận giao dịch nào. Nếu bạn chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.',
-  FAILED: 'Cổng thanh toán báo giao dịch thất bại, bạn không bị trừ tiền.'
+  FAILED: 'Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm "Báo lỗi" để CSKH kiểm tra sao kê.'
 };
 // Suất bị rạp hủy và đơn mua tại quầy có lời giải thích riêng (không hướng dẫn chuyển khoản / điền biểu mẫu)
 function explainOf(o) {
@@ -68,7 +68,7 @@ function render(o) {
   const tone = Pay.statusTone(o.status);
   const refunds = o.refunds || [];
   const reported = o.tickets && o.tickets.some(t => t.type === 'PAYMENT_REPORT');
-  const canReport = o.channel !== 'QUAY' && ['PENDING', 'EXPIRED', 'CANCELLED'].includes(o.status) && !reported;
+  const canReport = o.channel !== 'QUAY' && ['PENDING', 'EXPIRED', 'CANCELLED', 'FAILED'].includes(o.status) && !reported;
   const history = (o.history || []).slice().reverse();
 
   root.innerHTML = `

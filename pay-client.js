@@ -141,7 +141,7 @@ const Pay = {
   // Hủy đơn sau khi khách xác nhận; xong thì mở trang theo dõi đơn
   async confirmCancel(code, btn) {
     if (!code) return;
-    if (!confirm('Hủy đơn ' + code + ' và nhả ghế ngay?\n\nChỉ hủy khi bạn CHƯA chuyển khoản. Nếu lỡ đã chuyển, hệ thống vẫn tự cấp vé bù hoặc hoàn tiền.')) return;
+    if (!confirm('Hủy đơn ' + code + ' và nhả ghế ngay?\n\nChỉ hủy khi bạn CHƯA chuyển khoản. Nếu lỡ đã chuyển, hệ thống sẽ tự hoàn tiền.')) return;
     if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Đang hủy…'; }
     try {
       await Pay.cancelOrder(code);

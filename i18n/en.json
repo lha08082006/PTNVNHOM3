@@ -1256,6 +1256,11 @@
     "Đang chờ thu tiền tại quầy": "Waiting for payment at the counter",
     "Quầy vé đã hoàn tiền cho đơn này.": "The box office has refunded this order.",
     "Chờ bạn nhận lại tiền tại quầy": "Refund ready to collect at the counter",
-    "Đã hoàn tại quầy": "Refunded at the counter"
+    "Đã hoàn tại quầy": "Refunded at the counter",
+    "Đã nhận được tiền sau thời gian giữ ghế – tiền đang được hoàn": "Payment arrived after the seat hold ended – your money is being refunded",
+    "Tiền về sau thời gian giữ ghế": "Payment arrived after the seat hold ended",
+    "Đơn không thành công": "Order unsuccessful",
+    "Đơn đã hết giờ giữ ghế và ghế đã được nhả, nhưng hệ thống vẫn tự đối soát với ngân hàng trong 24 giờ. Nếu bạn đã chuyển tiền, khoản tiền sẽ được hoàn lại và bạn sẽ nhận được thông báo.": "The seat hold ended and the seats were released, but we keep checking with the bank for 24 hours. If you already paid, your money will be refunded and we will notify you.",
+    "Hệ thống đã đối soát với ngân hàng và không nhận được tiền cho đơn này. Bạn có thể đặt vé lại. Nếu chắc chắn đã bị trừ tiền, hãy bấm \"Báo lỗi\" để CSKH kiểm tra sao kê.": "We checked with the bank and received no payment for this order. You can book again. If you are sure you were charged, tap \"Report a problem\" so our team can check the statement."
   }
 }
