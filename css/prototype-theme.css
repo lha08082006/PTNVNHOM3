@@ -608,6 +608,38 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
 .slot-kind { margin: 0 0 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
 .slot-kind span { color: var(--slate-600); font-weight: 400; }
 
+/* Khung trang nội dung (giá vé, tin tức, thuê rạp, chính sách, hỗ trợ): cùng bề ngang với đầu trang */
+.page { padding-top: 28px; padding-bottom: 56px; }
+.page-title { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
+.page-lead { max-width: 75ch; margin: 4px 0 20px; color: var(--slate-600); font-size: var(--fs-md); line-height: 1.6; }
+.panel { padding: 20px 24px; margin-bottom: 16px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+.panel > h2 { margin: 0 0 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.35 var(--font-main); }
+.panel > h2 + .m { max-width: 80ch; margin-bottom: 12px; }
+
+/* Bảng của khách: trên điện thoại mỗi hàng thành một thẻ, tên cột lấy từ data-label (không phải kéo ngang) */
+.rtable { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.rtable th, .rtable td { padding: 11px 12px; border-bottom: 1px solid var(--slate-200); text-align: left; }
+.rtable th { background: var(--slate-100); color: var(--slate-700); font-size: var(--fs-xs); font-weight: 700; }
+.rtable tr:last-child td { border-bottom: 0; }
+.rtable .num { font-weight: 700; white-space: nowrap; }
+.rtable a { color: var(--beta-navy); font-weight: 700; }
+
+@media (max-width: 640px) {
+  .page { padding-top: 18px; padding-bottom: 32px; }
+  .page-title { font-size: var(--fs-xl); }
+  .page-lead { margin-bottom: 16px; font-size: var(--fs-sm); }
+  .panel { padding: 16px; }
+  .rtable, .rtable tbody { display: block; }
+  .rtable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .rtable tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 10px; padding: 12px 0; border-bottom: 1px solid var(--slate-200); }
+  .rtable tr:last-child { border-bottom: 0; }
+  .rtable td { grid-column: span 2; padding: 0; border: 0; }
+  .rtable td.wide { grid-column: 1 / -1; }
+  .rtable td.half { grid-column: span 3; }
+  .rtable .num { white-space: normal; }
+  .rtable td[data-label]::before { display: block; margin-bottom: 1px; color: var(--slate-600); font-size: var(--fs-xs); font-weight: 500; content: attr(data-label); }
+}
+
 /* Món bắp nước (Pay.comboCard()): bước Bắp nước khi đặt vé và trang mua bắp nước riêng */
 .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
 .combo-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
@@ -630,6 +662,7 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
 }
 
 /* Thẻ tin / ưu đãi (Pay.postCard()): ảnh ngang hay vuông đều hiện trọn vẹn, chữ trong ảnh không bị cắt */
+.post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .post-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
 .post-card:hover { border-color: var(--beta-navy); box-shadow: var(--shadow-lg); }
 .post-img { display: block; border-bottom: 1px solid var(--slate-200); background: var(--slate-100); aspect-ratio: 2 / 1; }
@@ -1200,6 +1233,9 @@ body.has-dock .betabot-fab { bottom: 84px; }
 .chip { flex: 0 0 auto; white-space: nowrap; border: 1.5px solid var(--slate-300); background: var(--white); color: var(--slate-900); border-radius: var(--radius-full); padding: 7px 14px; font: 700 var(--fs-sm)/1.2 var(--font-main); cursor: pointer; min-height: 36px; }
 .chip[aria-pressed="true"] { background: var(--beta-navy); border-color: var(--beta-navy); color: var(--white); }
 
+/* Một ô trong biểu mẫu: nhãn trên, ô nhập dưới */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; margin-bottom: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
 /* Ô nhập dùng chung (.form-input). Chữ 16 px để iPhone không tự phóng to khi chạm */
 .form-input {
   width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px;
@@ -1220,7 +1256,7 @@ input[type="radio"] { width: 18px; height: 18px; accent-color: var(--beta-orange
 #date-selector .date-btn { flex: 1 1 0; min-width: 62px; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; line-height: 1.2; text-align: center; cursor: pointer; }
 #date-selector .date-btn .d1 { font-size: var(--fs-sm); font-weight: 700; }
 #date-selector .date-btn .d2 { font-size: var(--fs-md); font-weight: 800; }
-#date-selector .date-btn.empty:not(.btn-primary) { opacity: .45; }
+#date-selector .date-btn.empty:not(.btn-primary) { color: var(--slate-600); background: var(--slate-100); border-color: var(--slate-300); border-style: dashed; }
 #date-selector .date-more { flex: 0 1 140px; min-width: 110px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); padding: 8px 10px; font: inherit; font-weight: 700; color: var(--slate-900); background: var(--white); cursor: pointer; }
 #date-selector .date-more.on { border-color: var(--beta-navy); color: var(--beta-navy); }
 @media (max-width: 640px) { #date-selector .date-btn { flex: 1 1 calc(25% - 8px); max-width: none; } #date-selector .date-more { flex: 1 1 100%; } }

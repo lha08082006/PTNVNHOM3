@@ -16,39 +16,18 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body { background: var(--slate-50); color: var(--slate-900); margin: 0; font-family: var(--font-main); }
-    .tt-top { background: var(--beta-navy); color: var(--white); padding: 14px 16px; }
-    .tt-top .in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .tt-top img { height: 40px; display: block; }
-    .tt-top a { color: var(--white); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); }
-    .tt-wrap { max-width: 1040px; margin: 0 auto; padding: 28px 16px 60px; }
-    /* Giữ chỗ cho phần tải sau (CLS): chân trang không bị đẩy khi danh sách / bài viết hiện ra */
-    .tt-wrap { min-height: 100vh; }
-    #tt-tabs:empty { min-height: 40px; }
-    .tt-wrap h1 { font-family: var(--font-main); font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 6px; }
-    .tt-lead { color: var(--slate-600); margin: 0 0 18px; font-size: var(--fs-md); line-height: 1.6; }
-    .tt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tt-tab { border: 1.5px solid var(--slate-300); background: var(--white); color: var(--slate-900); border-radius: var(--radius-full); padding: 8px 16px; font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; min-height: 40px; }
-    .tt-tab[aria-pressed="true"] { background: var(--beta-navy); border-color: var(--beta-navy); color: var(--white); }
-    .tt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
-    .tt-card { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; }
-    .tt-card:hover, .tt-card:focus-visible { border-color: var(--beta-navy); box-shadow: 0 8px 24px rgba(0, 81, 152, .12); }
-    .tt-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--slate-200); display: block; }
-    .tt-card .b { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
-    .tt-card h2 { font-family: var(--font-main); font-size: var(--fs-md); margin: 0; color: var(--beta-navy); line-height: 1.35; }
-    .tt-card p { margin: 0; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.55; }
-    .tt-badge { align-self: flex-start; font-size: var(--fs-xs); font-weight: 800; padding: 3px 10px; border-radius: var(--radius-full); background: var(--beta-orange-soft); color: var(--color-warning); }
-    .tt-badge.NEWS { background: var(--beta-blue-soft); color: var(--beta-navy); }
-    .tt-badge.EVENT { background: var(--beta-blue-soft); color: var(--seat-double); }
-    .tt-meta { font-size: var(--fs-xs); color: var(--slate-600); }
-    .tt-detail { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); overflow: hidden; }
-    .tt-detail img { width: 100%; max-height: 420px; aspect-ratio: 1702 / 621; height: auto; object-fit: cover; display: block; background: var(--slate-200); } /* aspect-ratio: giữ chỗ ảnh đầu bài trước khi ảnh tải xong */
-    .tt-detail .b { padding: 22px 24px 26px; }
-    .tt-detail h1 { margin: 8px 0 6px; }
-    .tt-detail .body p { font-size: var(--fs-md); line-height: 1.75; color: var(--slate-900); margin: 0 0 12px; }
-    .tt-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
-    .m { color: var(--slate-600); }
-    @media (max-width: 760px) { .tt-wrap h1 { font-size: var(--fs-xl); } .tt-detail .b { padding: 18px 16px 20px; } }
+    /* Giữ chỗ cho phần tải sau: chân trang không bị đẩy khi danh sách / bài viết hiện ra */
+    .page { min-height: 90vh; }
+    #tt-tabs { margin-bottom: 18px; }
+    #tt-tabs:empty { min-height: 36px; }
+    .tt-detail { max-width: 860px; margin: 0 auto; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .tt-detail > img { display: block; width: 100%; height: auto; aspect-ratio: 1702 / 621; object-fit: contain; background: var(--slate-100); }
+    .tt-detail > div { padding: 24px 32px 28px; }
+    .tt-detail .page-title { margin: 10px 0 4px; }
+    .tt-detail .body p { max-width: 70ch; margin: 0 0 12px; font-size: var(--fs-md); line-height: 1.75; }
+    .tt-sum { max-width: 70ch; margin: 14px 0; font-size: var(--fs-md); font-weight: 700; line-height: 1.6; }
+    .tt-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    @media (max-width: 640px) { .tt-detail > div { padding: 16px; } .tt-cta .btn { flex: 1 1 100%; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
@@ -111,12 +90,13 @@
     </div>
   </header>
 
-  <main class="tt-wrap" id="main">
+  <main class="container page" id="main">
     <div id="tt-list-view">
-      <h1>Tin mới & Ưu đãi</h1>
-      <p class="tt-lead">Ưu đãi giá vé, vé HSSV / U22 và sự kiện tại các rạp Beta Cinemas. Giá ưu đãi được tự động áp dụng khi bạn chọn suất và ghế.</p>
-      <div class="tt-tabs" id="tt-tabs" role="group" aria-label="Lọc loại bài"></div>
-      <div class="tt-grid" id="tt-grid" aria-live="polite"><p class="m">Đang tải…</p></div>
+      <h1 class="page-title">Tin mới & Ưu đãi</h1>
+      <p class="page-lead">Giá ưu đãi được tự động áp dụng khi bạn chọn suất và ghế.</p>
+      <div class="chip-row" id="tt-tabs" role="group" aria-label="Lọc loại bài"></div>
+      <h2 class="sr-only">Danh sách bài</h2>
+      <div class="post-grid" id="tt-grid" aria-live="polite"><p class="m">Đang tải…</p></div>
     </div>
     <article id="tt-detail-view" hidden></article>
   </main>

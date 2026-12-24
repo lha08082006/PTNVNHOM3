@@ -41,8 +41,8 @@ function recalcTotal() {
 }
 
 (async function init() {
-  const [st] = await Promise.all([Pay.getShowtime(showtimeId), Pay.combos()]);
-  if (!st || !st.active) { alert('Suất chiếu không tồn tại hoặc đã ngừng bán.'); location.replace('schedule.html'); return; }
+  const [st] = await Promise.all([Pay.requireShowtime(showtimeId), Pay.combos()]);
+  if (!st) return;
   if (!selectedSeatsStr) { location.replace('seats.html?showtime=' + encodeURIComponent(showtimeId)); return; }
   SHOWTIME = st;
   // Tiền vé tính theo giá ghế của suất chiếu, không tin số tiền trên URL

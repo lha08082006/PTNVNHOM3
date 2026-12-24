@@ -369,7 +369,7 @@
     ['schedule.html', 'ph-calendar', 'Lịch chiếu', /^\/schedule/],
     ['rap.html', 'ph-map-pin', 'Rạp', /^\/rap(\.html)?$/],
     ['bap-nuoc.html', 'ph-popcorn', 'Bắp nước', /^\/bap-nuoc/],
-    ['account.html', 'ph-user', 'Tài khoản', /^\/(account|auth|login|register|order|refund-track|invoice)/]
+    ['account.html', 'ph-user', 'Tài khoản', /^\/(account|auth|login|register|order|refund|invoice)/]
   ];
   function tabBar() {
     if (!document.querySelector('.header-main-official') || document.querySelector('.tabbar')) return;

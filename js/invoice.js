@@ -20,21 +20,21 @@ const vnd = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
 const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v == null ? '' : v; };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+const badge = (tone, text) => `<span class="badge" style="background: var(${tone[0]}); color: var(${tone[1]});">${text}</span>`;
 const BADGES = {
-  paid: '<span class="badge" style="background: var(--color-success-soft); color: var(--color-success); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-check aria-hidden=true></i> ĐÃ THANH TOÁN</span>',
-  refunding: '<span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-hourglass-medium aria-hidden=true></i> ĐANG XỬ LÝ HOÀN TIỀN</span>',
-  refunded: '<span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-check aria-hidden=true></i> ĐÃ HOÀN TIỀN</span>',
-  pending: '<span class="badge" style="background: var(--color-warning-soft); color: var(--color-warning); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-hourglass-medium aria-hidden=true></i> CHỜ THANH TOÁN</span>',
-  cancelled: '<span class="badge" style="background: var(--slate-100); color: var(--slate-600); font-weight: 800; font-size: var(--fs-xs);"><i class=ph-x aria-hidden=true></i> ĐÃ HỦY</span>'
+  paid: badge(['--color-success-soft', '--color-success'], 'Đã thanh toán'),
+  refunding: badge(['--beta-blue-soft', '--beta-navy'], 'Đang xử lý hoàn tiền'),
+  refunded: badge(['--beta-blue-soft', '--beta-navy'], 'Đã hoàn tiền'),
+  pending: badge(['--color-warning-soft', '--color-warning'], 'Chờ thanh toán'),
+  cancelled: badge(['--slate-200', '--slate-700'], 'Đã hủy')
 };
 
 function showError(msg) {
   const main = document.querySelector('main');
-  main.innerHTML = `<div style="max-width: 560px; margin: 60px auto; text-align: center; padding: 32px; background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--slate-200);">
-        <div style="font-size: var(--fs-2xl);"><i class=ph-receipt aria-hidden=true></i></div>
-        <h2 style="margin: 12px 0 8px; color: var(--slate-900);">Không mở được hóa đơn</h2>
-        <p style="color: var(--slate-600); margin-bottom: 20px;">${esc(msg)}</p>
-        <a href="account.html" class="btn btn-primary">Về lịch sử đơn hàng</a>
+  main.innerHTML = `<div class="card" style="max-width: 560px; margin: 32px auto; text-align: center;">
+        <h1 style="font-size: var(--fs-lg);">Không mở được hóa đơn</h1>
+        <p class="m" style="margin: 6px 0 16px;">${esc(msg)}</p>
+        <a href="account.html" class="btn btn-primary">Về đơn hàng của tôi</a>
       </div>`;
 }
 
@@ -48,7 +48,7 @@ async function loadInvoiceDetails() {
     return showError(e.status === 404 ? 'Không tìm thấy đơn hàng #' + code + '.' : 'Lỗi kết nối máy chủ: ' + e.message);
   }
 
-  const m = Pay.getMovie(o.movie_key);
+  const m = Pay.movieOf(o), fnb = o.kind === 'FNB';
   const created = new Date(o.created_at);
   const state = o.has_ticket ? 'paid'
     : o.status === 'REFUNDED' ? 'refunded'
@@ -64,15 +64,11 @@ async function loadInvoiceDetails() {
   setText('page-inv-customer-name', o.customer_name || '—');
   setText('page-inv-customer-phone', o.phone || '—');
   setText('page-inv-customer-email', o.email || '—');
-  setText('page-inv-member-id', o.customer_name ? 'Thành viên Beta Club' : 'Khách lẻ');
-
   setText('page-inv-movie-title', m.title);
-  document.getElementById('page-inv-movie-poster').src = m.poster;
+  document.getElementById('page-inv-movie-row').hidden = fnb;
   setText('page-inv-cinema', o.cinema);
-  setText('page-inv-room', 'Phòng chiếu 01');
-  setText('page-inv-showtime', (o.show_time || '') + ' • ' + (o.show_date || ''));
-  setText('page-inv-seats', (o.seats || []).join(', '));
-  setText('page-inv-format', m.format);
+  document.getElementById('page-inv-slot-row').hidden = fnb;
+  setText('page-inv-showtime', [o.show_time, o.show_date].filter(Boolean).join(' '));
 
   // Bảng kê: giá ghế lấy đúng số đã lưu khi tạo đơn (giá theo khung giờ + loại vé); combo theo catalog.js
   let q = null;
@@ -110,34 +106,41 @@ async function loadInvoiceDetails() {
   const discount = q ? q.discount : 0;
 
   const tbody = document.getElementById('page-inv-items-body');
-  tbody.innerHTML = items.map((it, i) => `<tr>
-          <td><strong>${i + 1}. ${esc(it.name)}</strong></td>
-          <td style="text-align: center;">${it.qty}</td>
-          <td style="text-align: right;">${vnd(it.price)}</td>
-          <td style="text-align: right; font-weight: 700;">${vnd(it.amount)}</td>
+  tbody.innerHTML = items.map((it) => `<tr>
+          <td>${esc(it.name)}</td>
+          <td class="r">${it.qty}</td>
+          <td class="r">${vnd(it.price)}</td>
+          <td class="r"><b>${vnd(it.amount)}</b></td>
         </tr>`).join('');
 
   const subtotal = Math.round(o.total / (1 + VAT_RATE));
   setText('page-inv-subtotal', vnd(subtotal));
   setText('page-inv-vat', vnd(o.total - subtotal));
-  setText('page-inv-discount', discount ? '-' + vnd(discount) + (o.voucher ? ' (' + o.voucher + ')' : '') : '0 đ');
+  setText('page-inv-discount', discount ? '-' + vnd(discount) + (o.voucher ? ' (' + o.voucher + ')' : '') : '');
+  document.getElementById('page-inv-discount-row').hidden = !discount;
   setText('page-inv-total', vnd(o.total));
 
   setText('page-inv-payment-method', 'Chuyển khoản VietQR (SePay)');
   setText('page-inv-bank-code', o.paid_at ? 'Đã nhận ' + vnd(o.paid_amount) + ' lúc ' + new Date(o.paid_at).toLocaleString('vi-VN') : 'Chưa ghi nhận giao dịch');
-  document.getElementById('page-inv-status-note').innerHTML = '<strong>Ghi chú:</strong> ' + esc(o.status_label + (o.status_sublabel ? ' – ' + o.status_sublabel : ''));
+  setText('page-inv-status-note', o.status_label + (o.status_sublabel ? ' – ' + o.status_sublabel : ''));
   setText('page-inv-barcode-text', o.code);
 
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? (el.tagName === 'A' ? 'inline-flex' : 'block') : 'none'; };
   show('page-inv-barcode-section', state === 'paid');
   show('page-inv-view-ticket-btn', state === 'paid');
-  show('page-inv-refund-steps-section', state === 'refunding');
+  show('page-inv-refund-steps-section', !!o.refund);
   show('page-inv-report-issue-btn', state === 'pending');
   const tk = document.getElementById('page-inv-view-ticket-btn');
   if (tk) tk.href = 'ticket.html?order=' + encodeURIComponent(o.code);
   const rb = document.getElementById('page-inv-report-issue-btn');
   if (rb) rb.onclick = (e) => { e.preventDefault(); location.href = 'betabot.html?order=' + encodeURIComponent(o.code); };
-  if (o.refund) setText('page-inv-refund-ref-code', o.refund.code);
+  const orderUrl = 'order.html?code=' + encodeURIComponent(o.code);
+  document.getElementById('page-inv-order-link').href = orderUrl;
+  document.getElementById('page-inv-refund-link').href = orderUrl;
+  if (o.refund) {
+    setText('page-inv-refund-ref-code', o.refund.code);
+    document.getElementById('page-inv-refund-steps').innerHTML = (o.refund.steps || []).map((s) => `<div style="color: var(${s.done ? '--color-success' : '--slate-600'});">${s.done ? '✓ ' : '• '}<span>${esc(s.label)}</span></div>`).join('');
+  }
 }
 
 loadInvoiceDetails();

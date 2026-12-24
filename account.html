@@ -16,409 +16,75 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Virtual Member Card */
-    .member-virtual-card {
-      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 60%, var(--beta-navy) 100%);
-      border-radius: var(--radius-md);
-      padding: 28px 32px;
-      color: white;
-      box-shadow: 0 15px 30px rgba(0, 81, 152, 0.25);
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 30px;
-    }
+    /* Thẻ thành viên */
+    .member-virtual-card { padding: 22px 28px; border-radius: var(--radius-md); background: linear-gradient(120deg, var(--beta-navy-dark), var(--beta-navy)); color: var(--white); }
+    .member-card-head { display: flex; align-items: center; gap: 12px; }
+    .member-card-head img { height: 38px; }
+    .card-rank-badge { padding: 4px 12px; border-radius: var(--radius-full); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; }
+    .member-card-id { margin-left: auto; font-size: var(--fs-sm); opacity: 0.9; }
+    .member-card-id span { font-family: monospace; letter-spacing: 1px; }
+    .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 32px; flex-wrap: wrap; margin-top: 18px; }
+    .member-card-body h1 { font: 800 var(--fs-2xl)/1.25 var(--font-main); overflow-wrap: anywhere; }
+    .member-card-body p { font-size: var(--fs-sm); opacity: 0.9; }
+    .member-stats { display: flex; gap: 32px; margin: 0; }
+    .member-stats dt { font-size: var(--fs-xs); opacity: 0.9; }
+    .member-stats dd { margin: 0; font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; }
+    #member-spend { color: var(--beta-gold); }
 
-    .member-card-pattern {
-      position: absolute;
-      right: -20px;
-      bottom: -40px;
-      width: 220px;
-      height: 220px;
-      opacity: 0.15;
-      pointer-events: none;
-    }
+    /* Menu bên trái và khung nội dung */
+    .account-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; margin: 24px 0 56px; }
+    .account-sidebar { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .account-nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-700); font: 700 var(--fs-sm)/1.35 var(--font-main); text-align: left; text-decoration: none; cursor: pointer; }
+    .account-nav-btn i { font-size: var(--fs-lg); }
+    .account-nav-btn:hover { background: var(--slate-100); color: var(--slate-900); }
+    .account-nav-btn.active { background: var(--beta-blue-soft); color: var(--beta-navy); }
+    .acc-h { margin: 0 0 14px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.3 var(--font-main); }
 
-    .card-rank-badge {
-      background: var(--beta-gold);
-      color: var(--slate-900);
-      font-size: var(--fs-xs);
-      font-weight: 800;
-      padding: 4px 12px;
-      border-radius: var(--radius-full);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      white-space: nowrap;
-    }
-
-    .member-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
-    .member-card-id { font-family: monospace; font-size: var(--fs-md); opacity: 0.9; letter-spacing: 2px; }
-    @media (max-width: 520px) { .member-card-id { font-size: var(--fs-sm); letter-spacing: 1px; } }
-
-    /* Account Layout */
-    .account-layout {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 30px;
-      margin: 30px 0 60px;
-    }
-
-    /* Sidebar Navigation */
-    .account-sidebar {
-      background: white;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--slate-200);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
-      height: fit-content;
-    }
-
-    .account-nav-btn {
-      width: 100%;
-      text-align: left;
-      padding: 12px 18px;
-      border-radius: var(--radius-sm);
-      background: none;
-      border: none;
-      font-size: var(--fs-sm);
-      font-weight: 700;
-      color: var(--slate-600);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      transition: all 0.2s;
-      margin-bottom: 4px;
-    }
-
-    .account-nav-btn:hover {
-      background: var(--slate-100);
-      color: var(--slate-900);
-    }
-
-    .account-nav-btn.active {
-      background: var(--beta-blue-soft);
-      color: var(--beta-navy);
-    }
-
-    /* Order History Card */
-    .order-history-item {
-      background: white;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--slate-200);
-      padding: 22px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      gap: 20px;
-      transition: all 0.2s;
-    }
-
-    .order-history-item:hover {
-      border-color: var(--slate-300);
-      box-shadow: var(--shadow-md);
-    }
-
-    .order-item-poster {
-      width: 90px;
-      aspect-ratio: 2/3;
-      border-radius: var(--radius-sm);
-      object-fit: cover;
-      flex-shrink: 0;
-    }
-
-    /* Filter Bar Styles */
-    .orders-filter-container {
-      background: white;
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      padding: 12px 18px;
-      margin-bottom: 22px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .filter-tabs-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .filter-tab-btn {
-      background: var(--slate-50);
-      border: 1px solid var(--slate-300);
-      padding: 7px 16px;
-      border-radius: var(--radius-full);
-      font-size: var(--fs-sm);
-      font-weight: 700;
-      color: var(--slate-600);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s;
-    }
-
-    .filter-tab-btn:hover {
-      background: var(--beta-blue-soft);
-      border-color: var(--beta-navy);
-      color: var(--beta-navy);
-    }
-
-    .filter-tab-btn.active {
-      background: var(--beta-navy);
-      border-color: var(--beta-navy);
-      color: white;
-      box-shadow: 0 4px 10px rgba(0, 81, 152, 0.25);
-    }
-
-    .filter-tab-count {
-      font-size: var(--fs-xs);
-      background: rgba(0, 0, 0, 0.08);
-      padding: 2px 7px;
-      border-radius: var(--radius-full);
-    }
-
-    .filter-tab-btn.active .filter-tab-count {
-      background: rgba(255, 255, 255, 0.25);
-      color: white;
-    }
-
-    .filter-search-box {
-      position: relative;
-      flex: 1;
-      min-width: 200px;
-      max-width: 320px;
-    }
-
-    .filter-search-input {
-      width: 100%;
-      height: 38px;
-      border-radius: var(--radius-full);
-      border: 1px solid var(--slate-300);
-      padding: 0 14px 0 34px;
-      font-size: var(--fs-sm);
-      outline: none;
-      font-family: inherit;
-      background: var(--slate-50);
-      transition: all 0.2s;
-    }
-
-    .filter-search-input:focus {
-      border-color: var(--beta-navy);
-      background: white;
-      box-shadow: 0 0 0 3px rgba(0, 81, 152, 0.1);
-    }
-
-    .filter-search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: var(--fs-sm);
-      color: var(--slate-600);
-      pointer-events: none;
-    }
+    /* Đơn hàng: hàng lọc, thẻ đơn */
+    .orders-filter-container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .filter-search-box { position: relative; flex: 0 1 280px; }
+    .filter-search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--slate-600); pointer-events: none; }
+    .filter-search-box .form-input { padding-left: 38px; }
+    .filter-tab-count { margin-left: 4px; opacity: 0.8; }
+    .order-history-item { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--slate-200); border-left: 4px solid var(--slate-300); border-radius: var(--radius-md); background: var(--white); }
+    .order-history-item:hover { border-color: var(--beta-navy); }
+    .order-item-poster { grid-row: span 2; width: 76px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-100); }
+    .oi-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+    .oi-code { font-family: monospace; font-size: var(--fs-sm); color: var(--slate-600); }
+    .order-history-item h3 { margin: 6px 0 2px; font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .order-history-item h3 a { color: var(--slate-900); text-decoration: none; }
+    /* Cả thẻ mở trang theo dõi đơn; các nút nằm trên lớp này */
+    .order-history-item h3 a::after { content: ''; position: absolute; inset: 0; }
+    .order-history-item h3 a:hover { color: var(--beta-navy); }
+    .oi-meta { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.6; }
+    .oi-meta b { color: var(--slate-900); }
+    .oi-acts { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; margin-top: 8px; }
+    .oi-refund { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); background: var(--slate-50); font-size: var(--fs-xs); color: var(--slate-600); }
+    .oi-steps { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+    .oi-steps .done { color: var(--color-success); font-weight: 700; }
 
     @media (max-width: 900px) {
-      .account-layout {
-        grid-template-columns: 1fr;
-      }
+      .account-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 16px; }
+      /* Menu thành các ô có biểu tượng: thấy hết mục trong hai hàng, không phải cuộn */
+      .account-sidebar { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; }
+      .account-nav-btn { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 72px; padding: 10px 4px 8px; font-size: var(--fs-xs); text-align: center; }
+      .account-nav-btn i { font-size: var(--fs-xl); }
     }
-
-    /* ========================================================================= */
-    /* CSS MODAL CHI TIẾT HÓA ĐƠN ĐIỆN TỬ */
-    /* ========================================================================= */
-    .order-history-item {
-      cursor: pointer;
-      position: relative;
+    @media (max-width: 640px) {
+      .member-virtual-card { padding: 16px; }
+      .member-card-head img { height: 32px; }
+      .member-card-head { flex-wrap: wrap; gap: 6px 10px; }
+      .member-card-body { margin-top: 12px; }
+      .member-card-body h1 { font-size: var(--fs-xl); }
+      .member-stats { width: 100%; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); }
+      .member-stats dd { font-size: var(--fs-md); }
+      .filter-search-box { flex: 1 1 100%; }
+      .order-history-item { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; padding: 12px; }
+      .order-item-poster { grid-row: auto; width: 64px; }
+      .oi-acts { grid-column: 1 / -1; width: 100%; }
+      .oi-acts .btn { flex: 1 1 auto; }
     }
-    .order-history-item:hover {
-      border-color: var(--beta-navy) !important;
-      box-shadow: 0 10px 28px rgba(0, 81, 152, 0.12) !important;
-      transform: translateY(-2px);
-    }
-    .invoice-modal-backdrop {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 99999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.28s ease, visibility 0.28s ease;
-    }
-    .invoice-modal-backdrop.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-    }
-    .invoice-modal-dialog {
-      background: var(--white);
-      width: 100%;
-      max-width: 680px;
-      max-height: 92vh;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.08);
-      transform: scale(0.94) translateY(12px);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-    }
-    .invoice-modal-backdrop.open .invoice-modal-dialog {
-      transform: scale(1) translateY(0);
-    }
-    .invoice-modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 24px;
-      background: var(--slate-50);
-      border-bottom: 1px solid var(--slate-200);
-    }
-    .invoice-modal-close {
-      background: rgba(0, 0, 0, 0.05);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      color: var(--slate-600);
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      font-size: var(--fs-md);
-      flex-shrink: 0;
-    }
-    .invoice-modal-close:hover {
-      background: var(--color-danger);
-      border-color: var(--color-danger);
-      color: white;
-      transform: rotate(90deg);
-    }
-    .invoice-modal-body {
-      padding: 24px;
-      overflow-y: auto;
-      flex: 1;
-      background: var(--white);
-      color: var(--slate-900);
-      font-size: var(--fs-sm);
-      line-height: 1.6;
-    }
-    .invoice-modal-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 24px;
-      background: var(--slate-50);
-      border-top: 1px solid var(--slate-200);
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .invoice-paper-box {
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      padding: 16px 18px;
-      background: var(--white);
-      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
-      margin-bottom: 16px;
-    }
-    .invoice-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 12px 0;
-      font-size: var(--fs-sm);
-    }
-    .invoice-table th {
-      background: var(--slate-100);
-      color: var(--slate-600);
-      font-weight: 700;
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 2px solid var(--slate-300);
-    }
-    .invoice-table td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--slate-200);
-      color: var(--slate-900);
-    }
-    .invoice-meta-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 0;
-      color: var(--slate-600);
-    }
-    .invoice-meta-row strong {
-      color: var(--slate-900);
-    }
-    /* Timeline Stepper for Refund */
-    .timeline-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      position: relative;
-    }
-    .timeline-list::before {
-      content: '';
-      position: absolute;
-      left: 7px;
-      top: 8px;
-      bottom: 8px;
-      width: 2px;
-      background: var(--slate-200);
-      z-index: 1;
-    }
-    .timeline-item {
-      display: flex;
-      gap: 14px;
-      position: relative;
-      z-index: 2;
-    }
-    .timeline-dot {
-      flex: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      margin-top: 2px;
-      border: 2px solid white;
-      box-shadow: 0 0 0 2px var(--slate-200);
-    }
-    .timeline-dot.done {
-      background: var(--color-success);
-      box-shadow: 0 0 0 2px var(--color-success-line);
-    }
-    .timeline-dot.active {
-      background: var(--beta-navy);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
-      animation: pulseRefund 1.5s infinite;
-    }
-    .timeline-dot.pending {
-      background: var(--slate-300);
-      box-shadow: 0 0 0 2px var(--slate-100);
-    }
-    @keyframes pulseRefund {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.5); }
-      70% { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(37, 99, 235, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-    }
-
+    @media (max-width: 359px) { .member-card-id { margin-left: 0; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
@@ -483,154 +149,94 @@
   </header>
 
   <!-- Main Account Area -->
-  <main id="main-content" class="container" style="padding-top: 35px;">
+  <main id="main-content" class="container" style="padding-top: 24px;">
 
-    <!-- Virtual Member Card -->
-    <div class="member-virtual-card">
+    <!-- Thẻ thành viên -->
+    <section class="member-virtual-card" aria-label="Thẻ thành viên Beta Club">
       <div class="member-card-head">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <img src="images/logo-white-official.png" alt="Beta Cinemas"
-            style="height: 45px;">
-          <span class="card-rank-badge" id="member-tier">BETA CLUB</span>
-        </div>
-        <div class="member-card-id">
-          CARD ID: <span id="member-card-id">----</span>
-        </div>
+        <img src="images/logo-white-official.png" alt="">
+        <span class="card-rank-badge" id="member-tier">BETA CLUB</span>
+        <div class="member-card-id"><span class="sr-only">Mã thẻ</span> <span id="member-card-id">----</span></div>
       </div>
-
-      <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+      <div class="member-card-body">
         <div>
-          <div style="font-size: var(--fs-xs); opacity: 0.8; text-transform: uppercase;">Chủ Thẻ Thành Viên</div>
-          <div style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; margin-top: 2px;">
-            <span data-user="full_name"></span>
-          </div>
-          <div style="font-size: var(--fs-xs); opacity: 0.8; margin-top: 4px;">
-            Thành viên từ: <strong id="member-since">—</strong>
-          </div>
+          <h1 data-user="full_name">Tài khoản</h1>
+          <p><span>Thành viên từ</span> <strong id="member-since">—</strong></p>
         </div>
-
-        <div style="text-align: right;">
-          <div style="font-size: var(--fs-xs); opacity: 0.8; text-transform: uppercase;">Tổng Chi Tiêu</div>
-          <div style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--beta-gold);" id="member-spend">0 đ</div>
-          <div style="font-size: var(--fs-xs); opacity: 0.8;"><span id="member-paid-count">0</span> đơn đã xuất vé</div>
-          <div style="font-size: var(--fs-sm); margin-top: 6px;"><i class="ph-coins" aria-hidden="true"></i> <strong id="member-points">0</strong> điểm Beta Club</div>
-        </div>
+        <dl class="member-stats">
+          <div><dt>Tổng chi tiêu</dt><dd id="member-spend">0 đ</dd></div>
+          <div><dt>Đơn đã xuất vé</dt><dd id="member-paid-count">0</dd></div>
+          <div><dt>Điểm Beta Club</dt><dd id="member-points">0</dd></div>
+        </dl>
       </div>
-    </div>
+    </section>
 
     <!-- Layout Grid: Sidebar + Content Panels -->
     <div class="account-layout">
       <!-- Sidebar -->
-      <aside class="account-sidebar">
+      <nav class="account-sidebar" aria-label="Mục tài khoản">
         <button class="account-nav-btn active" id="btn-tab-orders" data-on-click="switchAccountTab('orders')">
-          <span><i class="ph-ticket" aria-hidden="true"></i></span> Lịch Sử Đặt Vé & Đơn Hàng
+          <span><i class="ph-ticket" aria-hidden="true"></i></span> Đơn hàng
         </button>
         <button class="account-nav-btn" id="btn-tab-movies" data-on-click="switchAccountTab('movies')">
-          <span><i class="ph-film-strip" aria-hidden="true"></i></span> Phim Của Tôi
+          <span><i class="ph-film-strip" aria-hidden="true"></i></span> Phim của tôi
         </button>
         <button class="account-nav-btn" id="btn-tab-points" data-on-click="switchAccountTab('points')">
           <span><i class="ph-coins" aria-hidden="true"></i></span> Điểm Beta Club
         </button>
-        <a href="bap-nuoc.html" class="account-nav-btn" style="color: var(--beta-navy);">
-          <span><i class="ph-popcorn" aria-hidden="true"></i></span> Mua Bắp Nước
+        <a href="bap-nuoc.html" class="account-nav-btn">
+          <span><i class="ph-popcorn" aria-hidden="true"></i></span> Mua bắp nước
         </a>
         <button class="account-nav-btn" id="btn-tab-profile" data-on-click="switchAccountTab('profile')">
-          <span><i class="ph-user" aria-hidden="true"></i></span> Thông Tin Cá Nhân
+          <span><i class="ph-user" aria-hidden="true"></i></span> Thông tin cá nhân
         </button>
         <button class="account-nav-btn" id="btn-tab-password" data-on-click="switchAccountTab('password')">
-          <span><i class="ph-lock" aria-hidden="true"></i></span> Đổi Mật Khẩu
+          <span><i class="ph-lock" aria-hidden="true"></i></span> Đổi mật khẩu
         </button>
-        <div style="border-top: 1px solid var(--slate-100); margin: 12px 0;"></div>
-        <a href="support.html" class="account-nav-btn" style="color: var(--beta-navy);">
-          <span><i class="ph-chat-circle-dots" aria-hidden="true"></i></span> Khiếu Nại & CSKH
+        <a href="support.html" class="account-nav-btn">
+          <span><i class="ph-chat-circle-dots" aria-hidden="true"></i></span> Hỗ trợ
         </a>
-      </aside>
+      </nav>
 
       <!-- Panel 1: Lịch Sử Đơn Hàng (Active) -->
       <div id="panel-orders">
-        <div
-          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-          <h3
-            style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0;">
-            Lịch Sử Giao Dịch Xem Phim
-          </h3>
-          <span style="font-size: var(--fs-sm); color: var(--slate-600);">
-            Tổng cộng: <strong id="total-orders-count" style="color: var(--beta-navy);">0</strong> đơn hàng
-          </span>
-        </div>
-
-        <!-- BỘ LỌC ĐƠN HÀNG (FILTER) -->
+        <h2 class="acc-h">Đơn hàng của bạn</h2>
+        <!-- Chỉ hiện nhóm có đơn; ô tìm hiện khi đơn nhiều (js/account.js renderOrders) -->
         <div class="orders-filter-container">
-          <div class="filter-tabs-group">
-            <button class="filter-tab-btn active" data-filter="all" data-on-click="applyOrderFilter('all', this)">
-              <span>Tất cả</span>
-              <span class="filter-tab-count" id="count-all">0</span>
-            </button>
-            <button class="filter-tab-btn" data-filter="upcoming" data-on-click="applyOrderFilter('upcoming', this)">
-              <span>Đã thanh toán</span>
-              <span class="filter-tab-count" id="count-upcoming">0</span>
-            </button>
-            <button class="filter-tab-btn" data-filter="completed" data-on-click="applyOrderFilter('completed', this)">
-              <span>Đã xem</span>
-              <span class="filter-tab-count" id="count-completed">0</span>
-            </button>
-            <button class="filter-tab-btn" data-filter="cancelled" data-on-click="applyOrderFilter('cancelled', this)">
-              <span>Đã hủy</span>
-              <span class="filter-tab-count" id="count-cancelled">0</span>
-            </button>
-            <button class="filter-tab-btn" data-filter="unrefunded" data-on-click="applyOrderFilter('unrefunded', this)"
-              style="border-color: var(--color-warning-line);">
-              <span style="color: var(--color-warning); font-weight: 700;">Chưa hoàn tiền</span>
-              <span class="filter-tab-count" id="count-unrefunded" style="background: var(--color-warning-soft); color: var(--color-warning);">0</span>
-            </button>
-            <button class="filter-tab-btn" data-filter="refunded" data-on-click="applyOrderFilter('refunded', this)" style="border-color: var(--beta-blue-line);">
-              <span style="color: var(--beta-navy); font-weight: 700;"><i class="ph-confetti" aria-hidden="true"></i> Đã hoàn tiền</span>
-              <span class="filter-tab-count" id="count-refunded" style="background: var(--beta-blue-soft); color: var(--beta-navy);">0</span>
-            </button>
+          <div class="chip-row" role="group" aria-label="Lọc đơn hàng">
+            <button type="button" class="chip filter-tab-btn" data-filter="all" aria-pressed="true" data-on-click="applyOrderFilter('all')"><span>Tất cả</span><span class="filter-tab-count" id="count-all">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="pending" aria-pressed="false" hidden data-on-click="applyOrderFilter('pending')"><span>Chờ thanh toán</span><span class="filter-tab-count" id="count-pending">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="upcoming" aria-pressed="false" hidden data-on-click="applyOrderFilter('upcoming')"><span>Đã thanh toán</span><span class="filter-tab-count" id="count-upcoming">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="completed" aria-pressed="false" hidden data-on-click="applyOrderFilter('completed')"><span>Đã xem</span><span class="filter-tab-count" id="count-completed">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="unrefunded" aria-pressed="false" hidden data-on-click="applyOrderFilter('unrefunded')"><span>Chưa hoàn tiền</span><span class="filter-tab-count" id="count-unrefunded">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="refunded" aria-pressed="false" hidden data-on-click="applyOrderFilter('refunded')"><span>Đã hoàn tiền</span><span class="filter-tab-count" id="count-refunded">0</span></button>
+            <button type="button" class="chip filter-tab-btn" data-filter="cancelled" aria-pressed="false" hidden data-on-click="applyOrderFilter('cancelled')"><span>Đã hủy</span><span class="filter-tab-count" id="count-cancelled">0</span></button>
           </div>
-
-          <div class="filter-search-box">
-            <span class="filter-search-icon"><i class="ph-magnifying-glass" aria-hidden="true"></i></span>
-            <input aria-label="Tìm theo tên phim, rạp, mã đơn..." type="text" class="filter-search-input" id="orders-search-input"
-              placeholder="Tìm theo tên phim, rạp, mã đơn..." data-on-input="searchOrders(this.value)">
+          <div class="filter-search-box" id="orders-search" hidden>
+            <i class="ph-magnifying-glass" aria-hidden="true"></i>
+            <input aria-label="Tìm theo tên phim, rạp, mã đơn" type="search" class="form-input" id="orders-search-input"
+              placeholder="Tên phim, rạp, mã đơn" data-on-input="searchOrders(this.value)">
           </div>
         </div>
-
-        <!-- Danh Sách Đơn Hàng -->
-        
-
         <div id="orders-list-wrapper">
-
-          <div id="orders-loading" style="text-align: center; padding: 32px; color: var(--slate-600);">Đang tải lịch sử đơn hàng...</div>
-
-          <!-- Empty State (Khi lọc không có kết quả) -->
-          <div id="orders-empty-state"
-            style="display: none; text-align: center; padding: 40px 20px; background: white; border-radius: var(--radius-md); border: 1px dashed var(--slate-300); margin-top: 10px;">
-            <div style="font-size: var(--fs-2xl); margin-bottom: 10px;"><i class="ph-magnifying-glass" aria-hidden="true"></i></div>
-            <h4
-              style="font-family: var(--font-main); font-size: var(--fs-md); font-weight: 800; color: var(--slate-600); margin-bottom: 6px;">
-              Không tìm thấy đơn hàng nào phù hợp
-            </h4>
-            <p style="font-size: var(--fs-sm); color: var(--slate-600); margin-bottom: 16px;">
-              Vui lòng thử lại với từ khóa tìm kiếm khác hoặc chuyển sang tab "Tất cả".
-            </p>
-            <button class="btn btn-outline btn-sm"
-              data-on-click="showAllOrders()">
-              Xem Tất Cả Đơn Hàng
-            </button>
+          <p id="orders-loading" class="m" role="status" style="padding: 32px 0; text-align: center;">Đang tải đơn hàng…</p>
+          <div id="orders-empty-state" class="card" style="display: none; padding: 32px 20px; text-align: center;">
+            <h3 style="font-size: var(--fs-md); font-weight: 800;"></h3>
+            <p class="m" style="margin: 4px 0 14px;"></p>
+            <button type="button" class="btn btn-outline" id="orders-empty-all" data-on-click="showAllOrders()">Xem tất cả đơn</button>
+            <a class="btn btn-primary" id="orders-empty-book" href="home.html" hidden>Chọn phim</a>
           </div>
-
         </div>
       </div>
 
       <!-- Panel: Phim của tôi (Đợt 5) – yêu thích & đã xem -->
       <div id="panel-movies" style="display: none;">
         <div class="card" style="padding: 26px; margin-bottom: 18px;">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 14px;">Phim yêu thích</h3>
+          <h2 class="acc-h">Phim yêu thích</h2>
           <div id="mv-favs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px;"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
         <div class="card" style="padding: 26px;">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 14px;">Phim đã xem</h3>
+          <h2 class="acc-h">Phim đã xem</h2>
           <div id="mv-history"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
       </div>
@@ -638,14 +244,14 @@
       <!-- Panel: Điểm Beta Club (Đợt 2) -->
       <div id="panel-points" style="display: none;">
         <div class="card" style="padding: 26px;">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 14px;">Điểm Beta Club</h3>
+          <h2 class="acc-h">Điểm Beta Club</h2>
           <div id="pt-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px;"></div>
           <div id="pt-next" style="margin-bottom: 18px;"></div>
           <details style="margin-bottom: 18px; font-size: var(--fs-sm); color: var(--slate-700);">
             <summary style="cursor: pointer; font-weight: 700; color: var(--beta-navy);">Cách tích & dùng điểm</summary>
             <div id="pt-rules" style="margin-top: 10px; line-height: 1.7;"></div>
           </details>
-          <h4 style="font-size: var(--fs-md); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Lịch sử điểm</h4>
+          <h3 style="font-size: var(--fs-md); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Lịch sử điểm</h3>
           <div id="pt-history" style="overflow-x: auto;"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
       </div>

@@ -325,6 +325,7 @@ const Pay = {
     return `<a class="slot${low ? " low" : ""}" href="seats.html?showtime=${encodeURIComponent(st.id)}" title="${e(tip)}">${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span></a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
+  comboQty(k, step) { window.updateQty(k, step); },
   comboCard(k, c, qty) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
     return `<section class="card combo-card${qty ? " on" : ""}" id="combo-${e(k)}">
@@ -335,9 +336,9 @@ const Pay = {
         <div class="combo-buy">
           <span class="combo-price">${Pay.vnd(c.price)}</span>
           <div class="combo-qty" role="group" aria-label="Số lượng ${e(c.name)}">
-            <button type="button" class="qty-btn" aria-label="Bớt ${e(c.name)}" data-on-click="updateQty('${e(k)}', -1)">−</button>
+            <button type="button" class="qty-btn" aria-label="Bớt ${e(c.name)}" data-on-click="Pay.comboQty('${e(k)}', -1)">−</button>
             <b id="qty-${e(k)}" aria-live="polite">${qty}</b>
-            <button type="button" class="qty-btn" aria-label="Thêm ${e(c.name)}" data-on-click="updateQty('${e(k)}', 1)">+</button>
+            <button type="button" class="qty-btn" aria-label="Thêm ${e(c.name)}" data-on-click="Pay.comboQty('${e(k)}', 1)">+</button>
           </div>
         </div>
       </div>
@@ -429,6 +430,20 @@ const Pay = {
       const o = raw ? JSON.parse(raw) : {};
       return Object.fromEntries(Object.entries(o).filter(([k, v]) => /^[A-Z_]{3,20}$/.test(k) && Number.isInteger(+v) && +v > 0).map(([k, v]) => [k, +v]));
     } catch (e) { return {}; }
+  },
+  // Suất chiếu cho các trang đặt vé. Suất ngừng bán: về Lịch chiếu. Mạng lỗi: mời tải lại tại chỗ, không báo nhầm là hết suất
+  async requireShowtime(id) {
+    let st = null;
+    try { st = id ? (await Pay.catalog("showtime", { id })).showtime : null; } catch (e) {
+      if (e.status !== 404 && e.status !== 400) {
+        if (confirm("Chưa tải được suất chiếu. Kiểm tra kết nối mạng rồi bấm OK để tải lại trang.")) location.reload();
+        return null;
+      }
+    }
+    if (st && st.active) return st;
+    alert("Suất chiếu không tồn tại hoặc đã ngừng bán. Vui lòng chọn lại suất chiếu.");
+    location.replace("schedule.html");
+    return null;
   },
   async getShowtime(id) {
     if (!id) return null;

@@ -18,90 +18,30 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Support Hero */
-    .support-hero {
-      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 100%);
-      color: white;
-      padding: 50px 0 60px;
-      text-align: center;
-    }
-    .support-search-box {
-      max-width: 600px;
-      margin: 24px auto 0;
-      position: relative;
-    }
-    .support-search-input {
-      width: 100%;
-      height: 54px;
-      border-radius: var(--radius-md);
-      border: none;
-      padding: 0 140px 0 24px;
-      font-size: var(--fs-md);
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-      outline: none;
-    }
-    .support-search-btn {
-      position: absolute;
-      right: 5px;
-      top: 5px;
-    }
-
-    /* Support Layout Grid */
-    .support-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 36px;
-      margin: 40px 0 70px;
-    }
-
-    /* FAQ Accordion */
-    .faq-item {
-      background: white;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--slate-200);
-      margin-bottom: 12px;
-      overflow: hidden;
-      transition: all 0.2s;
-    }
-    .faq-question {
-      padding: 16px 20px;
-      font-weight: 700;
-      font-size: var(--fs-md);
-      color: var(--slate-900);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: white;
-      user-select: none;
-      width: 100%;
-      border: 0;
-      font-family: inherit;
-      text-align: left;
-      gap: 12px;
-      min-height: 44px;
-    }
-    .faq-question:hover {
-      background: var(--slate-50);
-      color: var(--beta-navy);
-    }
-    .faq-answer {
-      padding: 0 20px 16px;
-      font-size: var(--fs-sm);
-      color: var(--slate-600);
-      line-height: 1.6;
-      border-top: 1px solid var(--slate-100);
-      display: none;
-    }
-    .faq-item.open .faq-answer {
-      display: block;
-      padding-top: 14px;
-    }
-
-    @media (max-width: 860px) {
-      .support-grid {
-        grid-template-columns: 1fr;
-      }
+    .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px 24px; align-items: start; }
+    /* Việc hay cần nhất: tra đơn hoặc hỏi BetaBot */
+    .sp-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-bottom: 20px; }
+    .sp-look { display: flex; gap: 8px; }
+    .sp-look .btn { flex: none; }
+    .sp-bot { padding-left: 24px; border-left: 1px solid var(--slate-200); }
+    .sp-bot .btn { margin-top: 8px; }
+    #lookup-result-box { margin-top: 14px; padding: 14px 16px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.6; }
+    .sp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 16px; }
+    .sp-grid h2 { font: 800 var(--fs-lg)/1.35 var(--font-main); }
+    .faq-item { margin-bottom: 8px; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .faq-question { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; background: none; color: var(--slate-900); font: 700 var(--fs-sm)/1.45 var(--font-main); text-align: left; cursor: pointer; }
+    .faq-question:hover { color: var(--beta-navy); }
+    .faq-question i { flex: none; color: var(--slate-600); transition: transform 0.2s; }
+    .faq-item.open .faq-question i { transform: rotate(180deg); }
+    .faq-answer { display: none; padding: 0 16px 14px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.65; }
+    .faq-item.open .faq-answer { display: block; }
+    .tk { padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); font-size: var(--fs-sm); }
+    .tk summary { cursor: pointer; }
+    @media (max-width: 900px) { .sp-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 760px) {
+      .sp-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .sp-bot { padding: 14px 0 0; border-top: 1px solid var(--slate-200); border-left: 0; }
+      .sp-bot .btn, #sp-submit { width: 100%; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -166,49 +106,94 @@
     </div>
   </header>
 
-  <!-- Support Hero & Quick Lookup -->
-  <section class="support-hero">
-    <div class="container">
-      <h1 style="font-family: var(--font-main); font-size: var(--fs-2xl); font-weight: 800; margin-bottom: 8px;">
-        Trung Tâm Hỗ Trợ Khách Hàng Beta Cinemas
-      </h1>
-      <p style="font-size: var(--fs-md); color: var(--beta-blue-line); max-width: 600px; margin: 0 auto;">
-        Tra cứu nhanh tình trạng đơn hàng, giải quyết khiếu nại chuyển khoản hoặc gửi yêu cầu hỗ trợ tức thì.
-      </p>
+  <main id="main-content" class="container page">
+    <h1 class="page-title">Trung tâm hỗ trợ</h1>
+    <p class="page-lead">Tra cứu đơn hàng, hỏi BetaBot hoặc gửi yêu cầu cho nhân viên.</p>
 
-      <!-- Fast Lookup Search Box -->
-      <div class="support-search-box">
-        <input aria-label="Nhập mã đơn hàng BC..." type="text" class="support-search-input" id="lookup-input" placeholder="Nhập mã đơn hàng BC..." data-on-keydown="lookupOnEnter(event)">
-        <button class="btn btn-primary support-search-btn" data-on-click="lookupOrder()">
-          Tra Cứu Vé
-        </button>
-      </div>
-
-      <div style="margin-top: 18px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-        <a href="betabot.html" class="btn btn-primary">
-          <span><i class="ph-robot" aria-hidden="true"></i></span>
-          <span>Chat Với BetaBot Đối Soát Giao Dịch & Hoàn Tiền Tức Thì →</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main Grid Content -->
-  <main id="main-content" class="container">
-    
-    <!-- Kết quả tra cứu nhanh (Mô phỏng) -->
-    <div id="lookup-result-box" style="display: none; margin: 30px auto; max-width: 800px; background: white; border-radius: var(--radius-md); border: 1.5px solid var(--color-success); padding: 20px 26px; box-shadow: var(--shadow-md);"></div>
-    <div class="support-grid">
-      
-      <!-- CỘT TRÁI: FORM GỬI YÊU CẦU / KHIẾU NẠI -->
+    <section class="panel sp-top" aria-label="Tra cứu nhanh">
       <div>
-        <div class="card" style="padding: 30px;">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 8px;">
-            Gửi Yêu Cầu Khiếu Nại / Hỗ Trợ
-          </h3>
-          <p style="font-size: var(--fs-sm); color: var(--slate-600); margin-bottom: 22px;">
-            Hệ thống đối soát tự động xử lý khiếu nại trong vòng 15-30 phút làm việc.
-          </p>
+        <label class="form-label" for="lookup-input">Tra cứu đơn hàng</label>
+        <div class="sp-look">
+          <input type="text" class="form-input" id="lookup-input" placeholder="Mã đơn, ví dụ BC2610279854" autocapitalize="characters" autocomplete="off" data-on-keydown="lookupOnEnter(event)">
+          <button type="button" class="btn btn-secondary" data-on-click="lookupOrder()">Tra cứu</button>
+        </div>
+        <div id="lookup-result-box" role="status" hidden></div>
+      </div>
+      <div class="sp-bot">
+        <b>Đã chuyển tiền mà chưa có vé?</b>
+        <p class="m">BetaBot đối chiếu giao dịch và xem tiến độ hoàn tiền, trả lời 24/7.</p>
+        <a href="betabot.html" class="btn btn-primary">Chat với BetaBot</a>
+      </div>
+    </section>
+
+    <div class="sp-grid">
+      <!-- CÂU HỎI THƯỜNG GẶP (FAQ) -->
+      <div>
+        <h2 style="margin-bottom: 12px;">Câu hỏi thường gặp</h2>
+
+        <!-- FAQ 1 -->
+        <div class="faq-item open">
+          <button type="button" class="faq-question" aria-expanded="true" data-on-click="toggleFaq(this.parentNode)">
+            <span>Tôi quét VietQR bị trừ tiền nhưng không thấy vé?</span>
+            <i class="ph-caret-down" aria-hidden="true"></i>
+          </button>
+          <div class="faq-answer">
+            Bạn yên tâm, hệ thống tự ghi nhận và khớp giao dịch chuyển khoản. Đôi khi ngân hàng báo chậm 1 đến 2 phút, vé được xuất ngay khi hệ thống nhận đủ tiền trong 10 phút giữ ghế. Nhập mã đơn BC... vào ô tra cứu ở đầu trang để xem trạng thái đơn.
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
+            <span>Chính sách hủy vé hoặc hoàn tiền tại Beta?</span>
+            <i class="ph-caret-down" aria-hidden="true"></i>
+          </button>
+          <div class="faq-answer">
+            Thành viên tự hủy được vé mua trực tuyến ở trang chi tiết đơn hàng, trước giờ chiếu ít nhất 45 phút, khi vé chưa được soát và chưa nhận combo. Mỗi tháng được hủy 2, 3 hoặc 4 lần tùy hạng Thường, VIP, VVIP. Tiền hoàn về nguồn đã thanh toán. Nếu rạp hủy suất chiếu, bạn được hoàn toàn bộ tiền.
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
+            <span>Tôi có thể mang đồ ăn bên ngoài vào rạp không?</span>
+            <i class="ph-caret-down" aria-hidden="true"></i>
+          </button>
+          <div class="faq-answer">
+            Để đảm bảo vệ sinh phòng chiếu và trải nghiệm tốt nhất cho tất cả khán giả, quý khách vui lòng không mang thức ăn có mùi hoặc đồ uống mua từ bên ngoài vào rạp.
+          </div>
+        </div>
+
+        <!-- FAQ 4 -->
+        <div class="faq-item">
+          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
+            <span>Quy định độ tuổi T18, T16, T13, P là gì?</span>
+            <i class="ph-caret-down" aria-hidden="true"></i>
+          </button>
+          <div class="faq-answer">
+            - T18: Phim cấm phổ biến cho người dưới 18 tuổi.<br>
+            - T16: Dành cho người từ đủ 16 tuổi trở lên.<br>
+            - T13: Dành cho người từ đủ 13 tuổi trở lên.<br>
+            - P: Phim được phép phổ biến rộng rãi cho mọi lứa tuổi.
+          </div>
+        </div>
+
+        <!-- Support Channels Box -->
+        <div class="panel" style="margin-top: 16px;">
+          <h2>Kênh liên hệ</h2>
+          <div style="font-size: var(--fs-sm); line-height: 1.9;">
+            <i class="ph-robot" aria-hidden="true"></i> BetaBot: <strong>trả lời tự động 24/7</strong><br>
+            <i class="ph-chat-circle-dots" aria-hidden="true"></i> Zalo OA: <strong>Beta Cinemas CSKH Official</strong><br>
+            <i class="ph-envelope" aria-hidden="true"></i> Gửi yêu cầu: <a class="link" href="#gui-yeu-cau">biểu mẫu trên trang này</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- BIỂU MẪU GỬI YÊU CẦU / KHIẾU NẠI -->
+      <div>
+        <section class="panel" id="gui-yeu-cau">
+          <h2>Gửi yêu cầu</h2>
+          <p class="m" style="margin: 4px 0 16px;">Khiếu nại thanh toán được đối chiếu tự động trong 15-30 phút làm việc.</p>
 
           <form id="support-form" data-on-submit="event.preventDefault(); submitSupport();">
             <div class="form-group">
@@ -222,108 +207,41 @@
               </select>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="sp-row">
               <div class="form-group">
                 <label class="form-label" for="sp-order">Mã đơn hàng (nếu có)</label>
-                <input aria-label="Ví dụ: BC2610279854" type="text" class="form-input" id="sp-order" placeholder="Ví dụ: BC2610279854">
+                <input type="text" class="form-input" id="sp-order" placeholder="Ví dụ: BC2610279854">
               </div>
               <div class="form-group">
                 <label class="form-label" for="sp-phone">Số điện thoại liên hệ <span style="color: var(--beta-orange);">*</span></label>
                 <input type="tel" class="form-input" id="sp-phone" data-user="phone" required>
               </div>
             </div>
-            <p class="m" style="font-size: var(--fs-xs); margin: 6px 0 12px; color: var(--slate-600);">Có mã đơn thì số điện thoại phải là số đã dùng khi đặt vé (hoặc đăng nhập đúng tài khoản đặt vé) – để người khác không gửi khiếu nại thay cho đơn của bạn.</p>
+            <p class="m" style="margin: -6px 0 16px;">Có mã đơn thì nhập đúng số điện thoại đã dùng khi đặt vé.</p>
 
             <div class="form-group">
-              <label class="form-label">Số tiền đã giao dịch (VNĐ)</label>
-              <input aria-label="Ví dụ: 179.000" type="text" class="form-input" id="sp-amount" placeholder="Ví dụ: 179.000">
+              <label class="form-label" for="sp-amount">Số tiền đã chuyển (đ)</label>
+              <input inputmode="numeric" type="text" class="form-input" id="sp-amount" placeholder="Ví dụ: 179.000">
             </div>
 
             <div class="form-group">
-              <label class="form-label">Mô tả chi tiết sự cố</label>
-              <textarea aria-label="Vui lòng nêu rõ ngân hàng bạn chuyển khoản, thời gian chuyển tiền..." class="form-input" id="sp-desc" rows="4" placeholder="Vui lòng nêu rõ ngân hàng bạn chuyển khoản, thời gian chuyển tiền..." required minlength="10"></textarea>
+              <label class="form-label" for="sp-desc">Mô tả sự cố <span style="color: var(--beta-orange);">*</span></label>
+              <textarea class="form-input" id="sp-desc" rows="4" placeholder="Vui lòng nêu rõ ngân hàng bạn chuyển khoản, thời gian chuyển tiền..." required minlength="10"></textarea>
             </div>
 
             <p id="sp-msg" role="status" style="display: none; font-size: var(--fs-sm); margin-bottom: 12px;"></p>
-            <button type="submit" id="sp-submit" class="btn btn-primary btn-lg" style="width: 100%;">
-              Gửi Yêu Cầu Cho Đội Ngũ CSKH
+            <button type="submit" id="sp-submit" class="btn btn-primary btn-lg">
+              Gửi yêu cầu
             </button>
           </form>
 
           <!-- Phiếu hỗ trợ của thành viên + phản hồi của CSKH -->
-          <section id="my-tickets" hidden style="margin-top: 28px; border-top: 1px solid var(--slate-200); padding-top: 20px;">
-            <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 12px;">Phiếu hỗ trợ của tôi</h3>
+          <div id="my-tickets" hidden style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--slate-200);">
+            <h2 style="margin-bottom: 12px;">Phiếu hỗ trợ của tôi</h2>
             <div id="my-tickets-list" aria-live="polite"></div>
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
-
-      <!-- CỘT PHẢI: CÂU HỎI THƯỜNG GẶP (FAQ) -->
-      <div>
-        <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 18px;">
-          Câu Hỏi Thường Gặp (FAQ)
-        </h3>
-
-        <!-- FAQ 1 -->
-        <div class="faq-item open">
-          <button type="button" class="faq-question" aria-expanded="true" data-on-click="toggleFaq(this.parentNode)">
-            <span>1. Tôi quét VietQR bị trừ tiền nhưng không thấy vé?</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-          <div class="faq-answer">
-            Bạn yên tâm, hệ thống tự ghi nhận và khớp giao dịch chuyển khoản. Đôi khi ngân hàng báo chậm 1 đến 2 phút, vé được xuất ngay khi hệ thống nhận đủ tiền trong 10 phút giữ ghế. Nhập mã đơn BC... vào ô tra cứu ở trên để xem trạng thái đơn.
-          </div>
-        </div>
-
-        <!-- FAQ 2 -->
-        <div class="faq-item">
-          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
-            <span>2. Chính sách hủy vé hoặc hoàn tiền tại Beta?</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-          <div class="faq-answer">
-            Thành viên tự hủy được vé mua trực tuyến ở trang chi tiết đơn hàng, trước giờ chiếu ít nhất 45 phút, khi vé chưa được soát và chưa nhận combo. Mỗi tháng được hủy 2, 3 hoặc 4 lần tùy hạng Thường, VIP, VVIP. Tiền hoàn về nguồn đã thanh toán. Nếu rạp hủy suất chiếu, bạn được hoàn toàn bộ tiền.
-          </div>
-        </div>
-
-        <!-- FAQ 3 -->
-        <div class="faq-item">
-          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
-            <span>3. Tôi có thể mang đồ ăn bên ngoài vào rạp không?</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-          <div class="faq-answer">
-            Để đảm bảo vệ sinh phòng chiếu và trải nghiệm tốt nhất cho tất cả khán giả, quý khách vui lòng không mang thức ăn có mùi hoặc đồ uống mua từ bên ngoài vào rạp.
-          </div>
-        </div>
-
-        <!-- FAQ 4 -->
-        <div class="faq-item">
-          <button type="button" class="faq-question" aria-expanded="false" data-on-click="toggleFaq(this.parentNode)">
-            <span>4. Quy định độ tuổi T18, T16, T13, P là gì?</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-          <div class="faq-answer">
-            - T18: Phim cấm phổ biến cho người dưới 18 tuổi.<br>
-            - T16: Dành cho người từ đủ 16 tuổi trở lên.<br>
-            - T13: Dành cho người từ đủ 13 tuổi trở lên.<br>
-            - P: Phim được phép phổ biến rộng rãi cho mọi lứa tuổi.
-          </div>
-        </div>
-
-        <!-- Support Channels Box -->
-        <div style="background: var(--beta-blue-soft); border-radius: var(--radius-md); padding: 22px; border: 1px solid var(--beta-blue-line); margin-top: 24px;">
-          <h4 style="font-family: var(--font-main); font-size: var(--fs-md); font-weight: 800; color: var(--beta-navy); margin-bottom: 10px;">
-            Kênh Liên Hệ Khẩn Cấp
-          </h4>
-          <div style="font-size: var(--fs-sm); color: var(--slate-700); line-height: 1.8;">
-            <i class="ph-robot" aria-hidden="true"></i> BetaBot: <strong>trả lời tự động 24/7</strong><br>
-            <i class="ph-chat-circle-dots" aria-hidden="true"></i> Zalo OA: <strong>Beta Cinemas CSKH Official</strong><br>
-            <i class="ph-envelope" aria-hidden="true"></i> Gửi yêu cầu: <strong>form bên dưới</strong>
-          </div>
-        </div>
-      </div>
-
     </div>
   </main>
 

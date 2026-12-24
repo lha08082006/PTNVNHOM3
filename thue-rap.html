@@ -15,26 +15,28 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body { background: var(--slate-50); color: var(--slate-900); margin: 0; font-family: var(--font-main); }
-    .tr-top { background: var(--beta-navy); color: var(--white); padding: 14px 16px; }
-    .tr-top .in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .tr-top img { height: 40px; display: block; }
-    .tr-top a { color: var(--white); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); }
-    .tr-wrap { max-width: 1040px; margin: 0 auto; padding: 26px 16px 60px; }
-    h1 { font-family: var(--font-main); font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 6px; }
-    .lead { color: var(--slate-600); margin: 0 0 20px; font-size: var(--fs-md); line-height: 1.6; }
-    /* Điện thoại: phông Be Vietnam Pro tải xong làm đoạn này dài thêm 1 dòng -> giữ sẵn 5 dòng (tránh xô lệch – CLS) */
-    @media (max-width: 440px) { .lead { min-height: 120px; } }
-    .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 22px; }
-    .kind { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px 16px; }
-    .kind b { color: var(--beta-navy); font-size: var(--fs-md); display: block; margin-bottom: 4px; }
-    .kind p { margin: 0; font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.55; }
-    .grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
-    .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-    label.f { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--slate-700); }
-    .msg { font-size: var(--fs-sm); margin: 10px 0 0; }
-    h2 { font-size: var(--fs-md); color: var(--beta-navy); margin: 0 0 12px; }
-    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } h1 { font-size: var(--fs-xl); } }
+    /* Bốn loại yêu cầu: bấm để chọn, ô "Loại yêu cầu" trong biểu mẫu đổi theo */
+    .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kind { padding: 14px 16px; border: 1.5px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
+    .kind b { display: block; margin-bottom: 4px; color: var(--beta-navy); font-size: var(--fs-md); line-height: 1.35; }
+    .kind span { color: var(--slate-600); }
+    .kind:hover { border-color: var(--beta-navy); }
+    .kind[aria-pressed="true"] { border-color: var(--beta-navy); background: var(--beta-blue-soft); box-shadow: inset 0 0 0 1px var(--beta-navy); }
+    .kind[aria-pressed="true"] span { color: var(--slate-700); }
+    .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+    .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 16px; margin-top: 12px; }
+    label.f { display: flex; flex-direction: column; gap: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
+    .msg { margin: 10px 0 0; font-size: var(--fs-sm); }
+    .msg:empty { display: none; }
+    #ev-submit { margin-top: 14px; }
+    @media (max-width: 900px) { .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 640px) {
+      .kinds { gap: 8px; }
+      .kind { padding: 12px; }
+      .kind b { margin: 0; font-size: var(--fs-sm); }
+      .kind span { display: none; }
+      #ev-submit { width: 100%; }
+    }
   </style>
   <script src="js/actions.js"></script>
 </head>
@@ -97,13 +99,13 @@
     </div>
   </header>
 
-  <main class="tr-wrap" id="main">
-    <h1>Thuê rạp, vé nhóm & Private Show</h1>
-    <p class="lead">Tổ chức buổi chiếu riêng cho gia đình, lớp học, công ty; đặt vé nhóm giá tốt; hội nghị, ra mắt sản phẩm trong phòng chiếu. Gửi yêu cầu bên dưới – CSKH gọi lại và gửi báo giá trong <b>1 ngày làm việc</b>.</p>
-    <div class="kinds" id="kinds"><div class="kind"><b>Private Show – thuê nguyên phòng chiếu</b><p>Cả phòng chiếu cho riêng bạn: sinh nhật, cầu hôn, họp lớp, xem phim cùng công ty.</p></div><div class="kind"><b>Vé nhóm (từ 20 người)</b><p>Từ 20 người trở lên, giá ưu đãi theo số lượng, ngồi cùng khu vực.</p></div><div class="kind"><b>Hội nghị, sự kiện, ra mắt phim</b><p>Hội nghị, ra mắt phim / sản phẩm, đào tạo với màn hình lớn và âm thanh rạp.</p></div><div class="kind"><b>Quảng cáo tại rạp</b><p>Quảng cáo trước suất chiếu, standee, sampling tại sảnh rạp.</p></div></div>
+  <main class="container page" id="main">
+    <h1 class="page-title">Thuê rạp, vé nhóm & Private Show</h1>
+    <p class="page-lead">Chọn loại yêu cầu và gửi biểu mẫu. Nhân viên gọi lại và gửi báo giá trong <b>1 ngày làm việc</b>.</p>
+    <div class="kinds" id="kinds" role="group" aria-label="Loại yêu cầu"><button type="button" class="kind"><b>Private Show – thuê nguyên phòng chiếu</b><span>Cả phòng chiếu cho riêng bạn: sinh nhật, cầu hôn, họp lớp, xem phim cùng công ty.</span></button><button type="button" class="kind"><b>Vé nhóm (từ 20 người)</b><span>Từ 20 người trở lên, giá ưu đãi theo số lượng, ngồi cùng khu vực.</span></button><button type="button" class="kind"><b>Hội nghị, sự kiện, ra mắt phim</b><span>Hội nghị, ra mắt phim / sản phẩm, đào tạo với màn hình lớn và âm thanh rạp.</span></button><button type="button" class="kind"><b>Quảng cáo tại rạp</b><span>Quảng cáo trước suất chiếu, standee, sampling tại sảnh rạp.</span></button></div>
 
-    <div class="grid">
-      <form class="card" id="ev-form" novalidate>
+    <div class="tr-grid">
+      <form class="panel" id="ev-form" novalidate>
         <h2>Gửi yêu cầu</h2>
         <div class="fg">
           <label class="f">Loại yêu cầu<select class="form-input" id="ev-kind" required></select></label>
@@ -120,12 +122,12 @@
         <label class="f" style="margin-top: 14px;">Yêu cầu thêm<textarea class="form-input" id="ev-note" rows="3" maxlength="1000" aria-describedby="ev-note-count" placeholder="Trang trí sinh nhật, bắp nước cho cả đoàn, xuất hóa đơn công ty…"></textarea></label>
         <small class="m" id="ev-note-count" style="display: block; text-align: right; font-size: var(--fs-xs); color: var(--slate-600);">0/1000 ký tự</small>
         <p class="msg" id="ev-msg" role="status"></p>
-        <button class="btn btn-primary" type="submit" id="ev-submit" style="margin-top: 10px;">Gửi yêu cầu</button>
+        <button class="btn btn-primary" type="submit" id="ev-submit">Gửi yêu cầu</button>
       </form>
 
-      <div class="card">
+      <div class="panel">
         <h2>Tra cứu yêu cầu</h2>
-        <form id="lk-form" style="display: flex; flex-direction: column; gap: 10px;">
+        <form id="lk-form" style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
           <label class="f">Mã yêu cầu<input class="form-input" id="lk-code" placeholder="EV-123456" required></label>
           <label class="f">Số điện thoại đã gửi<input class="form-input" type="tel" id="lk-phone" required></label>
           <button class="btn btn-outline" type="submit">Xem trạng thái</button>

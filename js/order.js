@@ -73,7 +73,7 @@ let LAST = null, CANCEL = null; // CANCEL: { info } | { error } | { busy }
 const canCancel = (o) => !!(o.cancel_until && window.BetaAuth && BetaAuth.isLoggedIn() && new Date(o.cancel_until) > new Date());
 function cancelBlock(o) {
   if (!CANCEL || !o.cancel_until) return '';
-  const wrap = (html) => `<div class="card" id="od-cancel" style="margin-top: 18px;" role="region" aria-label="Hủy vé"><h2>Hủy vé</h2>${html}</div>`;
+  const wrap = (html) => `<div class="card" id="od-cancel" role="region" aria-label="Hủy vé"><h2>Hủy vé</h2>${html}</div>`;
   if (CANCEL.busy) return wrap('<p role="status">Đang kiểm tra…</p>');
   const q = CANCEL.info, err = CANCEL.error ? `<div class="callout tone-danger" role="alert">${esc(CANCEL.error)}</div>` : '';
   if (!q) return wrap(err + '<div class="actions"><button type="button" class="btn btn-outline btn-sm" data-on-click="closeCancel()">Đóng</button></div>');
@@ -118,20 +118,20 @@ function render(o) {
   root.innerHTML = `
         <div class="card od-head">
           <img loading="lazy" decoding="async" src="${esc(m.poster)}" alt="">
-          <div class="meta">
-            <div style="font-size: var(--fs-xs); color: var(--slate-600); font-weight: 700;">ĐƠN HÀNG <span style="font-family: monospace; color: var(--slate-900);">#${esc(o.code)}</span></div>
+          <div>
+            <div class="m"><span>Mã đơn</span> <b style="font-family: monospace;">${esc(o.code)}</b></div>
             <h1>${esc(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h1>
-            <div style="font-size: var(--fs-sm); color: var(--slate-600);">${esc(Pay.slotText(o))}</div>
+            <div class="m">${esc(Pay.slotText(o))}</div>
           </div>
-          <div style="text-align: right;">
-            <span class="badge od-state tone-${tone}">● ${esc(o.status_label)}</span>
-            ${o.status_sublabel ? `<div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 6px; max-width: 260px;">${esc(o.status_sublabel)}</div>` : ''}
+          <div class="od-stat">
+            <span class="badge od-state tone-${tone}">${esc(o.status_label)}</span>
+            ${o.status_sublabel ? `<div class="m" style="margin-top: 4px;">${esc(o.status_sublabel)}</div>` : ''}
           </div>
         </div>
 
         <div>
           <div class="card">
-            <h2>Tình trạng giao dịch</h2>
+            <h2>Thanh toán</h2>
             <div class="callout tone-${tone}" style="margin-top: 0;">${esc(explainOf(o))}</div>
             <div style="margin-top: 12px;">
               <div class="row"><span>Giá trị đơn</span><strong>${Pay.vnd(o.total)}</strong></div>
@@ -141,20 +141,20 @@ function render(o) {
               ${o.scan_until && o.status === 'EXPIRED' ? `<div class="row"><span>Đối soát tự động đến</span><span>${Pay.fmtTime(o.scan_until)}</span></div>` : ''}
             </div>
             <div class="actions">
-              ${o.has_ticket ? `<a class="btn btn-primary btn-sm" href="ticket.html?order=${encodeURIComponent(o.code)}"><i class=ph-ticket aria-hidden=true></i> Xem vé điện tử</a>` : ''}
-              ${o.status === 'PENDING' && o.channel !== 'QUAY' ? `<a class="btn btn-primary btn-sm" href="${Pay.routeFor(o)}"><i class=ph-device-mobile aria-hidden=true></i> Quay lại màn hình thanh toán</a>` : ''}
-              ${o.status === 'PENDING' && o.channel !== 'QUAY' && !o.paid_amount && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.confirmCancel('${esc(o.code)}', this)"><i class=ph-x aria-hidden=true></i> Hủy đơn & nhả ghế</button>` : ''}
-              ${o.has_ticket && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.resendTicketUI('${esc(o.code)}', this)"><i class=ph-envelope aria-hidden=true></i> Gửi lại vé qua email</button>` : ''}
-              ${canCancel(o) ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="openCancel()"><i class=ph-x aria-hidden=true></i> Hủy vé</button>` : ''}
-              ${canReport ? `<button class="btn btn-outline btn-sm" data-on-click="report()"><i class=ph-megaphone aria-hidden=true></i> Báo lỗi: đã chuyển tiền nhưng chưa có vé</button>` : ''}
-              <a class="btn btn-outline btn-sm" href="betabot.html?order=${encodeURIComponent(o.code)}"><i class=ph-robot aria-hidden=true></i> Chat BetaBot hỗ trợ đối soát</a>
+              ${o.has_ticket ? `<a class="btn btn-primary btn-sm" href="ticket.html?order=${encodeURIComponent(o.code)}">Xem vé</a>` : ''}
+              ${o.status === 'PENDING' && o.channel !== 'QUAY' ? `<a class="btn btn-primary btn-sm" href="${Pay.routeFor(o)}">Tiếp tục thanh toán</a>` : ''}
+              ${o.status === 'PENDING' && o.channel !== 'QUAY' && !o.paid_amount && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.confirmCancel('${esc(o.code)}', this)">Hủy đơn & nhả ghế</button>` : ''}
+              ${o.has_ticket && window.BetaAuth && BetaAuth.isLoggedIn() ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="Pay.resendTicketUI('${esc(o.code)}', this)">Gửi lại vé qua email</button>` : ''}
+              ${canCancel(o) ? `<button type="button" class="btn btn-outline btn-sm" data-on-click="openCancel()">Hủy vé</button>` : ''}
+              ${canReport ? `<button class="btn btn-outline btn-sm" data-on-click="report()">Báo lỗi: đã chuyển tiền nhưng chưa có vé</button>` : ''}
+              <a class="btn btn-outline btn-sm" href="betabot.html?order=${encodeURIComponent(o.code)}">Hỏi BetaBot</a>
             </div>
             ${o.cancel_until ? `<div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 8px;">${canCancel(o) ? 'Hủy được đến ' : 'Đã hết hạn tự hủy vé lúc '}${Pay.fmtTime(o.cancel_until)}</div>` : ''}
             ${reported ? `<div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 8px;"><i class=ph-check aria-hidden=true></i> Đã gửi phiếu hỗ trợ #${esc(o.tickets.find(t => t.type === 'PAYMENT_REPORT').code)} – CSKH đã có đủ thông tin đơn.</div>` : ''}
           </div>
 
           ${cancelBlock(o)}
-          ${refunds.length ? `<div class="card" style="margin-top: 18px;"><h2>Tiến trình hoàn tiền</h2>${refunds.map(refundBlock).join('<hr style="border: 0; border-top: 1px solid var(--slate-200); margin: 16px 0;">')}</div>` : ''}
+          ${refunds.length ? `<div class="card"><h2>Tiến trình hoàn tiền</h2>${refunds.map(refundBlock).join('<hr style="border: 0; border-top: 1px solid var(--slate-200); margin: 16px 0;">')}</div>` : ''}
         </div>
 
         <div>
@@ -162,7 +162,7 @@ function render(o) {
             <h2>Thông báo đã gửi</h2>
             ${(o.notifications || []).length ? o.notifications.map(n => `<div class="note"><b>${esc(n.title)}</b>${esc(n.message)}<div style="color: var(--slate-600); font-size: var(--fs-xs); margin-top: 4px;">${Pay.fmtTime(n.at)} · ${(n.channels || []).filter(c => c !== 'SMS').map(c => ({ WEB: 'Website', EMAIL: 'Email' })[c] || c).join(', ')}</div></div>`).join('') : '<div style="color: var(--slate-400); font-size: var(--fs-sm);">Chưa có thông báo.</div>'}
           </div>
-          <div class="card" style="margin-top: 18px;">
+          <div class="card">
             <h2>Lịch sử xử lý</h2>
             <ul class="tl">${history.map(h => `<li>${esc(Pay.historyNote(h.note) || h.to)}<time>${Pay.fmtTime(h.at)}</time></li>`).join('')}</ul>
           </div>
@@ -179,29 +179,31 @@ async function loadInvoice(o) {
   if (!q && !r.can_request) return;
   wrap.hidden = false;
   const v = (k) => esc(q && q[k] ? q[k] : '');
+  const fld = (name, label, cls, extra) => `<label class="${cls || ''}"><span class="form-label">${label}</span><input class="form-input" name="${name}" value="${v(name)}" ${extra || ''}></label>`;
   const info = q ? `<div class="row"><span>Trạng thái</span><strong>${esc(q.status_label)}</strong></div>
         ${q.invoice_no ? `<div class="row"><span>Số hóa đơn</span><strong>${esc(q.invoice_no)}${q.invoice_series ? ' · ' + esc(q.invoice_series) : ''}</strong></div>` : ''}
         ${q.lookup_url ? `<div class="row"><span>Tra cứu</span><a href="${esc(q.lookup_url)}" target="_blank" rel="noopener">Mở hóa đơn ↗</a></div>` : ''}` : '';
-  card.innerHTML = `<h2>Hóa đơn điện tử</h2>${info}${r.can_request ? `
-        <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 6px 0 12px;">Gửi thông tin trước ${Pay.fmtTime(r.deadline)} (trong ${r.hours} giờ sau khi thanh toán). Hóa đơn gửi về email bạn nhập.</p>
-        <form id="inv-form" style="display: grid; gap: 10px;">
-          <div role="radiogroup" aria-label="Loại người mua" style="display: flex; gap: 16px; font-size: var(--fs-sm);">
+  const wasOpen = !!(card.querySelector('details') || {}).open;
+  const form = r.can_request ? `
+        <p class="m" style="margin-top: 6px;">Gửi thông tin trước ${Pay.fmtTime(r.deadline)} (trong ${r.hours} giờ sau khi thanh toán). Hóa đơn gửi về email bạn nhập.</p>
+        <form id="inv-form">
+          <div class="full" role="radiogroup" aria-label="Loại người mua" style="display: flex; gap: 16px; font-size: var(--fs-sm);">
             <label><input type="radio" name="bt" value="COMPANY" ${!q || q.buyer_type === 'COMPANY' ? 'checked' : ''}> Công ty</label>
             <label><input type="radio" name="bt" value="PERSONAL" ${q && q.buyer_type === 'PERSONAL' ? 'checked' : ''}> Cá nhân</label>
           </div>
-          <div class="inv-co" style="display: grid; gap: 10px;">
-            <input class="form-input" name="tax_code" placeholder="Mã số thuế (10 số hoặc 10 số-3 số)" value="${v('tax_code')}" aria-label="Mã số thuế" inputmode="numeric">
-            <input class="form-input" name="company_name" placeholder="Tên công ty theo đăng ký thuế" value="${v('company_name')}" aria-label="Tên công ty">
-            <input class="form-input" name="address" placeholder="Địa chỉ công ty" value="${v('address')}" aria-label="Địa chỉ công ty">
-          </div>
-          <input class="form-input" name="buyer_name" placeholder="Họ tên người mua" value="${v('buyer_name')}" aria-label="Họ tên người mua">
-          <input class="form-input" type="email" name="email" placeholder="Email nhận hóa đơn" value="${v('email') || esc(o.email || '')}" aria-label="Email nhận hóa đơn" required>
-          <p id="inv-msg" role="status" style="font-size: var(--fs-sm); margin: 0;"></p>
-          <button class="btn btn-primary btn-sm" type="submit">${q ? 'Cập nhật thông tin' : 'Gửi yêu cầu xuất hóa đơn'}</button>
-        </form>` : ''}`;
+          ${fld('tax_code', 'Mã số thuế', 'co', 'inputmode="numeric" placeholder="10 số hoặc 10 số-3 số"')}
+          ${fld('company_name', 'Tên công ty', 'co', 'placeholder="Theo đăng ký thuế"')}
+          ${fld('address', 'Địa chỉ công ty', 'co full')}
+          ${fld('buyer_name', 'Họ tên người mua', '', 'autocomplete="name"')}
+          <label><span class="form-label">Email nhận hóa đơn</span><input class="form-input" type="email" name="email" value="${v('email') || esc(o.email || '')}" autocomplete="email" required></label>
+          <p id="inv-msg" class="full" role="status" style="font-size: var(--fs-sm); margin: 0;"></p>
+          <div class="full"><button class="btn btn-secondary" type="submit">${q ? 'Cập nhật thông tin' : 'Gửi yêu cầu xuất hóa đơn'}</button></div>
+        </form>` : '';
+  // Chưa có yêu cầu nào: thu gọn, khách cần thì mở
+  card.innerHTML = q ? `<h2>Hóa đơn điện tử</h2>${info}${form && `<details${wasOpen ? ' open' : ''}><summary style="font-size: var(--fs-md);">Sửa thông tin xuất hóa đơn</summary>${form}</details>`}` : `<details${wasOpen ? ' open' : ''}><summary>Xuất hóa đơn công ty hoặc cá nhân</summary>${form}</details>`;
   const f = document.getElementById('inv-form');
   if (!f) return;
-  const sync = () => { f.querySelector('.inv-co').style.display = f.bt.value === 'COMPANY' ? 'grid' : 'none'; };
+  const sync = () => f.querySelectorAll('.co').forEach((x) => { x.style.display = f.bt.value === 'COMPANY' ? '' : 'none'; });
   f.querySelectorAll('input[name=bt]').forEach(i => i.onchange = sync);
   sync();
   f.onsubmit = async (e) => {
@@ -228,8 +230,8 @@ async function report() {
 
 function showSearch(msg) {
   root.innerHTML = `<div class="card od-empty">
-        <h2 style="text-transform: none;">${esc(msg)}</h2>
-        <div class="od-search"><input class="form-input" aria-label="BCxxxxxxxxxx" id="od-code" placeholder="BCxxxxxxxxxx" value="${esc(code)}"><button class="btn btn-primary" data-on-click="goToOrderCode()">Tra cứu</button></div>
+        <h1 style="font-size: var(--fs-lg);">${esc(msg)}</h1>
+        <div class="od-search"><input class="form-input" aria-label="Mã đơn hàng" id="od-code" placeholder="BCxxxxxxxxxx" value="${esc(code)}"><button class="btn btn-primary" data-on-click="goToOrderCode()">Tra cứu</button></div>
       </div>`;
 }
 

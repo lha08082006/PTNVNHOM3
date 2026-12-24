@@ -213,12 +213,8 @@ document.getElementById('terms-checkbox').addEventListener('change', (e) => { if
 (async function init() {
   // Đặt vé cần tài khoản thành viên: đơn và e-ticket gắn với hồ sơ thật
   if (window.BetaAuth) await BetaAuth.requireLogin();
-  SHOWTIME = await Pay.getShowtime(new URLSearchParams(location.search).get('showtime'));
-  if (!SHOWTIME || !SHOWTIME.active) {
-    alert('Suất chiếu không tồn tại hoặc đã ngừng bán. Vui lòng chọn lại suất chiếu.');
-    location.replace('schedule.html');
-    return;
-  }
+  SHOWTIME = await Pay.requireShowtime(new URLSearchParams(location.search).get('showtime'));
+  if (!SHOWTIME) return;
   const [pr] = await Promise.all([Pay.pricing(), Pay.combos()]);
   document.getElementById('points-rate').textContent = Pay.vnd(BetaCatalog.LOYALTY.POINT_VALUE);
   if (pr && pr.ticket_types) TYPES = pr.ticket_types;

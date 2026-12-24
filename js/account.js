@@ -9,7 +9,7 @@ let ORDERS = [];
 
 // Nhóm bộ lọc theo trạng thái thật của đơn
 const STATUS_STYLE = {
-  PENDING:          { group: 'cancelled',  bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', bar: 'var(--color-warning-line)', icon: '<i class=ph-hourglass-medium aria-hidden=true></i>' },
+  PENDING:          { group: 'pending',    bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', bar: 'var(--color-warning-line)', icon: '<i class=ph-hourglass-medium aria-hidden=true></i>' },
   EXPIRED:          { group: 'unrefunded', bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', bar: 'var(--color-warning-line)', icon: '<i class=ph-magnifying-glass aria-hidden=true></i>' },
   CONFIRMED:        { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', bar: 'var(--color-success)', icon: '<i class=ph-check aria-hidden=true></i>' },
   CONFIRMED_LATE:   { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', bar: 'var(--color-success)', icon: '<i class=ph-check aria-hidden=true></i>' },
@@ -26,10 +26,8 @@ function groupOf(o) {
   return g;
 }
 
-function applyOrderFilter(filterType, btnEl) {
+function applyOrderFilter(filterType) {
   currentFilter = filterType;
-  document.querySelectorAll('.filter-tab-btn').forEach(btn => btn.classList.remove('active'));
-  if (btnEl) btnEl.classList.add('active');
   renderOrders();
 }
 
@@ -40,67 +38,51 @@ function searchOrders(query) {
 
 function orderActions(o) {
   const c = encodeURIComponent(o.code);
-  const stop = 'data-on-click="event.stopPropagation();"';
   let html = '';
   if (o.has_ticket) {
-    html += `<a href="ticket.html?order=${c}" class="btn btn-secondary btn-sm" ${stop}><i class=ph-ticket aria-hidden=true></i> Xem vé</a>`;
-    html += `<a href="invoice.html?order=${c}" class="btn btn-outline btn-sm" ${stop}><i class=ph-receipt aria-hidden=true></i> Hóa đơn</a>`;
+    html += `<a href="ticket.html?order=${c}" class="btn btn-secondary btn-sm">Xem vé</a>`;
+    html += `<a href="invoice.html?order=${c}" class="btn btn-outline btn-sm">Hóa đơn</a>`;
   } else if (o.status === 'PENDING' && o.channel !== 'QUAY') {
-    html += `<a href="${Pay.routeFor(o)}" class="btn btn-primary btn-sm" ${stop}><i class=ph-device-mobile aria-hidden=true></i> Tiếp tục thanh toán</a>`;
+    html += `<a href="${Pay.routeFor(o)}" class="btn btn-primary btn-sm">Tiếp tục thanh toán</a>`;
   } else if (o.refund && o.refund.needs_form) {
-    html += `<a href="refund.html?order=${c}" class="btn btn-danger btn-sm" ${stop}><i class=ph-note-pencil aria-hidden=true></i> Điền biểu mẫu nhận hoàn tiền</a>`;
+    html += `<a href="refund.html?order=${c}" class="btn btn-danger btn-sm">Điền biểu mẫu nhận hoàn tiền</a>`;
   }
-  html += `<a href="order.html?code=${c}" class="btn btn-outline btn-sm" ${stop}><i class=ph-trend-up aria-hidden=true></i> Theo dõi đơn hàng</a>`;
   // Đặt lại một chạm (Đợt 5): vé -> trang phim chọn suất mới; bắp nước -> giỏ cùng món
   const combos = Object.fromEntries(Object.entries(o.combos || {}).filter(([, q]) => q > 0));
-  if (o.kind === 'FNB') html += `<a href="bap-nuoc.html?combos=${encodeURIComponent(JSON.stringify(combos))}" class="btn btn-outline btn-sm" ${stop}><i class=ph-repeat aria-hidden=true></i> Đặt lại</a>`;
-  else if (o.movie_key) html += `<a href="phim/${encodeURIComponent(o.movie_key)}#booking-area" class="btn btn-outline btn-sm" ${stop}><i class=ph-repeat aria-hidden=true></i> Đặt lại phim này</a>`;
+  if (o.status === 'PENDING') return html; // đơn đang chờ tiền: chỉ một việc cần làm
+  if (o.kind === 'FNB') html += `<a href="bap-nuoc.html?combos=${encodeURIComponent(JSON.stringify(combos))}" class="btn btn-outline btn-sm">Đặt lại</a>`;
+  else if (o.movie_key) html += `<a href="phim/${encodeURIComponent(o.movie_key)}#booking-area" class="btn btn-outline btn-sm">Đặt lại</a>`;
   return html;
 }
 
 function refundMini(o) {
   const r = o.refund;
   if (!r) return '';
-  const dots = r.steps.map(s => `<span title="${esc(s.label)}" style="display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: ${s.done ? 'var(--color-success)' : 'var(--slate-600)'}; font-weight: ${s.done ? 700 : 500};"><span style="width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; font-size: var(--fs-xs); background: ${s.done ? 'var(--color-success)' : 'var(--slate-200)'}; color: var(--white);">${s.done ? '<i class=ph-check aria-hidden=true></i>' : ''}</span>${esc(s.label)}</span>`).join('<span style="color: var(--slate-300);">—</span>');
-  return `<div style="margin: -4px 0 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--slate-50); border: 1px solid var(--slate-200);">
-        <div style="font-size: var(--fs-xs); color: var(--slate-600); margin-bottom: 6px;"><i class=ph-money-wavy aria-hidden=true></i> Hoàn <strong>${Pay.vnd(r.amount)}</strong> · ${esc(r.reason_label)}${r.counter_method ? ' · nhận tại quầy' : r.is_manual ? ' · thủ công' : ' · tự động'}</div>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">${dots}</div>
-      </div>`;
+  return `<div class="oi-refund"><span>Hoàn</span> <b>${Pay.vnd(r.amount)}</b> · <span>${esc(r.reason_label)}</span> · <span>${r.counter_method ? 'nhận tại quầy' : r.is_manual ? 'nhân viên chuyển khoản' : 'tự động'}</span>
+        <div class="oi-steps">${r.steps.map(s => `<span${s.done ? ' class="done"' : ''}>${s.done ? '✓ ' : ''}<span>${esc(s.label)}</span></span>`).join('')}</div></div>`;
 }
 
 function orderCard(o) {
   const st = STATUS_STYLE[o.status] || STATUS_STYLE.CANCELLED;
   const m = Pay.movieOf(o);
-  const card = document.createElement('div');
+  const card = document.createElement('article');
   card.className = 'order-history-item';
   card.dataset.code = o.code;
-  card.style.cssText = `border-left: 4px solid ${st.bar}; background: var(--white);`;
-  card.title = 'Bấm để theo dõi đơn hàng';
-  card.onclick = () => { location.href = 'order.html?code=' + encodeURIComponent(o.code); };
+  card.style.borderLeftColor = st.bar;
+  const seats = (o.seats || []).join(', '), acts = orderActions(o);
   card.innerHTML = `
         <img loading="lazy" decoding="async" class="order-item-poster" src="${esc(m.poster)}" alt="" data-fallback="images/400x633-145627-230926-40.jpg">
-        <div style="flex: 1; min-width: 0;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-            <div>
-              <span class="badge" style="background: ${st.bg}; color: ${st.fg}; border: 1px solid ${st.bd}; font-size: var(--fs-xs); font-weight: 800;">${st.icon} ${esc(o.status_label).toUpperCase()}</span>
-              <h4 style="font-family: var(--font-main); font-size: var(--fs-md); font-weight: 800; color: var(--slate-900); margin-top: 6px;">${esc(m.title)}</h4>
-              ${o.status_sublabel ? `<div style="font-size: var(--fs-xs); color: var(--slate-600);">${esc(o.status_sublabel)}</div>` : ''}
-            </div>
-            <div style="text-align: right;">
-              <div style="font-size: var(--fs-xs); color: var(--slate-600);">Mã đơn:</div>
-              <strong style="font-family: monospace; font-size: var(--fs-sm); color: var(--beta-navy);">${esc(o.code)}</strong>
-            </div>
-          </div>
-          <div style="font-size: var(--fs-sm); color: var(--slate-600); margin-bottom: 12px; line-height: 1.6;">
-            <i class=ph-map-pin aria-hidden=true></i> Rạp: <strong>${esc(o.cinema)}</strong><br>
-            ${o.kind === 'FNB' ? '<i class=ph-popcorn aria-hidden=true></i> <strong>Nhận tại quầy trong 30 ngày</strong><br>' : `<i class=ph-clock aria-hidden=true></i> Suất: <strong>${esc(o.show_time)} • ${esc(o.show_date)}</strong><br>`}
-            <i class=ph-calendar aria-hidden=true></i> Thời gian đặt vé: <strong>${new Date(o.created_at).toLocaleString('vi-VN')}</strong><br>
-            ${o.kind === 'FNB' ? '' : `<i class=ph-armchair aria-hidden=true></i> Ghế: <strong>${esc((o.seats || []).join(', '))}</strong><br>`}${o.points_used ? `<i class=ph-coins aria-hidden=true></i> Dùng <strong>${o.points_used.toLocaleString('vi-VN')}</strong> điểm<br>` : ''}${o.points_earned ? `<i class=ph-coins aria-hidden=true></i> Tích <strong>+${o.points_earned.toLocaleString('vi-VN')}</strong> điểm Beta Club<br>` : ''}
-            <i class=ph-credit-card aria-hidden=true></i> Giá trị đơn: <strong>${Pay.vnd(o.total)}</strong> · Đã nhận: <strong>${Pay.vnd(o.paid_amount)}</strong>
+        <div>
+          <div class="oi-top"><span class="badge" style="background: ${st.bg}; color: ${st.fg}; border: 1px solid ${st.bd};">${esc(o.status_label)}</span><span class="oi-code">${esc(o.code)}</span></div>
+          <h3><a href="order.html?code=${encodeURIComponent(o.code)}">${esc(m.title)}</a></h3>
+          <div class="oi-meta">
+            ${o.status_sublabel ? `<div>${esc(o.status_sublabel)}</div>` : ''}
+            <div>${o.kind === 'FNB' ? '<span>Nhận tại quầy trong 30 ngày</span>' : `<b>${esc(o.show_time)} ${esc(o.show_date)}</b>`} · <span>${esc(o.cinema)}</span></div>
+            <div>${seats ? `<span>Ghế</span> <b>${esc(seats)}</b> · ` : ''}<b>${Pay.vnd(o.total)}</b>${Number(o.paid_amount) && Number(o.paid_amount) !== Number(o.total) ? ` · <span>đã nhận</span> <b>${Pay.vnd(o.paid_amount)}</b>` : ''}${o.points_used ? ` · <span>dùng</span> <b>${o.points_used.toLocaleString('vi-VN')}</b> <span>điểm</span>` : ''}${o.points_earned ? ` · <span>tích</span> <b>${o.points_earned.toLocaleString('vi-VN')}</b> <span>điểm</span>` : ''}</div>
           </div>
           ${refundMini(o)}
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">${orderActions(o)}</div>
-        </div>`;
+        </div>
+        ${acts ? `<div class="oi-acts">${acts}</div>` : ''}`;
   return card;
 }
 
@@ -109,10 +91,15 @@ function renderOrders() {
   const empty = document.getElementById('orders-empty-state');
   wrapper.querySelectorAll('.order-history-item').forEach(el => el.remove());
 
-  const counts = { all: ORDERS.length, upcoming: 0, completed: 0, cancelled: 0, unrefunded: 0, refunded: 0 };
+  const counts = { all: ORDERS.length, pending: 0, upcoming: 0, completed: 0, cancelled: 0, unrefunded: 0, refunded: 0 };
   ORDERS.forEach(o => { counts[groupOf(o)]++; });
-  Object.keys(counts).forEach(k => { const el = document.getElementById('count-' + k); if (el) el.textContent = counts[k]; });
-  document.getElementById('total-orders-count').textContent = counts.all;
+  Object.keys(counts).forEach(k => { document.getElementById('count-' + k).textContent = counts[k]; });
+  document.querySelectorAll('.filter-tab-btn').forEach(b => {
+    const k = b.dataset.filter;
+    b.setAttribute('aria-pressed', String(k === currentFilter));
+    b.hidden = k !== 'all' && k !== currentFilter && !counts[k];
+  });
+  document.getElementById('orders-search').hidden = ORDERS.length < 5;
 
   const visible = ORDERS
     .filter(o => currentFilter === 'all' || groupOf(o) === currentFilter)
@@ -125,10 +112,10 @@ function renderOrders() {
   visible.forEach(o => wrapper.insertBefore(orderCard(o), empty));
 
   empty.style.display = visible.length ? 'none' : 'block';
-  empty.querySelector('h4').textContent = ORDERS.length ? 'Không tìm thấy đơn hàng nào phù hợp' : 'Bạn chưa có đơn hàng nào';
-  empty.querySelector('p').textContent = ORDERS.length
-    ? 'Vui lòng thử lại với từ khóa khác hoặc chuyển sang tab "Tất cả".'
-    : 'Chọn phim và suất chiếu để đặt vé đầu tiên của bạn.';
+  empty.querySelector('h3').textContent = ORDERS.length ? 'Không có đơn nào khớp' : 'Bạn chưa có đơn hàng nào';
+  empty.querySelector('p').textContent = ORDERS.length ? 'Thử từ khóa khác hoặc xem lại tất cả đơn.' : 'Chọn phim và suất chiếu để đặt vé đầu tiên của bạn.';
+  document.getElementById('orders-empty-all').hidden = !ORDERS.length;
+  document.getElementById('orders-empty-book').hidden = !!ORDERS.length;
 
   // Thẻ thành viên: tổng chi tiêu từ các đơn đã xuất vé
   const paid = ORDERS.filter(o => o.has_ticket);
@@ -155,6 +142,7 @@ function switchAccountTab(tab) {
     document.getElementById('panel-' + t).style.display = t === tab ? 'block' : 'none';
   });
   document.getElementById('btn-tab-' + tab).classList.add('active');
+  document.querySelectorAll('button.account-nav-btn').forEach(b => b.setAttribute('aria-pressed', String(b.id === 'btn-tab-' + tab)));
   document.getElementById('panel-privacy').style.display = tab === 'profile' ? 'block' : 'none';
 }
 
@@ -328,4 +316,7 @@ async function loadPoints() {
   setInterval(() => { if (!document.hidden) loadOrders(); }, 20000);
 })();
 // Nút "Xem tất cả đơn" (data-on-click="showAllOrders()")
-function showAllOrders() { applyOrderFilter('all', document.querySelector('.filter-tab-btn[data-filter="all"]')); }
+function showAllOrders() {
+  document.getElementById('orders-search-input').value = ''; searchQuery = '';
+  applyOrderFilter('all');
+}

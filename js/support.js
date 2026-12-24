@@ -10,27 +10,23 @@ const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, ch => ({ '&': 
 async function lookupOrder() {
   const code = document.getElementById('lookup-input').value.trim().toUpperCase();
   const box = document.getElementById('lookup-result-box');
-  if (!code) { alert('Vui lòng nhập mã đơn hàng!'); return; }
-  box.style.display = 'block';
+  box.hidden = false;
   box.style.borderColor = 'var(--slate-300)';
+  if (!code) { box.textContent = 'Bạn nhập mã đơn trước nhé. Mã nằm trong email xác nhận hoặc trang Tài khoản.'; document.getElementById('lookup-input').focus(); return; }
   box.textContent = 'Đang tra cứu đơn ' + code + '...';
   try {
     const o = await Pay.call('order-status?code=' + encodeURIComponent(code));
     const m = Pay.getMovie(o.movie_key);
     box.style.borderColor = o.has_ticket ? 'var(--color-success)' : 'var(--color-warning-line)';
-    box.innerHTML = `
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
-            <strong style="font-size: var(--fs-md); color: var(--beta-navy);">Đơn hàng: ${esc(o.code)}</strong>
-            <span class="badge" style="background: ${o.has_ticket ? 'var(--color-success-soft)' : 'var(--color-warning-soft)'}; color: ${o.has_ticket ? 'var(--color-success)' : 'var(--color-warning)'};">${esc(o.status_label).toUpperCase()}</span>
+    box.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <b>${esc(m.title)}</b>
+            <span class="badge" style="background: ${o.has_ticket ? 'var(--color-success-soft)' : 'var(--color-warning-soft)'}; color: ${o.has_ticket ? 'var(--color-success)' : 'var(--color-warning)'};">${esc(o.status_label)}</span>
           </div>
-          <div style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6;">
-            Phim: <strong>${esc(m.title)}</strong> • Suất chiếu: <strong>${esc(o.show_time)} (${esc(o.show_date)})</strong><br>
-            Rạp: <strong>${esc(o.cinema)}</strong> • Ghế: <strong>${esc((o.seats || []).join(', '))}</strong> • Tổng tiền: <strong>${Pay.vnd(o.total)}</strong>
-            ${o.status_sublabel ? '<br>' + esc(o.status_sublabel) : ''}
-          </div>
-          <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-            ${o.has_ticket ? `<a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-primary btn-sm">Xem Vé Điện Tử</a>` : ''}
-            <a href="order.html?code=${encodeURIComponent(o.code)}" class="btn btn-outline btn-sm">Theo Dõi Đơn Hàng</a>
+          <div class="m">${o.kind === 'FNB' ? '<span>Nhận tại quầy trong 30 ngày</span>' : `${esc(o.show_time)} ${esc(o.show_date)}`} · <span>${esc(o.cinema)}</span>${(o.seats || []).length ? ` · <span>Ghế</span> ${esc(o.seats.join(', '))}` : ''} · ${Pay.vnd(o.total)}
+            ${o.status_sublabel ? '<br>' + esc(o.status_sublabel) : ''}</div>
+          <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
+            ${o.has_ticket ? `<a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-secondary btn-sm">Xem vé</a>` : ''}
+            <a href="order.html?code=${encodeURIComponent(o.code)}" class="btn btn-outline btn-sm">Theo dõi đơn</a>
           </div>`;
     document.getElementById('sp-order').value = o.code;
   } catch (e) {
@@ -77,8 +73,8 @@ async function loadMyTickets() {
     const r = await Pay.call('support');
     box.hidden = false;
     document.getElementById('my-tickets-list').innerHTML = r.tickets.length ? r.tickets.map(t => `
-          <details style="border: 1px solid var(--slate-200); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 10px; background: var(--white);" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
-            <summary style="cursor: pointer; font-size: var(--fs-sm);"><b>${esc2(t.code)}</b> · ${esc2(t.category_label)} · <span style="color: ${t.status === 'RESOLVED' ? 'var(--color-success)' : t.status === 'WAITING_CUSTOMER' ? 'var(--color-warning)' : 'var(--beta-navy)'}; font-weight: 700;">${esc2(t.status_label)}</span></summary>
+          <details class="tk" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
+            <summary><b>${esc2(t.code)}</b> · <span>${esc2(t.category_label)}</span> · <span style="color: ${t.status === 'RESOLVED' ? 'var(--color-success)' : t.status === 'WAITING_CUSTOMER' ? 'var(--color-warning)' : 'var(--beta-navy)'}; font-weight: 700;">${esc2(t.status_label)}</span></summary>
             <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 8px 0;">${esc2(t.description)}</p>
             ${t.replies.map(x => `<div style="font-size: var(--fs-sm); margin: 6px 0; padding: 8px 10px; border-radius: var(--radius-sm); background: ${x.from === 'STAFF' ? 'var(--beta-blue-soft)' : 'var(--slate-50)'};"><b>${esc2(x.name)}</b> <span style="color:var(--slate-600); font-size: var(--fs-xs);">${new Date(x.at).toLocaleString('vi-VN')}</span><br>${esc2(x.message)}</div>`).join('')}
             ${t.status === 'RESOLVED' ? '' : `<form data-on-submit="event.preventDefault(); replyMyTicket('${esc2(t.code)}', this);" style="display: flex; gap: 8px; margin-top: 8px;">

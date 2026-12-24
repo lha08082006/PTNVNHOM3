@@ -280,12 +280,8 @@ async function markTakenSeats() {
 // Trang ghế luôn gắn với một suất chiếu thật: seats.html?showtime=<id>
 (async function init() {
   const id = new URLSearchParams(location.search).get('showtime');
-  SHOWTIME = await Pay.getShowtime(id);
-  if (!SHOWTIME || !SHOWTIME.active) {
-    alert('Suất chiếu không tồn tại hoặc đã ngừng bán. Vui lòng chọn lại suất chiếu.');
-    location.replace('schedule.html');
-    return;
-  }
+  SHOWTIME = await Pay.requireShowtime(id);
+  if (!SHOWTIME) return;
   const mv = Pay.getMovie(SHOWTIME.movie_key), back = Pay.flowUrls(SHOWTIME).booking;
   Pay.flowHead({
     title: mv.shortTitle || mv.title, age: mv.age, back, steps: [back],

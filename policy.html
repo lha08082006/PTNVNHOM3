@@ -16,39 +16,41 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body { background: var(--slate-50); color: var(--slate-900); margin: 0; font-family: var(--font-main); }
-    .pl-top { background: var(--beta-navy); color: var(--white); padding: 14px 16px; }
-    .pl-top .in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .pl-top img { height: 40px; display: block; }
-    .pl-top a { color: var(--white); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); }
-    .pl-wrap { max-width: 1040px; margin: 0 auto; padding: 28px 16px 60px; display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: start; }
-    .pl-nav { position: sticky; top: 16px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 2px; }
-    .pl-nav a { padding: 9px 12px; border-radius: var(--radius-sm); color: var(--slate-700); text-decoration: none; font-size: var(--fs-sm); font-weight: 600; }
-    .pl-nav a:hover, .pl-nav a:focus-visible { background: var(--beta-blue-soft); color: var(--beta-navy); outline: none; }
-    .pl-doc h1 { font-family: var(--font-main); font-size: var(--fs-xl); margin: 0 0 6px; color: var(--beta-navy); }
-    .pl-doc .upd { color: var(--slate-600); font-size: var(--fs-sm); margin: 0 0 22px; }
-    .pl-sec { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 22px 24px; margin-bottom: 18px; scroll-margin-top: 16px; }
-    .pl-sec h2 { font-family: var(--font-main); font-size: var(--fs-lg); margin: 0 0 12px; color: var(--slate-900); }
-    .pl-sec p, .pl-sec li { font-size: var(--fs-sm); line-height: 1.75; color: var(--slate-700); }
-    .pl-sec ul, .pl-sec ol { padding-left: 20px; margin: 8px 0; }
-    .pl-note { background: var(--beta-orange-soft); border: 1px solid var(--beta-orange-line); border-radius: var(--radius-sm); padding: 12px 14px; font-size: var(--fs-sm); color: var(--color-warning); }
-    .pl-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin-top: 8px; }
-    .pl-table th, .pl-table td { border: 1px solid var(--slate-200); padding: 9px 10px; text-align: left; vertical-align: top; }
-    .pl-table th { background: var(--slate-100); }
-    .pl-foot { text-align: center; color: var(--slate-600); font-size: var(--fs-sm); padding: 20px 16px 30px; }
-    .pl-foot a { color: var(--beta-navy); font-weight: 700; }
-    @media (max-width: 760px) {
-      .pl-wrap { grid-template-columns: 1fr; gap: 16px; padding-top: 18px; }
-      .pl-nav { position: static; flex-direction: row; flex-wrap: wrap; }
-      .pl-nav a { padding: 7px 10px; font-size: var(--fs-sm); background: var(--slate-100); }
-      .pl-sec { padding: 18px 16px; }
+    .pl-wrap { display: grid; grid-template-columns: 230px minmax(0, 820px); gap: 0 32px; align-items: start; }
+    .pl-nav { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .pl-nav a { padding: 11px 12px; border-radius: var(--radius-sm); color: var(--slate-700); text-decoration: none; font-size: var(--fs-sm); font-weight: 700; }
+    .pl-nav a:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
+    .pl-doc h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
+    .pl-doc .upd { margin: 4px 0 18px; color: var(--slate-600); font-size: var(--fs-sm); }
+    .pl-sec { padding: 22px 26px; margin-bottom: 16px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
+    .pl-sec h2 { margin: 0 0 10px; font: 800 var(--fs-lg)/1.35 var(--font-main); }
+    .pl-sec h3 { margin: 14px 0 4px; font: 800 var(--fs-md)/1.4 var(--font-main); }
+    .pl-sec p, .pl-sec li { color: var(--slate-700); font-size: var(--fs-md); line-height: 1.7; }
+    .pl-sec p { margin: 8px 0; }
+    .pl-sec ul, .pl-sec ol { margin: 8px 0; padding-left: 22px; }
+    .pl-sec li { margin-bottom: 4px; }
+    .pl-sec a { color: var(--beta-navy); font-weight: 600; }
+    .pl-sec .pl-note { padding: 12px 14px; border: 1px solid var(--beta-orange-line); border-radius: var(--radius-sm); background: var(--beta-orange-soft); color: var(--color-warning); font-size: var(--fs-sm); }
+    .pl-table { width: 100%; margin: 10px 0; border-collapse: collapse; font-size: var(--fs-sm); line-height: 1.55; }
+    .pl-table th, .pl-table td { padding: 10px 12px; border-bottom: 1px solid var(--slate-200); text-align: left; vertical-align: top; }
+    .pl-table th { background: var(--slate-100); color: var(--slate-700); }
+    @media (max-width: 900px) {
+      .pl-wrap { grid-template-columns: minmax(0, 1fr); }
+      /* Mục lục thành hàng nút, xuống dòng khi chật */
+      .pl-nav { position: static; order: 0; flex-flow: row wrap; gap: 8px; padding: 0; margin-bottom: 16px; border: 0; background: none; }
+      .pl-nav a { padding: 9px 14px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-full); background: var(--white); }
+    }
+    @media (max-width: 640px) {
       .pl-doc h1 { font-size: var(--fs-xl); }
-      .pl-table { display: block; overflow-x: auto; }
+      .pl-sec { padding: 16px; }
+      .pl-sec p, .pl-sec li { font-size: var(--fs-sm); }
+      .pl-table th, .pl-table td { padding: 9px 8px; }
     }
   </style>
   <script src="js/actions.js"></script>
 </head>
 <body>
+  <a href="#main" class="skip-link">Bỏ qua tới nội dung chính</a>
   <!-- Top Bar chính thức Beta Cinemas -->
   <div class="top-header-official">
     <div class="container top-header-inner">
@@ -106,7 +108,7 @@
     </div>
   </header>
 
-  <div class="pl-wrap">
+  <div class="container page pl-wrap">
     <nav class="pl-nav" aria-label="Mục lục chính sách">
       <a href="#dieu-khoan">Điều khoản sử dụng</a>
       <a href="#bao-mat">Chính sách bảo mật</a>
@@ -115,7 +117,7 @@
       <a href="#thanh-toan">Hướng dẫn thanh toán</a>
     </nav>
 
-    <main class="pl-doc">
+    <main class="pl-doc" id="main">
       <h1>Chính sách & Quy định</h1>
       <p class="upd">Cập nhật: 18/11/2026</p>
 

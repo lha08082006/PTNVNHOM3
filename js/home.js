@@ -216,6 +216,9 @@ function qbTimes() {
 }
 async function qbCinema() {
   const id = hEl('qb-cinema').value;
+  // Khóa Ngày, Suất trong lúc tải: bấm Mua vé sớm sẽ không vào nhầm suất của rạp vừa đổi
+  QB.list = [];
+  for (const k of ['qb-date', 'qb-time']) { hEl(k).disabled = true; hEl(k).innerHTML = qbOpt('', 'Đang tải…'); }
   try {
     const r = await showsOf(id);
     if (hEl('qb-cinema').value !== id) return;

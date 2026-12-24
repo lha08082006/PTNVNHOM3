@@ -2678,6 +2678,37 @@ async function test(name, fn) {
     }
   });
 
+  await test('Giao diện (Đợt C): trailer lấy từ dữ liệu phim, mỗi món bắp nước một hình riêng, ảnh thật của Quản lý được giữ', async () => {
+    const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+    const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+    const C = require('../catalog'), DB = require('../lib/catalog-db');
+    const withTrailer = Object.entries(C.MOVIES).find(([, m]) => m.trailer);
+    assert.ok(withTrailer, 'catalog.js phải có trailer mặc định');
+    assert.strictEqual(DB.publicMovie({ id: withTrailer[0], title: 'A' }).trailer, withTrailer[1].trailer);
+    assert.strictEqual(DB.publicMovie({ id: withTrailer[0], title: 'A', trailer: 'https://youtu.be/abcdefghijk' }).trailer, 'https://youtu.be/abcdefghijk', 'link Quản lý nhập phải thắng');
+
+    const combos = Object.entries(C.COMBOS), imgs = combos.map(([, c]) => c.img);
+    assert.strictEqual(new Set(imgs).size, combos.length, 'hai món không được dùng chung một hình');
+    for (const i of imgs) assert.ok(fs.existsSync(path.join(root, i)), 'thiếu tệp ' + i);
+
+    // Trang chủ và trang phim không còn đọc các tệp cũ đã xóa
+    for (const f of fs.readdirSync(root).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f))) {
+      const src = read(f);
+      for (const m of src.matchAll(/["'(]\/?(js\/[\w.-]+\.js)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), f + ' gọi tệp không có: ' + m[1]);
+    }
+  });
+
+  await test('Giao diện (Đợt D): đơn chờ thanh toán không nằm chung với đơn đã hủy; hóa đơn chỉ hiện tiến trình hoàn tiền thật', async () => {
+    const read = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+    const src = read('js/account.js');
+    const body = src.slice(src.indexOf('const ST = {') >= 0 ? src.indexOf('const ST = {') : 0);
+    assert.match(body, /PENDING:\s*\{ group: 'pending'/, 'đơn chờ thanh toán phải có nhóm riêng');
+    assert.ok(!/PENDING:\s*\{ group: 'cancelled'/.test(body));
+    const inv = read('invoice.html') + read('js/invoice.js');
+    assert.ok(!/BƯỚC \d\/\d|Phòng chiếu 01/.test(inv), 'hóa đơn không được có dữ liệu mẫu');
+    assert.ok(inv.includes('o.refund.steps'), 'tiến trình hoàn tiền phải lấy từ đơn');
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);

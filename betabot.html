@@ -13,127 +13,24 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Page Layout */
-    .betabot-page {
-      background: var(--slate-50);
-      min-height: calc(100vh - 140px);
-      padding: 30px 0 60px;
-    }
-
-    .betabot-header-strip {
-      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 60%, var(--beta-navy) 100%);
-      color: white;
-      padding: 24px 0;
-      margin-bottom: 24px;
-    }
-
-    .betabot-grid {
-      display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 28px;
-      align-items: start;
-    }
-
-    /* Left Sidebar */
-    .betabot-sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .bot-profile-card {
-      background: white;
-      border-radius: var(--radius-md);
-      padding: 24px;
-      border: 1px solid var(--slate-200);
-      box-shadow: var(--shadow-sm);
-      text-align: center;
-    }
-
-    .bot-avatar-wrapper {
-      position: relative;
-      width: 84px;
-      height: 84px;
-      margin: 0 auto 14px;
-    }
-
-    .bot-avatar-img {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 3px solid var(--beta-blue-soft);
-      box-shadow: 0 4px 14px rgba(0, 81, 152, 0.15);
-      background: var(--slate-900);
-    }
-
-    .bot-online-badge {
-      position: absolute;
-      bottom: 2px;
-      right: 4px;
-      width: 16px;
-      height: 16px;
-      background: var(--color-success);
-      border: 2.5px solid white;
-      border-radius: 50%;
-    }
-
-    .bot-name {
-      font-family: var(--font-main);
-      font-size: var(--fs-lg);
-      font-weight: 800;
-      color: var(--beta-navy);
-      margin-bottom: 4px;
-    }
-
-    .bot-status-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--color-success-soft);
-      color: var(--color-success);
-      font-size: var(--fs-xs);
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: var(--radius-full);
-      margin-bottom: 14px;
-    }
-
-    .bot-quick-action-btn {
-      width: 100%;
-      text-align: left;
-      padding: 12px 14px;
-      background: var(--slate-50);
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      font-size: var(--fs-sm);
-      font-weight: 600;
-      color: var(--slate-900);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: all 0.2s ease;
-      margin-bottom: 8px;
-    }
-
-    .bot-quick-action-btn:hover {
-      background: var(--beta-blue-soft);
-      border-color: var(--beta-navy);
-      color: var(--beta-navy);
-      transform: translateX(3px);
-    }
+    /* Khung chat là phần chính; việc hay cần nằm bên phải (điện thoại: bên dưới) */
+    .betabot-page { padding-top: 20px; padding-bottom: 32px; }
+    .betabot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+    .betabot-sidebar .panel > h2 { font-size: var(--fs-md); }
+    .bot-quick-action-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 10px 14px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); background: var(--white); color: var(--slate-900); font: 600 var(--fs-sm)/1.4 var(--font-main); text-align: left; cursor: pointer; }
+    .bot-quick-action-btn:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft); color: var(--beta-navy); }
+    .bot-quick-action-btn i { color: var(--beta-navy); font-size: var(--fs-lg); }
 
     /* Chat Application Card */
     .chat-card {
       background: white;
       border-radius: var(--radius-md);
       border: 1px solid var(--slate-200);
-      box-shadow: 0 10px 30px rgba(0, 81, 152, 0.08);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      height: 720px;
+      height: calc(100dvh - 160px);
+      min-height: 480px;
       position: relative;
     }
 
@@ -198,11 +95,8 @@
       z-index: 10;
     }
 
+    .chat-header h1 { font: 800 var(--fs-lg)/1.3 var(--font-main); }
     .chat-header-tools { display: flex; gap: 8px; align-items: center; }
-    @media (max-width: 640px) {
-      .chat-header { flex-direction: column; align-items: stretch; }
-      .chat-header-tools .btn { flex: 1; }
-    }
     .chat-header-user {
       display: flex;
       align-items: center;
@@ -234,7 +128,7 @@
       display: flex;
       gap: 10px;
       max-width: 90%;
-      animation: fadeIn 0.3s ease;
+      
     }
 
     .msg-row.bot {
@@ -301,7 +195,6 @@
     .chat-chip-btn:hover {
       background: var(--beta-blue-soft);
       border-color: var(--beta-navy);
-      transform: translateY(-1px);
     }
 
     /* Embedded Forms & Cards Inside Chat */
@@ -398,7 +291,6 @@
 
     .chat-send-btn:hover {
       background: var(--beta-orange-hover);
-      transform: translateY(-1px);
     }
 
     @keyframes fadeIn {
@@ -406,13 +298,21 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    @media (max-width: 900px) {
-      .betabot-grid {
-        grid-template-columns: 1fr;
-      }
-      .chat-card {
-        height: 600px;
-      }
+    @media (max-width: 900px) { .betabot-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 768px) {
+      /* Khung chat vừa đúng khoảng giữa đầu trang và thanh điều hướng dưới */
+      .betabot-page { padding: 0 0 20px; }
+      .chat-card { height: calc(100dvh - 128px - env(safe-area-inset-bottom)); min-height: 420px; border-width: 0 0 1px; border-radius: 0; }
+      .betabot-sidebar { padding: 0 16px; }
+      .chat-header { padding: 10px 16px; }
+      .chat-header-avatar { width: 36px; height: 36px; }
+      .chat-header-tools .btn { gap: 0; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; font-size: 0; }
+      .chat-header-tools .btn i { font-size: var(--fs-lg); }
+      .chat-messages { padding: 16px; }
+      .msg-row { max-width: 100%; }
+      .msg-avatar { width: 28px; height: 28px; }
+      .chat-input-bar { padding: 10px 16px; }
+      .chat-send-btn { padding: 0 14px; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -477,107 +377,19 @@
     </div>
   </header>
 
-  <!-- Banner Tiêu Đề -->
-  <section class="betabot-header-strip">
-    <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-      <div>
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-          <span style="background: rgba(201, 66, 0, 0.25); border: 1px solid var(--beta-orange); color: var(--beta-orange-line); padding: 2px 10px; border-radius: var(--radius-full); font-size: var(--fs-xs); font-weight: 800;">
-            <i class="ph-robot" aria-hidden="true"></i> HỖ TRỢ TỰ ĐỘNG 24/7
-          </span>
-          <span style="font-size: var(--fs-sm); color: var(--beta-blue-line);">• Đối soát & Xử lý sự cố giao dịch tức thì</span>
-        </div>
-        <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; margin: 0;">
-          BetaBot — Trợ Lý Hỗ Trợ Khách Hàng Thông Minh
-        </h1>
-      </div>
-      <div>
-        <a href="support.html" class="btn btn-on-dark btn-sm">
-          ← Về Trung Tâm Hỗ Trợ
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Khung Thân Chính -->
-  <main id="main-content" class="betabot-page">
-    <div class="container">
+  <main id="main-content" class="container betabot-page">
       <div class="betabot-grid">
-        
-        <!-- CỘT TRÁI: THÔNG TIN BOT & TÁC VỤ NHANH -->
-        <aside class="betabot-sidebar">
-          
-          <div class="bot-profile-card">
-            <div class="bot-avatar-wrapper">
-              <img src="images/betabot-avatar.webp" alt="BetaBot Avatar" class="bot-avatar-img" data-fallback="images/logo-official.png">
-              <span class="bot-online-badge"></span>
-            </div>
-            <h2 class="bot-name">BetaBot</h2>
-            <div class="bot-status-tag">
-              <span style="color: var(--color-success);">●</span> Trực tuyến 24/7
-            </div>
-            <p style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.5; margin-bottom: 16px;">
-              Trợ lý tự động tiếp nhận khiếu nại, đối soát giao dịch chuyển khoản VietQR và theo dõi hoàn tiền.
-            </p>
-
-            <div style="border-top: 1px solid var(--slate-100); padding-top: 16px; text-align: left;">
-              <div style="font-size: var(--fs-xs); font-weight: 800; color: var(--slate-600); text-transform: uppercase; margin-bottom: 10px;">
-                Tác vụ nhanh thường gặp:
-              </div>
-
-              <button class="bot-quick-action-btn" data-on-click="triggerQuickAction('reconcile')">
-                <span><i class="ph-lightning" aria-hidden="true"></i> Đã thanh toán nhưng chưa có vé</span>
-                <span style="color: var(--slate-400);">→</span>
-              </button>
-
-              <button class="bot-quick-action-btn" data-on-click="triggerQuickAction('refund')">
-                <span><i class="ph-magnifying-glass" aria-hidden="true"></i> Kiểm tra tiến độ hoàn tiền</span>
-                <span style="color: var(--slate-400);">→</span>
-              </button>
-
-              <button class="bot-quick-action-btn" data-on-click="triggerQuickAction('complaint')">
-                <span><i class="ph-note-pencil" aria-hidden="true"></i> Khiếu nại giao dịch 24h</span>
-                <span style="color: var(--slate-400);">→</span>
-              </button>
-
-              <button class="bot-quick-action-btn" data-on-click="triggerQuickAction('find_ticket')">
-                <span><i class="ph-ticket" aria-hidden="true"></i> Tra cứu vé đã mua</span>
-                <span style="color: var(--slate-400);">→</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Thông tin hỗ trợ khẩn cấp -->
-          <div style="background: white; border-radius: var(--radius-md); padding: 18px 20px; border: 1px solid var(--slate-200);">
-            <div style="font-size: var(--fs-sm); font-weight: 800; color: var(--beta-navy); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-              <span><i class="ph-phone" aria-hidden="true"></i></span> Cần Gặp Nhân Viên Trực Tiếp?
-            </div>
-            <p style="font-size: var(--fs-xs); color: var(--slate-600); line-height: 1.5; margin-bottom: 10px;">
-              Tổng đài viên Beta Cinemas làm việc từ 08:00 - 22:00 tất cả các ngày trong tuần.
-            </p>
-            <a href="support.html" style="display: block; text-align: center; background: var(--beta-blue-soft); color: var(--beta-navy); font-weight: 800; padding: 8px 12px; border-radius: var(--radius-sm); font-size: var(--fs-sm); text-decoration: none;">
-              Trung tâm hỗ trợ
-            </a>
-          </div>
-
-        </aside>
-
-        <!-- CỘT PHẢI: KHUNG CHAT TƯƠNG TÁC THỜI GIAN THỰC -->
-        <section>
+        <!-- KHUNG CHAT -->
+        <section aria-label="Trò chuyện với BetaBot">
           <div class="chat-card" id="chat-card-container">
             
             <!-- Chat Header -->
             <div class="chat-header">
               <div class="chat-header-user">
-                <img src="images/betabot-avatar.webp" alt="BetaBot" class="chat-header-avatar" data-fallback="images/logo-official.png">
+                <img src="images/betabot-avatar.webp" alt="" class="chat-header-avatar" data-fallback="images/logo-official.png">
                 <div>
-                  <div style="font-size: var(--fs-md); font-weight: 800; display: flex; align-items: center; gap: 6px;">
-                    <span>BetaBot</span>
-                    <span style="font-size: var(--fs-xs); background: var(--beta-blue-soft); color: var(--beta-navy); padding: 2px 6px; border-radius: var(--radius-sm); font-weight: 800;">TỰ ĐỘNG</span>
-                  </div>
-                  <div style="font-size: var(--fs-xs); color: var(--color-success); font-weight: 600;">
-                    ● Hỗ trợ đối soát & hoàn tiền 24/7
-                  </div>
+                  <h1>BetaBot</h1>
+                  <p class="m">Trả lời tự động 24/7</p>
                 </div>
               </div>
 
@@ -592,7 +404,7 @@
             </div>
 
             <!-- Chat Message Stream -->
-            <div class="chat-messages" id="chat-messages-box">
+            <div class="chat-messages" id="chat-messages-box" role="log" aria-label="Nội dung trò chuyện" tabindex="0">
               
               <!-- Tin nhắn 1: Bot Chào Mừng -->
               <div class="msg-row bot">
@@ -623,13 +435,13 @@
 
             <!-- Chat Input Footer -->
             <div class="chat-input-bar">
-              <input aria-label="Nhập tin nhắn hoặc câu hỏi cho BetaBot (Ví dụ: kiểm tra vé, hoàn tiền...)" type="text" 
+              <input aria-label="Nhập câu hỏi hoặc mã đơn" type="text" 
                      id="user-input-box" 
                      class="chat-input-field" 
-                     placeholder="Nhập tin nhắn hoặc câu hỏi cho BetaBot (Ví dụ: kiểm tra vé, hoàn tiền...)" 
+                     placeholder="Nhập câu hỏi hoặc mã đơn" 
                      data-on-keydown="handleInputKey(event)">
               <button class="chat-send-btn" data-on-click="sendMessage()">
-                <span>Gửi</span>
+                <span class="sr-only">Gửi</span>
                 <span><i class="ph-paper-plane-right" aria-hidden="true"></i></span>
               </button>
             </div>
@@ -637,8 +449,21 @@
           </div>
         </section>
 
+        <aside class="betabot-sidebar">
+          <div class="panel">
+            <h2>Việc hay cần</h2>
+            <button type="button" class="bot-quick-action-btn" data-on-click="triggerQuickAction('reconcile')"><i class="ph-lightning" aria-hidden="true"></i> Đã thanh toán nhưng chưa có vé</button>
+            <button type="button" class="bot-quick-action-btn" data-on-click="triggerQuickAction('refund')"><i class="ph-magnifying-glass" aria-hidden="true"></i> Kiểm tra tiến độ hoàn tiền</button>
+            <button type="button" class="bot-quick-action-btn" data-on-click="triggerQuickAction('complaint')"><i class="ph-note-pencil" aria-hidden="true"></i> Khiếu nại giao dịch</button>
+            <button type="button" class="bot-quick-action-btn" data-on-click="triggerQuickAction('find_ticket')"><i class="ph-ticket" aria-hidden="true"></i> Tra cứu vé đã mua</button>
+          </div>
+          <div class="panel">
+            <h2>Cần gặp nhân viên?</h2>
+            <p class="m">Nhân viên trả lời từ 08:00 đến 22:00 mỗi ngày.</p>
+            <a href="support.html" class="btn btn-outline" style="width: 100%;">Gửi yêu cầu hỗ trợ</a>
+          </div>
+        </aside>
       </div>
-    </div>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->

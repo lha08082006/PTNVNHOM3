@@ -981,7 +981,7 @@ async function loadBanners() {
           <td><b>${esc(b.title)}</b><div class="hint">Thứ tự ${b.sort}${b.link ? ' · mở ' + esc(b.link) : ''}${b.image_mobile ? ' · có ảnh điện thoại' : ''}</div></td>
           <td class="hint">${b.starts_at ? ymdVN(b.starts_at) : '—'}<br>${b.ends_at ? '→ ' + ymdVN(b.ends_at) : ''}</td><td>${state(b)}</td>
           <td class="row-actions"><button class="btn" data-on-click="editBanner('${esc(b.id)}')">Sửa</button><button class="btn danger" data-on-click="deleteBanner('${esc(b.id)}')">Xóa</button></td></tr>`).join('')
-  }</tbody></table>` : '<div class="empty">Chưa có banner – trang chủ đang dùng 3 ảnh mặc định.</div>';
+  }</tbody></table>` : '<div class="empty">Chưa có banner – trang chủ đang dùng 2 ảnh mặc định.</div>';
 }
 function previewBanner() {
   const v = val('bn-image'), im = document.getElementById('bn-preview');

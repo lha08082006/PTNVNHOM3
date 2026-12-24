@@ -106,13 +106,13 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 
 | Trang | Mục đích |
 |---|---|
-| `home.html` (`/`) | Trang chủ: banner (Quản lý đổi trong admin), thanh **Mua vé nhanh** 4 bước, phim đang / sắp chiếu, hạng bán chạy, điểm ★, tin tức |
+| `home.html` (`/`) | Trang chủ: phim nổi bật (5 phim bán chạy, bấm giờ chiếu vào thẳng sơ đồ ghế), **Mua vé nhanh** điền sẵn rạp và suất gần nhất, phim đang / sắp chiếu với nút **Thể loại** mở bảng chọn, banner ưu đãi (Quản lý đổi trong admin), tin tức |
 | `movie-detail.html` (`/phim/<mã>`) | Chi tiết phim; máy chủ chèn sẵn SEO / Open Graph / schema.org. Chọn rạp → ngày → suất, đánh giá, phim liên quan, "Nhắc tôi khi mở bán" |
 | `booking.html` | Chọn suất theo phim: 7 ngày tới + ô "Ngày khác" |
-| `schedule.html` | Lịch chiếu theo rạp và ngày, lọc định dạng |
+| `schedule.html` | Lịch chiếu theo rạp và ngày, lọc định dạng; mỗi phim một thẻ, giờ chiếu kèm số ghế còn |
 | `rap.html` | Danh sách rạp và trang chi tiết rạp (`?id=`): địa chỉ, hotline, ảnh, tiện ích, phòng, suất 7 ngày |
 | `seats.html` | Sơ đồ ghế theo phòng (nền tối, nút phóng to), **Chọn giúp tôi** (ghế đẹp nhất), giữ ghế 10 phút khi thanh toán |
-| `combo.html`, `bap-nuoc.html` | Chọn combo kèm vé (nơi duy nhất chọn combo trong luồng đặt vé); mua bắp nước riêng (xem menu không cần đăng nhập) |
+| `combo.html`, `bap-nuoc.html` | Chọn combo kèm vé (nơi duy nhất chọn combo trong luồng đặt vé); mua bắp nước riêng (xem menu không cần đăng nhập; điện thoại có thanh tổng tiền ở đáy). Hình món là tranh vẽ trong `images/combos/combo-*.svg`, Quản lý thay bằng ảnh thật trong admin |
 | `checkout.html` | Tóm tắt đơn (nút **Sửa bắp nước** về trang combo), voucher, điểm Beta Club, đồng ý điều khoản |
 | `gateway.html` | Trang VietQR: mã QR, nút **Lưu mã QR**, số tiền, nội dung `BC…`, đồng hồ 10 phút, trạng thái đối soát; bảng **Sandbox** chỉ hiện trên máy (`localhost`) |
 | `underpay.html` / `overpay.html` | Chuyển thiếu (chuyển bù) / chuyển thừa (vé đã cấp + hoàn phần thừa) |
@@ -124,7 +124,7 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `support.html`, `betabot.html` | Trung tâm hỗ trợ / khiếu nại; trợ lý BetaBot (tra đối soát, trả lời theo trạng thái đơn thật) |
 | `auth.html`, `login.html`, `register.html` | Đăng nhập / đăng ký / quên mật khẩu (OTP) |
 | `gia-ve.html`, `tin-tuc.html`, `policy.html`, `thue-rap.html` | Bảng giá; tin tức & ưu đãi; chính sách; thuê rạp / vé nhóm / Private Show |
-| `invoice.html` | Hóa đơn bán hàng điện tử |
+| `invoice.html` | Hóa đơn bán hàng điện tử; tiến trình hoàn tiền (nếu có) lấy từ đơn thật |
 | `admin.html` | **Trang nội bộ** (mục 8): menu trái theo nhóm – Tổng quan, Bán vé tại quầy, Quầy soát vé, Chăm sóc khách hàng, Kế toán, Danh mục (8 mục con), IT / Vận hành, Nhân sự & nhật ký; mỗi vai trò mở thẳng tab của mình |
 | `offline.html`, `404.html`, `showcase.html` | Vé đã lưu khi mất mạng; trang lỗi; bộ prototype giao diện |
 
@@ -325,7 +325,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | `npm test` | 101 kiểm thử nghiệp vụ (3 tầng, phân quyền, giá, ghế, Beta Club, cổng ví, Supabase giả 1.000 dòng…) |
 | `npm run test:e2e` | 15 bước trên trình duyệt thật: đăng ký → phim → ghế → combo → VietQR (sandbox) → vé mã vạch → quầy soát → điện thoại / mua vé nhanh / admin. `E2E_SHOTS=<thư mục>` để chụp màn hình |
 | `npm run test:pages` | 33 trang × 2 cỡ màn hình: lỗi JS, tràn ngang, CSP; quét mã nguồn trang khách tìm màu, cỡ chữ, bo góc viết thẳng và chữ kỹ thuật còn hiện cho khách. `PAGE_LANG=en` cho tiếng Anh; `PAGE_BASE=https://…` chạy thẳng trên web thật (chỉ xem) |
-| `npm run test:a11y -- --all` | Trợ năng (axe-core) 22 trang |
+| `npm run test:a11y -- --all` | Trợ năng (axe-core): 41 màn hình, gồm hoàn tiền, hóa đơn và 8 mục quản trị, ở cỡ máy tính và điện thoại; `A11Y_ONLY=home,admin` để chạy riêng vài trang |
 | `node tools/i18n-extract.js <url> en` | Liệt kê câu chưa dịch (chỉ chạy ở máy) |
 | `npm run backup` | Sao lưu dữ liệu |
 
@@ -369,6 +369,8 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 15 (khóa luận v23, ĐX-10, 16, 17, 18, 19, 21) | Ba hạng thẻ xét theo năm, tỷ lệ tích điểm mới, 1 điểm = 1 đ, combo sinh nhật tại quầy; khách tự hủy vé trực tuyến, trả và thu hồi điểm, trừ phần điểm thiếu vào tiền hoàn |
 | Đợt A giao diện (24/12/2026) | Trang khách dùng chung một bộ biến màu, 7 cỡ chữ, 3 mức bo góc và một kiểu nút, nhãn tuổi, thẻ, ô nhập, thanh bước (trước đó trang đặt vé, chọn ghế, thanh toán có bộ màu đỏ riêng); từ trang combo tới trang vé, đầu trang hiện đúng rạp của đơn; câu chữ dễ hiểu ở trang xác minh và lịch sử đơn; bỏ dấu Bộ Công Thương vì web là đồ án. Không đổi database và nghiệp vụ |
 | Đợt B giao diện (24/12/2026) | Luồng đặt vé trên điện thoại: bảy trang từ chọn suất đến vé dùng chung đầu trang rút gọn, thanh 4 bước Suất / Ghế / Bắp nước / Thanh toán (bấm bước đã xong để quay lại, không mất lựa chọn) và nút đi tiếp luôn ở đáy màn hình; sơ đồ ghế nền tối, ghế đã bán có dấu ×, phóng to 44 px; combo chỉ chọn ở một trang; VietQR lưu được mã, sao chép bằng nút 44 px; vé để mã vạch lên đầu, bỏ dữ liệu mẫu trong HTML. Không đổi database và nghiệp vụ |
+| Đợt C giao diện (24/12/2026) | Trang chủ mở đầu bằng phim nổi bật có giờ chiếu gần nhất (vào sơ đồ ghế sau 1 lần bấm); hàng nút thể loại dài bị cắt trên điện thoại đổi thành một nút mở bảng chọn; trang phim nền poster, trailer lấy từ dữ liệu phim (`js/trailer.js`); lịch chiếu và trang rạp gọn; mỗi món bắp nước một hình riêng |
+| Đợt D giao diện (24/12/2026) | Tài khoản, theo dõi đơn, hóa đơn, hỗ trợ, BetaBot, giá vé, tin tức, thuê rạp, chính sách dùng chung một khung; điện thoại có thanh điều hướng 5 mục ở đáy, bảng xếp thành thẻ. Sửa: đơn chờ thanh toán từng bị tính là đã hủy; hóa đơn từng hiện tiến trình hoàn tiền viết sẵn; mua vé nhanh có thể vào nhầm suất khi vừa đổi rạp; mạng chập chờn bị báo nhầm là suất ngừng bán |
 
 ---
 
@@ -409,4 +411,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - **Không viết script / sự kiện thẳng trong HTML** (CSP chặn): mã trang để ở `js/<trang>.js` (script thường, đúng thứ tự như cũ); nút gọi hàm bằng `data-on-click="tenHam('a', this)"` (cả `data-on-change` / `-input` / `-submit` / `-keydown`), ảnh lỗi dùng `data-fallback="images/x.png"` (hoặc `hide` / `none` / `badge`). Giá trị `data-on-*` chỉ là lời gọi hàm (không gán biến, không `if`) – cần phức tạp hơn thì viết một hàm có tên. Hàm khai báo bằng `const`/`let` phải gán thêm lên `window`. `npm run test:pages` quét mã nguồn và báo mọi vi phạm.
 - **Giao diện trang khách lấy màu, cỡ chữ, bo góc từ biến trong `css/prototype-theme.css`** (`--beta-*`, `--slate-*`, `--color-*`, `--fs-*`, `--radius-*`), không viết `#mã-màu` hay `px` cỡ chữ vào trang. Thành phần dùng chung: nút `.btn` + `-primary` (cam, một nút chính mỗi màn hình) / `-secondary` / `-outline` / `-on-dark` / `-danger`, cỡ `-lg` / `-sm`; thẻ `.card`; ô nhập `.form-input`; nút số lượng `.qty-btn`; nhãn tuổi luôn gọi `Pay.ageBadge()` / `Pay.setAge()`. `npm run test:pages` báo lỗi khi vi phạm. `admin.html` có bộ biến riêng; `404.html`, `offline.html` tự chứa CSS.
 - **Trang trong luồng đặt vé** (`booking`, `seats`, `combo`, `checkout`, `gateway`, `verify`, `ticket`) dùng `<body class="flow">`, thêm `flow-dark` cho nền tối; đầu trang `.flow-head` viết sẵn trong HTML và điền bằng `Pay.flowHead({ title, sub, age, back, steps })`; liên kết giữa các bước lấy từ `Pay.flowUrls(suất, { seats, types, combos })` để không mất lựa chọn; hai cột `.flow-cols` (điện thoại: `.flow-pay` bám đáy), thanh đáy `.flow-foot`, hai thẻ `.pay-frame`; màu ghế `--seat-*`; nút sao chép gọi `Pay.copy(nút, chữ)`. Ảnh vẽ bằng canvas (Lưu ảnh vé) không đọc được `var(--…)`, phải ghi mã màu.
+- **Trang nội dung** (tài khoản, đơn hàng, giá vé, tin tức, hỗ trợ, thuê rạp, chính sách) dùng khung `.page` + `.page-title` + `.page-lead` + `.panel`; bộ lọc `.chip-row` / `.chip` với `aria-pressed`; ô nhập `.form-group` + `.form-label` + `.form-input`. Bảng dài dùng `<table class="rtable">`, mỗi `td` có `data-label` (điện thoại xếp thành thẻ; `td.wide` / `.half` / `.num` chỉnh bề rộng). Thẻ dựng bằng hàm chung trong `pay-client.js`: `Pay.movieCard`, `Pay.postCard`, `Pay.slot`, `Pay.dayStrip`, `Pay.comboCard`.
+- **Thanh đáy trên điện thoại và chân trang gấp** do `site-chrome.js` dựng (`tabBar()`, `footerFold()`), trang trong luồng đặt vé không có. Nút mở trailer: thêm `data-trailer="<link>"` và `data-title`. Trang đặt vé lấy suất bằng `Pay.requireShowtime(id)` (tự báo suất ngừng bán hoặc mời tải lại khi mất mạng).
+- Chữ mới trên trang khách phải có bản tiếng Anh trong `i18n/en.json` (`strings`, hoặc `patterns` khi câu có số).
 - Mỗi tính năng có kiểm thử trong `tools/smoke-test.js` (và e2e khi đụng luồng giao diện); chạy `npm test` trước khi đẩy.

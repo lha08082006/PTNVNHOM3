@@ -154,7 +154,7 @@
       .hero-pick [aria-pressed="true"] i { width: 20px; margin: 12px 6px; border-radius: var(--radius-full); background: var(--beta-gold); }
 
       .mv-bar { flex-wrap: wrap; gap: 0; margin-bottom: 18px; border-bottom: 0; }
-      .mv-tabs { flex: 1 0 100%; gap: 0; justify-content: space-between; border-bottom: 1px solid var(--slate-200); }
+      .mv-tabs { flex: 1 0 100%; gap: 12px; justify-content: space-between; border-bottom: 1px solid var(--slate-200); }
       .movie-tab-btn { font-size: var(--fs-md); }
       .movie-tab-btn small { display: none; }
       .mv-filter { position: static; flex: 1 0 100%; margin-top: 12px; }
@@ -169,7 +169,8 @@
     }
     @media (max-width: 374px) {
       .qb-toggle small { display: none; }
-      .movie-tab-btn { font-size: var(--fs-sm); }
+      .mv-tabs { gap: 8px; }
+      .movie-tab-btn { font-size: var(--fs-sm); white-space: normal; }
     }
     @media (min-width: 641px) { .hero-mini, .genre-back { display: none; } }
     @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } }
@@ -365,7 +366,7 @@
         <div class="sec-head"><h2 id="promos-title">Tin mới và ưu đãi</h2><a href="tin-tuc.html">Xem tất cả <i class="ph-caret-right" aria-hidden="true"></i></a></div>
         <div class="banner-wrap" id="banners">
           <button type="button" class="banner-nav prev" data-on-click="moveBanner(-1)" aria-label="Ưu đãi trước" hidden><i class="ph-caret-left" aria-hidden="true"></i></button>
-          <div class="banner-track">
+          <div class="banner-track" tabindex="0" role="group" aria-label="Ưu đãi, cuộn ngang để xem thêm">
             <div class="slider-item"><img loading="lazy" src="images/uudaitv-1702x621-144325-140926-19.webp" srcset="images/uudaitv-1702x621-144325-140926-19-800w.webp 800w, images/uudaitv-1702x621-144325-140926-19.webp 1702w" sizes="(max-width: 640px) 88vw, 50vw" width="1702" height="621" alt="Ưu Đãi Thành Viên Beta"></div>
             <div class="slider-item"><img loading="lazy" src="images/khai-truong-1702x621-111037-290926-41.webp" srcset="images/khai-truong-1702x621-111037-290926-41-800w.webp 800w, images/khai-truong-1702x621-111037-290926-41.webp 1702w" sizes="(max-width: 640px) 88vw, 50vw" width="1702" height="621" alt="Khai Trương Cụm Rạp Mới"></div>
           </div>

@@ -48,7 +48,7 @@
   }
 
   var SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE)$/;
-  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  var ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'data-label']; // data-label: tên cột hiện trên điện thoại (.rtable)
   var busy = false;
   function skipEl(el) { return !el || SKIP.test(el.tagName) || (el.closest && el.closest('[data-no-i18n],[contenteditable="true"]')); }
   // Ô nhập nhiều dòng: không dịch chữ khách gõ bên trong, nhưng vẫn dịch placeholder / aria-label / title

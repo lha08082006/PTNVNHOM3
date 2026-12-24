@@ -16,49 +16,40 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    body { background: var(--slate-50); color: var(--slate-900); margin: 0; font-family: var(--font-main); }
-    .gv-top { background: var(--beta-navy); color: var(--white); padding: 14px 16px; }
-    .gv-top .in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .gv-top img { height: 40px; display: block; }
-    .gv-top a { color: var(--white); text-decoration: none; font-weight: 700; font-size: var(--fs-sm); }
-    .gv-wrap { max-width: 1040px; margin: 0 auto; padding: 28px 16px 60px; }
-    .gv-wrap h1 { font-family: var(--font-main); font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 6px; }
-    .gv-lead { color: var(--slate-600); margin: 0 0 24px; font-size: var(--fs-md); line-height: 1.6; }
-    .gv-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
-    /* Giữ chỗ trước khi JS vẽ thẻ giá / bảng giá (tránh đẩy các mục bên dưới – CLS) */
-    .gv-cards:empty { min-height: 171px; }
+    .gv-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+    /* Giữ chỗ trước khi có dữ liệu (tránh đẩy các mục bên dưới) */
+    .gv-cards:empty { min-height: 150px; }
     .gv-loading { height: 250px; vertical-align: top; }
-    .card .t { font-weight: 800; font-size: var(--fs-md); display: flex; align-items: center; gap: 10px; }
-    .card .sw { width: 22px; height: 20px; border-radius: var(--radius-seat); display: inline-block; }
-    .card .p { font-family: var(--font-main); font-size: var(--fs-2xl); font-weight: 800; color: var(--beta-orange); margin: 10px 0 4px; }
-    .card .d { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.6; }
-    .gv-sec { background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 22px 24px; margin-bottom: 18px; }
-    .gv-sec h2 { font-family: var(--font-main); font-size: var(--fs-lg); margin: 0 0 6px; }
-    .gv-sec .sub { color: var(--slate-600); font-size: var(--fs-sm); margin: 0 0 14px; }
-    .gv-table-wrap { overflow-x: auto; position: relative; } /* relative: chữ ẩn .sr-only (absolute) trong bảng phải nằm trong khung cuộn, không thì cả trang tràn ngang trên điện thoại */
-    .gv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); min-width: 560px; }
-    .gv-table th, .gv-table td { border-bottom: 1px solid var(--slate-200); padding: 11px 10px; text-align: left; }
-    .gv-table th { background: var(--slate-100); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .3px; color: var(--slate-600); }
-    .gv-table td.num { font-weight: 700; white-space: nowrap; }
-    .gv-table a { color: var(--beta-navy); font-weight: 700; }
-    .gv-combos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .gv-combo { border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px 16px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-    .gv-combo b { font-size: var(--fs-sm); }
-    .gv-combo span { color: var(--beta-orange); font-weight: 800; white-space: nowrap; }
-    .gv-note { background: var(--beta-blue-soft); border: 1px solid var(--beta-blue-line); border-radius: var(--radius-sm); padding: 12px 14px; font-size: var(--fs-sm); color: var(--beta-navy); line-height: 1.6; }
-    .gv-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
-    .m { color: var(--slate-600); }
-    @media (max-width: 760px) {
-      .gv-cards { grid-template-columns: minmax(0, 1fr); }
-      .gv-cards:empty { min-height: 502px; }
-      .gv-loading { height: 340px; }
-      .gv-wrap h1 { font-size: var(--fs-xl); }
-      .gv-sec { padding: 18px 16px; }
+    .gv-seat { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; margin: 0; }
+    .gv-seat h2 { font: 800 var(--fs-md)/1.3 var(--font-main); }
+    .gv-seat .sw { width: 22px; height: 20px; border-radius: var(--radius-seat); }
+    .gv-seat .p { grid-column: 1 / -1; color: var(--slate-900); font: 800 var(--fs-2xl)/1.3 var(--font-main); }
+    .gv-seat .m { grid-column: 1 / -1; }
+    .gv-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+    .gv-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); color: var(--slate-900); font-size: var(--fs-sm); text-decoration: none; }
+    .gv-item .m { grid-column: 1 / -1; }
+    .gv-item.has-img { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 8px 14px 8px 8px; }
+    .gv-item img { width: 64px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; }
+    .gv-item > span { font-weight: 800; white-space: nowrap; }
+    a.gv-item:hover { border-color: var(--beta-navy); }
+    .gv-notes { margin: 6px 0 14px; padding-left: 20px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.8; }
+    .gv-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 640px) {
+      .gv-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .gv-cards:empty { min-height: 250px; }
+      .gv-seat { grid-template-columns: auto minmax(0, 1fr) auto; padding: 12px 14px; }
+      .gv-seat .p { grid-column: auto; font-size: var(--fs-lg); }
+      .gv-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      /* Rạp: tên và nút lịch chiếu một hàng, ba mức giá hàng dưới */
+      #gv-cinemas td:first-child:not([colspan]) { grid-column: span 4; }
+      #gv-cinemas td:last-child:not([colspan]) { grid-column: span 2; grid-row: 1; grid-column-start: 5; text-align: right; }
+      #gv-cinemas td[data-label="Số suất"], #gv-cinemas td:nth-child(5) { display: none; }
     }
   </style>
   <script src="js/actions.js"></script>
 </head>
 <body>
+  <a href="#main" class="skip-link">Bỏ qua tới nội dung chính</a>
   <!-- Top Bar chính thức Beta Cinemas -->
   <div class="top-header-official">
     <div class="container top-header-inner">
@@ -116,57 +107,53 @@
     </div>
   </header>
 
-  <main class="gv-wrap">
-    <h1>Giá vé & Combo</h1>
-    <p class="gv-lead">Giá thay đổi theo ngày (ngày thường, cuối tuần, ngày lễ) và khung giờ (suất sớm, suất khuya). Giá chính xác của từng suất luôn hiện khi bạn chọn ghế và là số tiền máy chủ tính khi tạo đơn.</p>
+  <main class="container page" id="main">
+    <h1 class="page-title">Giá vé & Combo</h1>
+    <p class="page-lead">Giá thay đổi theo ngày và khung giờ. Khi chọn ghế, bạn luôn thấy đúng giá của suất đó.</p>
 
     <div class="gv-cards" id="gv-cards" aria-live="polite"></div>
 
-    <section class="gv-sec">
+    <section class="panel">
       <h2>Giá theo ngày & khung giờ</h2>
-      <p class="sub">Các mức giá áp dụng lần lượt từ trên xuống; mức ở dưới (ưu tiên cao hơn) được áp sau cùng. Ô "—" là giữ nguyên giá của mức phía trên.</p>
-      <div class="gv-table-wrap">
-        <table class="gv-table">
+      <p class="m">Một suất khớp nhiều dòng thì tính theo dòng ở dưới cùng. Ô "—" là giữ nguyên giá của dòng phía trên.</p>
+        <table class="rtable">
           <thead><tr><th>Áp dụng</th><th>Ngày</th><th>Khung giờ</th><th>Ghế thường</th><th>Ghế VIP</th><th>Ghế đôi</th></tr></thead>
           <tbody id="gv-rules"><tr><td colspan="6" class="m gv-loading">Đang tải bảng giá…</td></tr></tbody>
         </table>
-      </div>
-      <p class="sub" id="gv-holidays" style="margin-top: 8px;"></p>
+      <p class="m" id="gv-holidays" style="margin-top: 8px;"></p>
     </section>
 
-    <section class="gv-sec" id="gv-types-sec">
+    <section class="panel" id="gv-types-sec">
       <h2>Vé ưu đãi theo đối tượng</h2>
-      <p class="sub" id="gv-types-sub">Giảm thẳng vào giá ghế thường và VIP (không áp dụng ghế đôi Sweetbox). Mua tại quầy kèm giấy tờ; học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy.</p>
-      <div class="gv-combos" id="gv-types"></div>
+      <p class="m" id="gv-types-sub">Giảm thẳng vào giá ghế thường và VIP (không áp dụng ghế đôi Sweetbox). Mua tại quầy kèm giấy tờ; học sinh, sinh viên mua được trực tuyến sau khi xác minh thẻ một lần tại quầy.</p>
+      <div class="gv-list" id="gv-types"></div>
     </section>
 
-    <section class="gv-sec">
+    <section class="panel">
       <h2>Giá theo rạp (14 ngày tới)</h2>
-      <p class="sub">Khoảng giá lấy từ các suất chiếu đang mở bán của từng rạp.</p>
-      <div class="gv-table-wrap">
-        <table class="gv-table">
+      <p class="m">Khoảng giá lấy từ các suất chiếu đang mở bán của từng rạp.</p>
+        <table class="rtable">
           <thead><tr><th>Rạp</th><th>Ghế thường</th><th>Ghế VIP</th><th>Ghế đôi</th><th>Số suất</th><th><span class="sr-only">Lịch chiếu</span></th></tr></thead>
           <tbody id="gv-cinemas"><tr><td colspan="6" class="m">Đang tải giá theo rạp…</td></tr></tbody>
         </table>
-      </div>
     </section>
 
-    <section class="gv-sec">
+    <section class="panel">
       <h2>Combo bắp nước</h2>
-      <p class="sub">Đặt kèm khi mua vé online, nhận tại quầy Concession trước giờ chiếu. Tối đa <span id="gv-max-combo">10</span> phần mỗi loại.</p>
-      <div class="gv-combos" id="gv-combos"></div>
+      <p class="m">Đặt kèm khi mua vé online, nhận tại quầy bắp nước trước giờ chiếu. Tối đa <span id="gv-max-combo">10</span> phần mỗi loại.</p>
+      <div class="gv-list" id="gv-combos"></div>
     </section>
 
-    <section class="gv-sec">
+    <section class="panel">
       <h2>Lưu ý khi đặt vé</h2>
-      <ul style="margin: 6px 0 14px; padding-left: 20px; line-height: 1.8; font-size: var(--fs-sm); color: var(--slate-700);">
+      <ul class="gv-notes">
         <li>Mỗi đơn tối đa <strong id="gv-max-seats">8</strong> ghế. Ghế đôi Sweetbox bán theo cặp.</li>
         <li>Mã giảm giá nhập ở bước thanh toán, giảm thẳng vào tổng đơn và không vượt quá tổng tiền.</li>
         <li data-hold>Ghế được giữ 10 phút sau khi bấm thanh toán. Thanh toán bằng chuyển khoản VietQR.</li>
         <li>Phim có nhãn độ tuổi T13/T16/T18 có thể được yêu cầu xuất trình giấy tờ khi soát vé. Xem <a href="policy.html#do-tuoi">quy định độ tuổi</a>.</li>
       </ul>
       <div class="gv-cta">
-        <a class="btn btn-primary" href="schedule.html"><i class="ph-ticket" aria-hidden="true"></i> Xem lịch chiếu & đặt vé</a>
+        <a class="btn btn-primary" href="schedule.html">Xem lịch chiếu & đặt vé</a>
         <a class="btn btn-outline" href="policy.html#hoan-tien">Chính sách hoàn tiền</a>
       </div>
     </section>
