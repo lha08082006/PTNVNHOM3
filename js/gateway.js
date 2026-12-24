@@ -124,7 +124,7 @@ function render(o) {
 
   if (o.status === 'PENDING') {
     if (o.paid_amount > 0) {
-      setRadar(`<i class=ph-warning aria-hidden=true></i> <span>Đã nhận <strong>${Pay.vnd(o.paid_amount)}</strong>, còn thiếu <strong>${Pay.vnd(o.remaining_amount)}</strong>. Đang chuyển sang trang chuyển bù...</span>`, 'var(--color-warning-soft)', 'var(--color-warning)');
+      setRadar(`<i class=ph-warning aria-hidden=true></i> <span>Đã nhận <strong>${Pay.vnd(o.paid_amount)}</strong>, còn thiếu <strong>${Pay.vnd(o.remaining_amount)}</strong>. Đang chuyển sang trang chuyển bù…</span>`, 'var(--color-warning-soft)', 'var(--color-warning)');
       return go('underpay.html?order=' + o.code, 1200);
     }
     // BR-07: hiển thị trạng thái rà soát ngầm của Tầng 1
@@ -137,7 +137,7 @@ function render(o) {
     return go(Pay.routeFor(o));
   }
   // EXPIRED / CANCELLED / REFUND_REQUESTED / REFUNDED / MANUAL_REVIEW
-  setRadar(`<i class=ph-info aria-hidden=true></i> <span>${o.status_label}. Đang chuyển sang trang theo dõi đơn...</span>`, 'var(--beta-blue-soft)', 'var(--beta-navy)');
+  setRadar(`<i class=ph-info aria-hidden=true></i> <span>${o.status_label}. Đang chuyển sang trang theo dõi đơn…</span>`, 'var(--beta-blue-soft)', 'var(--beta-navy)');
   go('order.html?code=' + o.code, 1500);
 }
 

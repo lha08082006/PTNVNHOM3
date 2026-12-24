@@ -210,23 +210,23 @@
             <div class="sp-row">
               <div class="form-group">
                 <label class="form-label" for="sp-order">Mã đơn hàng (nếu có)</label>
-                <input type="text" class="form-input" id="sp-order" placeholder="Ví dụ: BC2610279854">
+                <input type="text" class="form-input" id="sp-order" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ví dụ: BC2610279854">
               </div>
               <div class="form-group">
                 <label class="form-label" for="sp-phone">Số điện thoại liên hệ <span style="color: var(--beta-orange);">*</span></label>
-                <input type="tel" class="form-input" id="sp-phone" data-user="phone" required>
+                <input type="tel" class="form-input" id="sp-phone" autocomplete="tel" inputmode="tel" data-user="phone" required>
               </div>
             </div>
             <p class="m" style="margin: -6px 0 16px;">Có mã đơn thì nhập đúng số điện thoại đã dùng khi đặt vé.</p>
 
             <div class="form-group">
               <label class="form-label" for="sp-amount">Số tiền đã chuyển (đ)</label>
-              <input inputmode="numeric" type="text" class="form-input" id="sp-amount" placeholder="Ví dụ: 179.000">
+              <input inputmode="numeric" type="text" class="form-input" id="sp-amount" autocomplete="off" placeholder="Ví dụ: 179.000">
             </div>
 
             <div class="form-group">
               <label class="form-label" for="sp-desc">Mô tả sự cố <span style="color: var(--beta-orange);">*</span></label>
-              <textarea class="form-input" id="sp-desc" rows="4" placeholder="Vui lòng nêu rõ ngân hàng bạn chuyển khoản, thời gian chuyển tiền..." required minlength="10"></textarea>
+              <textarea class="form-input" id="sp-desc" rows="4" placeholder="Vui lòng nêu rõ ngân hàng bạn chuyển khoản, thời gian chuyển tiền…" required minlength="10"></textarea>
             </div>
 
             <p id="sp-msg" role="status" style="display: none; font-size: var(--fs-sm); margin-bottom: 12px;"></p>

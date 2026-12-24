@@ -181,6 +181,8 @@ function applyOrderToTicket(ord) {
   if (!fnb) {
     $('ticket-showtime').textContent = ord.show_time || '—';
     $('ticket-date').textContent = ord.show_at ? new Date(ord.show_at).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }) : ord.show_date || '—';
+    const left = ord.status === 'CONFIRMED' || ord.status === 'CONFIRMED_LATE' ? Pay.untilText(ord.show_at) : '';
+    $('ticket-until').textContent = left; $('ticket-until').hidden = !left;
     const seats = ord.seats || [];
     $('ticket-seats-list').textContent = seats.join(', ') || '—';
     $('ticket-cells').classList.toggle('many', seats.length > 3);

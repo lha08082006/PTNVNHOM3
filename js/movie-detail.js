@@ -108,7 +108,7 @@
     list.forEach((s) => (byFormat[s.format || ''] = byFormat[s.format || ''] || []).push(s));
     $('md-slots').innerHTML = Object.keys(byFormat).map((f) => {
       const p = byFormat[f].map((s) => s.prices && s.prices.standard).filter(Boolean);
-      return '<h3 class="slot-kind">' + esc(f) + (p.length ? ' <span>· vé từ ' + Pay.vnd(Math.min(...p)) + '</span>' : '') + '</h3><div class="slots">' + byFormat[f].map(Pay.slot).join('') + '</div>';
+      return '<h3 class="slot-kind">' + esc(f) + (p.length ? ' <span>· vé từ ' + Pay.vnd(Math.min(...p)) + '</span>' : '') + '</h3><div class="slots">' + Pay.slots(byFormat[f]) + '</div>';
     }).join('');
   };
   const renderDays = () => {

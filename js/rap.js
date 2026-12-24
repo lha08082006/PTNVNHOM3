@@ -20,7 +20,7 @@
 
   // ---------------------------------------------------------------------
   function list() {
-    let city = '', dist = null, low = {};
+    let city = '', dist = null, low = {}, now = null;
     const cities = [...new Set(cinemas.map(c => c.city || 'Khác'))].sort((a, b) => a.localeCompare(b, 'vi'));
     $('rap-count').textContent = cinemas.length + ' rạp tại ' + cities.length + ' tỉnh / thành phố. Chọn rạp để xem địa chỉ, chỉ đường và suất chiếu.';
     const chips = () => {
@@ -28,13 +28,16 @@
       $('rap-cities').querySelectorAll('button').forEach(b => b.onclick = () => { city = b.dataset.c; chips(); draw(); });
     };
     // Địa chỉ, điện thoại, ảnh chỉ hiện khi Quản lý đã nhập ở admin > Danh mục > Rạp
-    const card = (c) => `<article class="rap-card">
+    const nowText = (list) => (list.length ? `<i class="ph-clock" aria-hidden="true"></i><span>Hôm nay còn ${list.length} suất, sớm nhất ${esc(list[0].time)}</span>` : '<i class="ph-clock" aria-hidden="true"></i><span class="none">Hôm nay đã hết suất</span>');
+    const card = (c, withCity) => `<article class="rap-card">
         ${c.image ? `<a href="rap.html?id=${encodeURIComponent(c.id)}" tabindex="-1" aria-hidden="true">${photo(c)}</a>` : ''}
         <div class="rap-body">
           <h3><a href="rap.html?id=${encodeURIComponent(c.id)}">${esc(c.name)}</a></h3>
+          ${withCity && c.city ? `<p class="rap-city">${esc(c.city)}</p>` : ''}
           ${dist && dist[c.id] != null ? `<span class="rap-dist">Cách bạn ~${dist[c.id].toFixed(1)} km</span>` : ''}
           ${c.address ? `<p class="rap-line"><i class="ph-map-pin" aria-hidden="true"></i><span>${esc(c.address)}</span></p>` : ''}
           ${c.phone ? `<p class="rap-line"><i class="ph-phone" aria-hidden="true"></i><a href="${tel(c.phone)}">${esc(c.phone)}</a></p>` : ''}
+          <p class="rap-now">${now ? nowText(now.filter((s) => s.cinema_id === c.id && s.seats_free > 0)) : ''}</p>
           ${low[c.id] ? `<p class="m">Ghế thường từ ${Pay.vnd(low[c.id])}</p>` : ''}
           <div class="rap-acts">
             <a class="btn btn-secondary btn-sm" href="schedule.html?cinema=${encodeURIComponent(c.id)}"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu</a>
@@ -46,13 +49,16 @@
       const rows = cinemas.filter(c => !city || (c.city || 'Khác') === city);
       if (dist) {   // đã biết vị trí khách: một danh sách, gần trước xa sau
         const near = rows.slice().sort((a, b) => (dist[a.id] ?? 1e9) - (dist[b.id] ?? 1e9));
-        $('rap-grid').innerHTML = `<h2 class="rap-group">Gần bạn nhất</h2><div class="rap-grid">${near.map(card).join('')}</div>`;
+        $('rap-grid').innerHTML = `<h2 class="rap-group">Gần bạn nhất</h2><div class="rap-grid">${near.map((c) => card(c, true)).join('')}</div>`;
         return;
       }
       const groups = {};
       rows.forEach(c => (groups[c.city || 'Khác'] = groups[c.city || 'Khác'] || []).push(c));
-      $('rap-grid').innerHTML = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b, 'vi')).map(g =>
-        `<h2 class="rap-group">${esc(g)} <small>${groups[g].length} rạp</small></h2><div class="rap-grid">${groups[g].map(card).join('')}</div>`).join('');
+      // Tỉnh thành chỉ có một rạp gom chung một nhóm, tên tỉnh ghi trên thẻ: không còn mỗi hàng một thẻ
+      const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b, 'vi'));
+      const big = names.filter((g) => groups[g].length > 1), solo = names.filter((g) => groups[g].length === 1).flatMap((g) => groups[g]);
+      const block = (title, arr, withCity) => `<h2 class="rap-group"><span>${esc(title)}</span> <small>${arr.length} rạp</small></h2><div class="rap-grid">${arr.map((c) => card(c, withCity)).join('')}</div>`;
+      $('rap-grid').innerHTML = big.map((g) => block(g, groups[g])).join('') + (!solo.length ? '' : block(solo.length === 1 ? solo[0].city || 'Khác' : 'Tỉnh thành khác', solo, solo.length > 1));
     };
     // Vị trí chỉ dùng trên máy để tính khoảng cách, không gửi lên máy chủ
     $('rap-near').onclick = () => {
@@ -70,6 +76,7 @@
       }, (e) => { msg.textContent = e.code === 1 ? 'Bạn chưa cho phép truy cập vị trí.' : 'Không lấy được vị trí, vui lòng chọn rạp theo thành phố.'; }, { timeout: 10000, maximumAge: 600000 });
     };
     chips(); draw();
+    Pay.catalog('showtimes', { days: 1 }).then((r) => { now = (r.showtimes || []).filter((s) => s.date === r.today).sort((a, b) => a.time.localeCompare(b.time)); draw(); }).catch(() => { /* không có số suất: thẻ rạp vẫn đủ nút */ });
     Pay.catalog('price_summary').then((r) => { (r.cinemas || []).forEach((x) => { if (x.standard) low[x.cinema_id] = x.standard[0]; }); draw(); }).catch(() => { /* không có giá: thẻ rạp vẫn đủ nút */ });
     // Dữ liệu có cấu trúc: danh sách rạp chiếu phim
     addLd({ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Hệ thống rạp Beta Cinemas',
@@ -138,7 +145,7 @@
               <a href="phim/${encodeURIComponent(m.key)}" tabindex="-1" aria-hidden="true"><img src="${esc(m.poster)}" alt="" loading="lazy" data-fallback="hide"></a>
               <div><h3><a href="phim/${encodeURIComponent(m.key)}">${esc(m.title)}</a></h3>
                 <p class="m">${Pay.ageBadge(m.age)} ${[m.duration_min ? m.duration_min + ' phút' : '', ...new Set(arr.map(s => s.format))].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join(' · ')}</p></div>
-              <div class="slots rd-times">${arr.map(Pay.slot).join('')}</div></div>`;
+              <div class="slots rd-times">${Pay.slots(arr)}</div></div>`;
       }).join('');
     };
     if (days.length) { drawDays(); drawShows(); } else if (!loadErr) $('rd-shows').innerHTML = '<p class="m">Rạp chưa có suất chiếu trong 7 ngày tới.</p>';

@@ -323,7 +323,7 @@ textarea {
   cursor: pointer;
   outline: none;
   min-width: 230px;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .cinema-select-official:hover,
@@ -549,18 +549,33 @@ textarea {
 .movie-title-official a:hover { color: var(--beta-orange); }
 .movie-meta-official { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
 .movie-meta-official b { color: var(--beta-navy); }
-.movie-meta-official > * { display: block; }
-.movie-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
-.movie-actions .ma-buy { flex: 1; padding: 8px; }
-.movie-actions .ma-trailer { flex: none; padding: 8px 14px; }
+.movie-meta-official b { display: block; }
+.movie-meta-official { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.movie-meta-official span + span::before { content: ' · '; }
+/* Nút trailer nằm trên poster; dưới thẻ chỉ còn giờ chiếu và một nút Mua vé (Đợt E) */
+.ma-trailer { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--white); cursor: pointer; }
+.ma-trailer::before { content: ''; position: absolute; inset: 5px; border: 1.5px solid rgba(255, 255, 255, 0.7); border-radius: 50%; background: rgba(6, 26, 51, 0.72); transition: background var(--transition-fast), transform var(--transition-fast); }
+.ma-trailer:hover::before { background: var(--beta-orange); transform: scale(1.08); }
+.ma-trailer i { position: relative; font-size: var(--fs-md); }
+.mc-times { min-height: 68px; margin-top: auto; padding-top: 10px; }
+.mc-times p:only-child { white-space: normal; }
+.mc-times p { margin-bottom: 6px; overflow: hidden; color: var(--slate-600); font-size: var(--fs-xs); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.mc-times div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mc-times a, .mc-times i { display: flex; align-items: center; justify-content: center; min-height: 36px; border: 1.5px solid var(--beta-blue-line); border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font: 800 var(--fs-sm)/1 var(--font-main); font-variant-numeric: tabular-nums; }
+.mc-times a:hover { border-color: var(--beta-navy); background: var(--beta-navy); color: var(--white); }
+@media (pointer: coarse) { .mc-times a, .mc-times i { min-height: 44px; } .mc-times { min-height: 76px; } }
+.mc-times.wait p { width: 70%; height: 12px; margin: 3px 0 9px; border-radius: var(--radius-full); background: var(--slate-200); }
+.mc-times.wait i { border-color: transparent; background: var(--slate-200); }
+.movie-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
+.mc-times + .movie-actions { margin-top: 0; padding-top: 8px; }
+.movie-actions .ma-buy { flex: 1; padding: 8px; border-color: var(--beta-orange); color: var(--beta-orange); }
+.movie-actions .ma-buy:hover { background: var(--beta-orange); color: var(--white); }
 @media (max-width: 1199px) { .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 16px; } }
 @media (max-width: 640px) {
   .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .movie-title-official { font-size: var(--fs-sm); }
   .movie-meta-official { font-size: var(--fs-xs); }
-  .movie-actions .ma-trailer { width: 44px; padding: 0; }
-  .movie-actions .ma-trailer span { display: none; }
 }
 
 /* Đầu trang nền tối của phim (trang chủ, trang phim): nền là poster của chính phim, làm mờ */
@@ -581,6 +596,39 @@ textarea {
   .hero-cta { gap: 10px; margin-top: 14px; }
 }
 
+/* Khung chờ (Pay.skel()) */
+.skel > i { display: block; border-radius: var(--radius-sm); background: var(--slate-200); animation: skel 1.4s ease-in-out infinite; }
+.skel > i:nth-child(3n) { animation-delay: 0.15s; }
+.flow-dark .skel > i { background: var(--seat-sold); }
+@keyframes skel { 50% { opacity: 0.5; } }
+.skel-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.skel-slots > i { height: 58px; }
+.skel-posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.skel-posts > i { border-radius: var(--radius-md); aspect-ratio: 1.12; }
+.skel-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.skel-cards > i { height: 200px; border-radius: var(--radius-md); }
+.skel-lines { display: grid; gap: 12px; }
+.skel-lines > i { height: 72px; }
+.tt-skel { display: contents; }
+.tt-skel > i { border-radius: var(--radius-md); aspect-ratio: 1.12; }
+@media (max-width: 900px) { .skel-posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .skel-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .skel-posts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phản hồi khi bấm và chuyển trang (Đợt E). Khách bật "giảm chuyển động" thì không có hiệu ứng nào */
+.btn, .chip, .slot, .day-btn, .mc-times a { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .chip, .slot, .day-btn, .mc-times a, .hero-times a { transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform 0.14s cubic-bezier(0.23, 1, 0.32, 1); }
+  .btn:active, .chip:active, a.slot:active, .day-btn:active, .mc-times a:active, .hero-times a:active { transform: scale(0.97); }
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+}
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* Đầu trang và thanh đáy đứng yên khi chuyển trang, chỉ nội dung đổi */
+.header-main-official { view-transition-name: site-head; }
+.flow-steps { view-transition-name: flow-steps; }
+.flow-foot { view-transition-name: flow-foot; }
+
 /* Dải chọn ngày (Pay.dayStrip()): máy tính trải đều một hàng, điện thoại vuốt ngang, ngày cuối hiện một nửa để biết còn nữa */
 .day-row { position: relative; display: flex; gap: 8px; min-height: 60px; overflow-x: auto; scrollbar-width: none; }
 .day-row::-webkit-scrollbar { display: none; }
@@ -596,6 +644,7 @@ textarea {
 .slot { display: grid; grid-template-columns: auto auto; gap: 1px 5px; align-content: center; align-items: baseline; justify-content: center; min-height: 54px; padding: 6px 8px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); background: var(--white); color: var(--slate-900); line-height: 1.35; text-align: center; }
 .slot b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 .slot small { color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slot em { grid-column: 1 / -1; color: var(--beta-navy); font-size: var(--fs-xs); font-style: normal; font-weight: 700; }
 .slot > span { grid-column: 1 / -1; color: var(--slate-600); font-size: var(--fs-xs); }
 @media (max-width: 640px) {
   .slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
@@ -665,8 +714,10 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
 .post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .post-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
 .post-card:hover { border-color: var(--beta-navy); box-shadow: var(--shadow-lg); }
-.post-img { display: block; border-bottom: 1px solid var(--slate-200); background: var(--slate-100); aspect-ratio: 2 / 1; }
-.post-img img { width: 100%; height: 100%; object-fit: contain; }
+/* Ảnh ưu đãi có nhiều tỉ lệ: ảnh đủ nằm giữa, phần thừa phủ bằng chính ảnh đó làm mờ, mọi thẻ cao bằng nhau */
+.post-img { position: relative; display: block; overflow: hidden; border-bottom: 1px solid var(--slate-200); background: var(--slate-100); aspect-ratio: 2 / 1; }
+.post-img img { position: relative; width: 100%; height: 100%; object-fit: contain; }
+.post-img .post-blur { position: absolute; inset: 0; object-fit: cover; filter: blur(18px); transform: scale(1.2); }
 .post-card > div { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px 16px; }
 .post-card h3 { color: var(--slate-900); font: 800 var(--fs-md)/1.4 var(--font-main); }
 .post-card:hover h3 { color: var(--beta-navy); }
@@ -722,7 +773,7 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
 
 .footer-official-links a {
   color: var(--beta-blue-soft);
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .footer-official-links a:hover {
@@ -955,7 +1006,7 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
   font-size: var(--fs-lg);
   cursor: pointer;
   position: relative;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   outline: none;
   flex-shrink: 0;
 }
@@ -1005,7 +1056,7 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5) !important;
   opacity: 0;
   transform: translateX(16px) scale(0.95) !important;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
   pointer-events: none;
 }
 
@@ -1028,7 +1079,7 @@ a.slot:hover { border-color: var(--beta-navy); background: var(--beta-blue-soft)
   font-size: var(--fs-xs);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s, transform 0.2s;
   margin-left: 4px;
 }
 

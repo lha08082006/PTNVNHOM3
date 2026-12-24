@@ -1,6 +1,6 @@
 // js/home.js - mã của home.html (Đợt C giao diện): phim nổi bật, mua vé nhanh, danh sách phim, lọc thể loại, tin và ưu đãi.
 // Mọi thông tin phim lấy từ database: Quản lý sửa tên, poster, nhãn tuổi, thể loại, trailer, trạng thái trong admin là trang chủ đổi theo.
-const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', pick: 0, featured: [], cinema: null };
+const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', pick: 0, featured: [], cinema: null, cinemas: [] };
 const hEl = (id) => document.getElementById(id);
 const hEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const genresOf = (m) => String(m.genre || String(m.meta || '').split('·')[0]).split(',').map((x) => x.trim()).filter(Boolean);
@@ -20,6 +20,60 @@ const showsOfMovie = (key) => (homeMovieShows[key] = homeMovieShows[key] || Pay.
   .then((r) => (r.showtimes || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)))
   .catch(() => { delete homeMovieShows[key]; return []; }));
 const dayLabel = (s, today) => (s.date === today ? 'Hôm nay' : s.date_label);
+
+
+// ===== Giờ chiếu trên thẻ phim (Đợt E): ba suất gần nhất còn ghế ở rạp đang chọn, chạm một lần là tới sơ đồ ghế =====
+let timesNo = 0;
+async function cardTimes() {
+  const no = ++timesNo, c = HOME.cinema;
+  if (!c) return;
+  const box = (card) => {
+    let el = card.querySelector('.mc-times');
+    if (!el) { card.querySelector('.movie-actions').insertAdjacentHTML('beforebegin', '<div class="mc-times"></div>'); el = card.querySelector('.mc-times'); }
+    return el;
+  };
+  homeCards().forEach((card) => { const el = box(card); el.className = 'mc-times wait'; el.innerHTML = '<p></p><div aria-hidden="true"><i></i><i></i><i></i></div>'; });
+  let r = null;
+  try { r = await showsOf(c.id); } catch (e) { /* thẻ phim vẫn dùng được, chỉ không có giờ */ }
+  if (no !== timesNo) return;
+  homeCards().forEach((card) => {
+    const el = box(card);
+    el.className = 'mc-times';
+    if (!r) { el.innerHTML = '<p>Chưa tải được giờ chiếu</p>'; return; }
+    const open = r.list.filter((s) => s.movie_key === card.dataset.key && s.seats_free > 0);
+    const list = open.filter((s) => s.date === open[0].date).slice(0, 3);
+    if (!list.length) { el.innerHTML = card.dataset.tab.includes('soon') ? '<p>Chưa mở bán</p>' : '<p>Rạp này chưa có suất trong 7 ngày tới</p>'; return; }
+    const price = Math.min(...list.map((s) => (s.prices && s.prices.standard) || Infinity));
+    el.innerHTML = `<p><span>${hEsc(dayLabel(list[0], r.today))}</span>${isFinite(price) ? ` · <span>từ ${Pay.vnd(price)}</span>` : ''}</p><div>${list.map((s) => `<a href="seats.html?showtime=${encodeURIComponent(s.id)}" title="${hEsc([s.room, s.format].filter(Boolean).join(' · '))}">${hEsc(s.time)}</a>`).join('')}</div>`;
+  });
+}
+// Đổi rạp ở thẻ phim hoặc ở khung mua vé nhanh: phim nổi bật, thẻ phim và khung mua vé cùng đổi theo
+function setCinema(id) {
+  const c = HOME.cinemas.find((x) => x.id === id);
+  if (!c || c === HOME.cinema) return;
+  HOME.cinema = c;
+  if (window.BetaRememberCinema) window.BetaRememberCinema(id);
+  document.querySelectorAll('#mv-cinema, #qb-cinema, select.cinema-select-official').forEach((s) => { s.value = id; });
+  qbCinema();
+  heroShows();
+  cardTimes();
+}
+
+// ===== Vé sắp xem, hoặc đơn đang chờ thanh toán, của khách đã đăng nhập =====
+async function myNext() {
+  if (!window.BetaAuth || !BetaAuth.isLoggedIn()) return;
+  let orders = [];
+  try { orders = await Pay.getOrders({ limit: 20 }); } catch (e) { return; }
+  const ahead = orders.filter((o) => o.kind !== 'FNB' && o.show_at && new Date(o.show_at) > new Date()).sort((a, b) => new Date(a.show_at) - new Date(b.show_at));
+  const wait = ahead.find((o) => o.status === 'PENDING' && o.channel !== 'QUAY'), o = wait || ahead.find((x) => x.has_ticket);
+  if (!o) return;
+  const m = Pay.movieOf(o), box = hEl('my-next');
+  box.innerHTML = `<div class="mn-card${wait ? ' wait' : ''}"><img src="${hEsc(m.poster)}" alt="" width="52" height="78">
+    <div><p class="mn-top">${wait ? 'Đơn đang chờ thanh toán' : Pay.untilText(o.show_at)}</p><h2>${hEsc(m.title)}</h2>
+      <p><b><span>${hEsc(o.show_time)}</span> <span>${hEsc(o.show_date)}</span></b> · <span>${hEsc(o.cinema)}</span> · <span>Ghế</span> <b>${hEsc((o.seats || []).join(', '))}</b></p></div>
+    <a class="btn btn-secondary" href="${wait ? Pay.routeFor(o) : 'ticket.html?order=' + encodeURIComponent(o.code)}">${wait ? 'Thanh toán tiếp' : 'Mở vé'}</a></div>`;
+  box.hidden = false;
+}
 
 // ===== Phim nổi bật =====
 function renderHero(i, byUser) {
@@ -230,12 +284,16 @@ function qbSetup(cinemas) {
   const now = HOME.movies.filter((m) => m.status !== 'SOON');
   hEl('qb-movie').innerHTML = qbOpt('', now.length ? 'Chọn phim' : 'Chưa có phim đang chiếu') + now.map((m) => qbOpt(m.key, m.title)).join('');
   hEl('qb-cinema').innerHTML = cinemas.map((c) => qbOpt(c.id, c.name)).join('');
+  hEl('mv-cinema').innerHTML = hEl('qb-cinema').innerHTML;
+  hEl('mv-cinema').value = HOME.cinema.id;
+  hEl('mv-cinema-box').hidden = false;
   hEl('qb-cinema').disabled = false;
   hEl('qb-cinema').value = HOME.cinema.id;
   qbCinema();
 }
 hEl('qb-movie').onchange = qbDates;
-hEl('qb-cinema').onchange = qbCinema;
+hEl('qb-cinema').onchange = () => setCinema(hEl('qb-cinema').value);
+hEl('mv-cinema').onchange = () => setCinema(hEl('mv-cinema').value);
 hEl('qb-date').onchange = qbTimes;
 hEl('qb-go').onclick = () => {
   const miss = !hEl('qb-movie').value ? 'qb-movie' : !hEl('qb-time').value ? (hEl('qb-time').disabled ? 'qb-cinema' : 'qb-time') : '';
@@ -259,7 +317,7 @@ hEl('qb-go').onclick = () => {
 
   Pay.catalog('banners').then((r) => applyBanners(r.banners)).catch(() => { /* giữ ảnh mặc định */ });
   Pay.catalog('posts', { limit: 3 }).then(({ posts }) => {
-    hEl('home-posts').innerHTML = posts.length ? posts.map((p) => Pay.postCard(p)).join('') : '<p class="m">Hiện chưa có ưu đãi nào.</p>';
+    hEl('home-posts').innerHTML = posts.length ? '<div class="post-grid">' + posts.map((p) => Pay.postCard(p)).join('') + '</div>' : '<p class="m">Hiện chưa có ưu đãi nào.</p>';
   }).catch(() => { hEl('home-posts').innerHTML = '<p class="m">Không tải được ưu đãi. <a class="link" href="tin-tuc.html">Mở trang Tin mới và ưu đãi</a></p>'; });
   const stats = Pay.catalog('movie_stats').then((r) => r.stats || {}).catch(() => ({}));
 
@@ -272,7 +330,9 @@ hEl('qb-go').onclick = () => {
     grid.innerHTML = movies.map((m) => Pay.movieCard(m, { tab: (m.status === 'SOON' ? 'soon' : 'now') + (HOME.special.has(m.key) ? ' special' : '') })).join('');
     clearTimeout(slow); done();
     ['now', 'soon', 'special'].forEach((t) => { hEl('tab-' + t).querySelector('small').textContent = homeCards().filter((c) => inTab(c, t)).length; });
-    if (HOME.cinema) qbSetup(cinemas);
+    HOME.cinemas = cinemas;
+    if (HOME.cinema) { qbSetup(cinemas); cardTimes(); }
+    myNext();
 
     // Phim nổi bật: bán chạy trước, sau đó theo thứ tự danh sách. Chờ bảng xếp hạng tối đa 0,8 giây để không đổi phim trước mắt khách
     HOME.stats = await Promise.race([stats, new Promise((r) => setTimeout(() => r({}), 800))]);

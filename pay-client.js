@@ -209,7 +209,7 @@ const Pay = {
         const data = await Pay.call('order-status?code=' + encodeURIComponent(code));
         if (!stopped && data && data.code) { Pay.saveLocalOrder(data); onUpdate && onUpdate(data); }
       } catch (e) {
-        console.warn('Đang kiểm tra giao dịch...', e.message);
+        console.warn('Đang kiểm tra giao dịch…', e.message);
       }
     };
     tick();
@@ -309,20 +309,40 @@ const Pay = {
     const mins = m.duration_min || (String(m.meta || "").match(/(\d+) phút/) || [])[1];
     return `<article class="movie-card" data-key="${e(m.key)}" data-genre="${e(genre)}" data-tab="${e(tab || (soon ? "soon" : "now"))}">
       <div class="mc-poster"><a href="${detail}" tabindex="-1" aria-hidden="true"><img src="${e(m.poster)}" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        ${m.age ? `<span class="mc-age">${Pay.ageBadge(m.age)}</span>` : ""}${Pay.movieStat(stat)}</div>
+        ${m.age ? `<span class="mc-age">${Pay.ageBadge(m.age)}</span>` : ""}${Pay.movieStat(stat)}${m.trailer ? `<button type="button" class="ma-trailer" data-trailer="${e(m.trailer)}" data-title="${e(m.title)}" aria-label="Xem trailer ${e(m.title)}" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button>` : ""}</div>
       <h3 class="movie-title-official"><a href="${detail}">${e(m.title)}</a></h3>
-      <p class="movie-meta-official">${soon && m.release_date ? `<b>Khởi chiếu ${String(m.release_date).split("-").reverse().join("/")}</b>` : ""}${genre ? `<span>${e(genre)}</span>` : ""}${mins ? `<span>${mins} phút</span>` : ""}</p>
-      <div class="movie-actions"><a class="btn btn-primary ma-buy" href="booking.html?movie=${encodeURIComponent(m.key)}">${soon ? "Đặt trước" : "Mua vé"}</a>${m.trailer ? `<button type="button" class="btn btn-outline ma-trailer" data-trailer="${e(m.trailer)}" data-title="${e(m.title)}" aria-label="Xem trailer ${e(m.title)}"><i class="ph-play" aria-hidden="true"></i><span>Trailer</span></button>` : ""}</div>
+      <p class="movie-meta-official">${soon && m.release_date ? `<b>Khởi chiếu ${String(m.release_date).split("-").reverse().join("/")}</b>` : ""}${mins ? `<span>${mins} phút</span>` : ""}${genre ? `<span>${e(genre)}</span>` : ""}</p>
+      <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=${encodeURIComponent(m.key)}">${soon ? "Đặt trước" : "Mua vé"}</a></div>
     </article>`;
   },
+  // Khung chờ khi đang tải (Đợt E): vẽ đúng hình của thứ sắp hiện để trang không nhảy. kind: slots | posts | cards | lines
+  skel(kind, n = 6, text = "Đang tải…") {
+    return `<div class="skel skel-${kind}" role="status"><span class="sr-only">${text}</span>${"<i aria-hidden=\"true\"></i>".repeat(n)}</div>`;
+  },
+  // Còn bao lâu tới giờ chiếu; đã qua giờ chiếu thì trả chuỗi rỗng
+  untilText(iso) {
+    const min = Math.ceil((new Date(iso) - Date.now()) / 60000);
+    if (!(min > 0)) return "";
+    if (min < 60) return `Còn ${min} phút nữa chiếu`;
+    if (min < 24 * 60) return `Còn ${Math.floor(min / 60)} giờ${min % 60 ? ` ${min % 60} phút` : ""} nữa chiếu`;
+    const day = (t) => Math.floor((t + 7 * 3600e3) / 864e5);   // đếm theo ngày lịch Việt Nam
+    return `Còn ${day(+new Date(iso)) - day(Date.now())} ngày nữa chiếu`;
+  },
+  // Buổi chiếu theo giờ bắt đầu, dùng cho hàng lọc của trang Lịch chiếu
+  partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
-  slot(st) {
+  // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
+  slots(list) {
+    const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
+    return list.map((s) => Pay.slot(s, p.size > 1)).join("");
+  },
+  slot(st, showPrice) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const time = `<b>${e(st.time)}</b>${st.end_time ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
     if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
     const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
-    return `<a class="slot${low ? " low" : ""}" href="seats.html?showtime=${encodeURIComponent(st.id)}" title="${e(tip)}">${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span></a>`;
+    return `<a class="slot${low ? " low" : ""}" href="seats.html?showtime=${encodeURIComponent(st.id)}" title="${e(tip)}">${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}</a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
   comboQty(k, step) { window.updateQty(k, step); },
@@ -364,7 +384,7 @@ const Pay = {
     const img = p.image || "images/logo-official.png";
     const small = /^images\/[^/]*1702x621[^/]*\.webp$/.test(img) ? img.replace(/\.webp$/, "-800w.webp") : img;
     return `<a class="post-card" href="tin-tuc.html?id=${encodeURIComponent(p.id)}">
-      <span class="post-img"><img loading="lazy" decoding="async" src="${e(small)}" alt="" data-fallback="${e(img)}"></span>
+      <span class="post-img"><img class="post-blur" loading="lazy" decoding="async" src="${e(small)}" alt="" data-fallback="${e(img)}"><img loading="lazy" decoding="async" src="${e(small)}" alt="" data-fallback="${e(img)}"></span>
       <div><span class="post-tag ${e(p.type)}">${e(p.type_label)}</span><h3>${e(p.title)}</h3>${p.summary ? `<p>${e(p.summary)}</p>` : ""}${p.ends_at ? `<small>Đến hết ${new Date(p.ends_at).toLocaleDateString("vi-VN")}</small>` : ""}</div>
     </a>`;
   },

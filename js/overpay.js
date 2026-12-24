@@ -21,7 +21,7 @@ const form = document.getElementById('overpay-refund-form');
 const box = document.createElement('div');
 box.id = 'overpay-auto-refund';
 box.style.cssText = 'padding: 14px 16px; border-radius: var(--radius-md); background: var(--beta-blue-soft); border: 1px solid var(--beta-blue-line); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.6;';
-box.textContent = 'Đang tải trạng thái hoàn tiền thừa...';
+box.textContent = 'Đang tải trạng thái hoàn tiền thừa…';
 if (form) { form.style.display = 'none'; form.parentNode.insertBefore(box, form); }
 
 function renderOverpayData(ord) {

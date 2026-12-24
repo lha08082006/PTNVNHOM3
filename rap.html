@@ -35,6 +35,10 @@
     .rap-line { display: flex; align-items: baseline; gap: 8px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.5; }
     .rap-line i { flex: none; color: var(--beta-navy); transform: translateY(2px); }
     .rap-line a { color: var(--beta-navy); font-weight: 700; }
+    .rap-now { display: flex; align-items: center; gap: 8px; min-height: 21px; color: var(--color-success); font-size: var(--fs-sm); font-weight: 700; }
+    .rap-now:has(.none) { color: var(--slate-600); font-weight: 400; }
+    .rap-now i { flex: none; }
+    .rap-city { margin-top: -4px; color: var(--slate-600); font-size: var(--fs-sm); }
     .rap-dist { align-self: flex-start; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-success-soft); color: var(--color-success); font-size: var(--fs-xs); font-weight: 700; }
     .rap-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
     .rap-acts .btn { flex: 1; }
@@ -180,7 +184,7 @@
           <section class="card" aria-labelledby="rd-shows-title">
             <h2 id="rd-shows-title">Suất chiếu</h2>
             <div class="day-row rd-days" id="rd-days" role="group" aria-label="Chọn ngày"></div>
-            <div id="rd-shows" aria-live="polite"><p class="m">Đang tải suất chiếu…</p></div>
+            <div id="rd-shows" aria-live="polite"><div class="skel skel-lines"><span class="sr-only">Đang tải suất chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
           </section>
         </div>
         <aside>

@@ -231,7 +231,7 @@
           </div>
         </div>
         <div id="orders-list-wrapper">
-          <p id="orders-loading" class="m" role="status" style="padding: 32px 0; text-align: center;">Đang tải đơn hàng…</p>
+          <div id="orders-loading" class="m" role="status"><div class="skel skel-lines"><span class="sr-only">Đang tải đơn hàng…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
           <div id="orders-empty-state" class="card" style="display: none; padding: 32px 20px; text-align: center;">
             <h3 style="font-size: var(--fs-md); font-weight: 800;"></h3>
             <p class="m" style="margin: 4px 0 14px;"></p>
@@ -279,21 +279,21 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px;">
               <div>
                 <label class="form-label" for="pf-name">Họ và tên</label>
-                <input type="text" class="form-input" id="pf-name" data-user="full_name" required>
+                <input type="text" class="form-input" id="pf-name" autocomplete="name" data-user="full_name" required>
               </div>
               <div>
                 <label class="form-label" for="pf-phone">Số điện thoại</label>
-                <input type="tel" class="form-input" id="pf-phone" data-user="phone" required>
+                <input type="tel" class="form-input" id="pf-phone" autocomplete="tel" data-user="phone" required>
               </div>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 20px;">
               <div>
                 <label class="form-label" for="pf-email">Email tài khoản (dùng để đăng nhập)</label>
-                <input type="email" class="form-input" id="pf-email" data-user="email" readonly style="background: var(--slate-100);">
+                <input type="email" class="form-input" id="pf-email" autocomplete="email" data-user="email" readonly style="background: var(--slate-100);">
               </div>
               <div>
                 <label class="form-label" for="pf-birthday">Ngày sinh</label>
-                <input type="date" class="form-input" id="pf-birthday" data-user="birthday" aria-describedby="pf-birthday-note">
+                <input type="date" class="form-input" id="pf-birthday" autocomplete="bday" data-user="birthday" aria-describedby="pf-birthday-note">
                 <span id="pf-birthday-note" style="display: block; font-size: var(--fs-xs); color: var(--slate-600); margin-top: 4px;"></span>
               </div>
             </div>

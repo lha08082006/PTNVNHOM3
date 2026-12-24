@@ -2976,6 +2976,23 @@ async function test(name, fn) {
     assert.ok(inv.includes('o.refund.steps'), 'tiến trình hoàn tiền phải lấy từ đơn');
   });
 
+  await test('Giao diện (Đợt E): đếm tới giờ chiếu, lọc theo buổi, giá trên ô suất chỉ khi khác nhau, thẻ phim một nút mua', async () => {
+    const Pay = require('../pay-client');
+    const at = (min) => new Date(Date.now() + min * 60000 - 500).toISOString();
+    assert.strictEqual(Pay.untilText(at(-5)), '', 'đã qua giờ chiếu thì không đếm');
+    assert.strictEqual(Pay.untilText(at(45)), 'Còn 45 phút nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(120)), 'Còn 2 giờ nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(135)), 'Còn 2 giờ 15 phút nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(5 * 1440)), 'Còn 5 ngày nữa chiếu');
+    assert.deepStrictEqual(['08:00', '11:59', '12:00', '17:59', '18:00', '23:30', '00:15'].map(Pay.partOfDay), ['Sáng', 'Sáng', 'Chiều', 'Chiều', 'Tối', 'Tối', 'Tối']);
+    const st = (id, standard) => ({ id, time: '09:30', seats_free: 50, prices: { standard } });
+    assert.ok(!Pay.slots([st('a', 45000), st('b', 45000)]).includes('<em>'), 'cùng giá thì giá chỉ ghi một lần ở tiêu đề nhóm');
+    assert.strictEqual((Pay.slots([st('a', 45000), st('b', 55000)]).match(/<em>/g) || []).length, 2, 'khác giá thì từng ô ghi giá');
+    const card = Pay.movieCard({ key: 'x', title: 'X', age: 'P', poster: 'p.webp', trailer: 'https://youtu.be/abcdefghijk', genre: 'Hài', duration_min: 90 });
+    assert.strictEqual((card.match(/class="btn/g) || []).length, 1, 'thẻ phim chỉ có một nút lớn');
+    assert.ok(card.indexOf('ma-trailer') < card.indexOf('<h3'), 'nút trailer nằm trên poster');
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);

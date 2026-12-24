@@ -106,7 +106,7 @@ async function handleRefundSubmit(e) {
   const owner = document.getElementById('acc-name').value.trim();
   if (!/^\d{6,20}$/.test(acc)) { alert('Số tài khoản chỉ gồm 6–20 chữ số'); return; }
   btn.disabled = true;
-  btn.innerHTML = '<i class=ph-hourglass-medium aria-hidden=true></i> Đang gửi biểu mẫu...';
+  btn.innerHTML = '<i class=ph-hourglass-medium aria-hidden=true></i> Đang gửi biểu mẫu…';
   try {
     const receipt = await readReceipt(document.getElementById('bill-img').files[0]);
     const res = await Pay.submitRefund({ order_code: orderCode, bank_name: bank, acc_number: acc, acc_name: owner, receipt });

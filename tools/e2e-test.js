@@ -92,8 +92,20 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(p.url().includes('seats.html?showtime=' + st.id), 'Không sang trang chọn ghế');
     });
 
-    await step('Chọn giúp 2 ghế VIP đẹp nhất', async () => {
+    await step('Cần 3 ghế: bấm một ghế là chọn đủ 3 ghế liền nhau, có góc nhìn từ ghế; bấm lại thì bỏ từng ghế', async () => {
       await sleep(800);
+      const picked = () => p.$eval('#checkout-selected-seats', el => el.textContent.trim());
+      await p.select('#ap-count', '3');
+      await p.$eval('.r i[data-id="C2"]', el => el.click());
+      expect(await picked() === 'C2, C3, C4', 'Bấm C2 chọn ra: ' + await picked());
+      expect(await p.$eval('#seat-view', el => !el.hidden && /C2/.test(el.textContent)), 'Không thấy góc nhìn từ ghế C2');
+      await p.$eval('.r i[data-id="C3"]', el => el.click());
+      expect(await picked() === 'C2, C4', 'Bỏ C3 còn: ' + await picked());
+      for (const s of ['C2', 'C4']) await p.$eval('.r i[data-id="' + s + '"]', el => el.click());
+      expect(await p.$eval('#seat-view', el => el.hidden) && await picked() === 'Chưa chọn ghế', 'Bỏ hết ghế nhưng vẫn còn: ' + await picked());
+    });
+
+    await step('Chọn giúp 2 ghế VIP đẹp nhất', async () => {
       await p.select('#ap-type', 'vip');
       await p.select('#ap-count', '2');
       await p.click('#ap-go');
@@ -293,6 +305,13 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.bringToFront(); // tab nền không chạy requestAnimationFrame -> waitForFunction treo
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       await p.waitForFunction(() => document.querySelectorAll('#qb-movie option[value]:not([value=""])').length > 0, { timeout: 8000 });
+      // Đợt E: giờ chiếu trên thẻ phim theo rạp đang chọn, dẫn thẳng tới sơ đồ ghế; đổi rạp thì giờ và khung mua vé cùng đổi
+      await p.waitForSelector('.mc-times a[href^="seats.html?showtime="]', { timeout: 8000 });
+      const other = await p.$$eval('#mv-cinema option', os => os.map(o => o.value).find(v => v !== document.getElementById('mv-cinema').value));
+      await p.select('#mv-cinema', other);
+      await p.waitForFunction((id) => document.getElementById('qb-cinema').value === id && !document.querySelector('.mc-times.wait') && document.querySelector('.mc-times a'), { timeout: 8000 }, other);
+      const own = await p.evaluate(async (id) => { const r = await (await fetch('/api/catalog?action=showtimes&days=7&cinema=' + id)).json(); const ids = new Set(r.showtimes.map(s => s.id)); return [...document.querySelectorAll('.mc-times a')].every(a => ids.has(new URL(a.href).searchParams.get('showtime'))); }, other);
+      expect(own, 'Giờ chiếu trên thẻ phim không thuộc rạp vừa chọn');
       await p.select('#qb-movie', 'suzume');
       const qbState = () => p.evaluate(() => ['qb-movie', 'qb-cinema', 'qb-date', 'qb-time'].map(id => { const e = document.getElementById(id); return id + '=' + e.value + (e.disabled ? '(khóa)' : '') + '[' + e.options.length + ': ' + (e.options[0] || {}).textContent + ']'; }).join(' '));
       await p.waitForFunction(() => !document.getElementById('qb-cinema').disabled && document.querySelectorAll('#qb-cinema option').length > 1, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' – ' + await qbState()); });

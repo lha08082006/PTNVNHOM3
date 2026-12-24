@@ -37,7 +37,7 @@
       font-weight: 700;
       color: var(--beta-navy);
       text-decoration: none;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
     }
 
     .btn-back-link:hover {
@@ -381,8 +381,8 @@
                 </label>
                 <input type="text" 
                        class="form-input" 
-                       id="acc-number" 
-                       placeholder="Ví dụ: 0987654321..." 
+                       id="acc-number" autocomplete="off" 
+                       placeholder="Ví dụ: 0987654321…" 
                        inputmode="numeric" pattern="[0-9 ]{6,24}" 
                        required>
               </div>
@@ -393,7 +393,7 @@
                 </label>
                 <input type="text" 
                        class="form-input" 
-                       id="acc-name" 
+                       id="acc-name" autocomplete="off" autocapitalize="characters" spellcheck="false" 
                        placeholder="NGUYEN HOANG NAM"  
                        style="text-transform: uppercase;" 
                        required>

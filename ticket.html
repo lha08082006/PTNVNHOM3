@@ -40,6 +40,7 @@
     .tk-cells.many { flex-wrap: wrap; }
     .tk-cells.many > :last-child { flex: 1 0 100%; }
     .tk-place { font-size: var(--fs-sm); line-height: 1.6; }
+    .tk-until { display: inline-block; margin-left: 4px; padding: 1px 10px; border-radius: var(--radius-full); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-xs); font-weight: 700; }
     .tk-place strong { font-size: var(--fs-md); }
     .tk-place .link { display: inline-flex; align-items: center; min-height: 32px; }
     .tk-note { padding: 10px 14px; border: 1px solid var(--color-warning-line); border-radius: var(--radius-sm); background: var(--color-warning-soft); font-size: var(--fs-sm); line-height: 1.5; }
@@ -66,7 +67,7 @@
     /* In vé: chỉ giữ tấm vé trên nền trắng */
     @media print {
       body.flow { min-height: 0; background: var(--white); }
-      .flow-head, .tk-acts, .tk-more summary, #ticket-map, #quick-dock-widget, .betabot-fab, .no-print { display: none !important; }
+      .flow-head, .tk-until, .tk-acts, .tk-more summary, #ticket-map, #quick-dock-widget, .betabot-fab, .no-print { display: none !important; }
       .tk { display: block; }
       .tk-card { max-width: 480px; margin: 0 auto; border: 1px solid var(--slate-300); }
       .tk-tear::after { display: none; }
@@ -115,7 +116,7 @@
             <div><dt>Ghế</dt><dd id="ticket-seats-list">—</dd></div>
           </dl>
           <div class="tk-place">
-            <p><strong id="ticket-date">—</strong></p>
+            <p><strong id="ticket-date">—</strong> <span id="ticket-until" class="tk-until" hidden></span></p>
             <p><span id="ticket-cinema-name">—</span><span id="ticket-cinema-address"></span></p>
             <a id="ticket-map" class="link" target="_blank" rel="noopener" hidden>Chỉ đường</a>
           </div>

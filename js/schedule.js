@@ -7,6 +7,7 @@ let currentDate = '';
 let today = '';
 const DAYS = 14;          // lịch mở bán 14 ngày (cron tự gia hạn mỗi ngày) – dải ngày khớp dữ liệu thật
 let CINEMAS = [];
+let partFilter = params.get('buoi') || '';   // lọc theo buổi: Sáng, Chiều, Tối (Đợt E)
 let fmtFilter = '';        // lọc định dạng (2D, 3D, phụ đề, lồng tiếng…)
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const favs = () => store.get('BETA_FAV_CINEMAS') || [];
@@ -44,7 +45,14 @@ function findNearest() {
     renderCinemaSelect();
   }, (e) => { msg.textContent = e.code === 1 ? 'Bạn chưa cho phép truy cập vị trí.' : 'Không lấy được vị trí, vui lòng chọn rạp thủ công.'; }, { timeout: 10000, maximumAge: 600000 });
 }
-function setFormat(f) { fmtFilter = f; loadShowtimes(); }
+function setFormat(f) { fmtFilter = f; drawShowtimes(); }
+function setPart(p) {
+  partFilter = p;
+  const u = new URL(location.href);
+  if (p) u.searchParams.set('buoi', p); else u.searchParams.delete('buoi');
+  history.replaceState(null, '', u);
+  drawShowtimes();
+}
 
 function addDays(date, n) {
   const [y, m, d] = date.split('-').map(Number);
@@ -71,42 +79,65 @@ let loadNo = 0;   // khách đổi rạp hoặc ngày nhanh: chỉ hiện kết 
 async function loadShowtimes() {
   const no = ++loadNo;
   const list = document.getElementById('sch-list'), count = document.getElementById('sch-count');
-  list.innerHTML = '<p class="m">Đang tải lịch chiếu...</p>';
+  list.innerHTML = Pay.skel('cards', 6, 'Đang tải lịch chiếu…');
   count.textContent = '';
   try {
     const r = await Pay.catalog('showtimes', { cinema: currentCinema, date: currentDate });
     if (no !== loadNo) return;
-    const formats = [...new Set(r.showtimes.map(s => s.format))].sort();
-    if (fmtFilter && !formats.includes(fmtFilter)) fmtFilter = '';
-    document.getElementById('fmt-chips').innerHTML = formats.length > 1 ? ['', ...formats].map(f =>
-      `<button type="button" class="chip" aria-pressed="${fmtFilter === f}" data-on-click="setFormat('${esc(f)}')">${f ? esc(f) : 'Tất cả định dạng'}</button>`).join('') : '';
-    const shows = r.showtimes.filter(st => !fmtFilter || st.format === fmtFilter);
-    const byMovie = {};
-    shows.forEach(st => { (byMovie[st.movie_key] = byMovie[st.movie_key] || []).push(st); });
-    const keys = Object.keys(byMovie);
-    if (!keys.length) {
-      list.innerHTML = '<p class="m">Rạp chưa có suất chiếu nào trong ngày này. Vui lòng chọn ngày khác.</p>';
-      return;
-    }
-    count.innerHTML = `<span>${keys.length} phim</span> · <span>${shows.length} suất chiếu</span>`;
-    list.innerHTML = keys.map((k, i) => {
-      const sts = byMovie[k], m = sts[0].movie, detail = 'phim/' + encodeURIComponent(k);
-      const byFormat = {};
-      sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-      return `<article class="sch-card">
-        <a class="sch-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img ${i < 4 ? '' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="" width="400" height="633" data-fallback="images/400x633-145627-230926-40.jpg">${Pay.ageBadge(m.age)}</a>
-        <div><h2><a href="${detail}">${esc(m.title)}</a></h2>
-          <p class="sch-meta">${m.meta ? `<span>${esc(m.meta.split('·')[0].trim())}</span>` : ''}${m.duration_min ? ` · <span>${m.duration_min} phút</span>` : ''}</p></div>
-        <div class="sch-times">${Object.entries(byFormat).map(([fmt, x]) => {
-          const p = x.map(s => s.prices && s.prices.standard).filter(Boolean);
-          return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots">${x.map(Pay.slot).join('')}</div>`;
-        }).join('')}</div>
-      </article>`;
-    }).join('');
+    SHOWS = r.showtimes;
+    drawShowtimes();
   } catch (e) {
     if (no !== loadNo) return;
+    SHOWS = [];
+    document.getElementById('part-chips').innerHTML = document.getElementById('fmt-chips').innerHTML = '';
     list.innerHTML = `<p class="m">Không tải được lịch chiếu (${esc(e.message)}). <button type="button" class="btn btn-outline btn-sm" data-on-click="loadShowtimes()">Thử lại</button></p>`;
   }
+}
+
+let SHOWS = [];
+const PARTS = [['Sáng', 'trước 12:00'], ['Chiều', '12:00 đến 18:00'], ['Tối', 'từ 18:00']];
+function drawShowtimes() {
+  const list = document.getElementById('sch-list'), count = document.getElementById('sch-count');
+  const formats = [...new Set(SHOWS.map(s => s.format))].sort();
+  if (fmtFilter && !formats.includes(fmtFilter)) fmtFilter = '';
+  document.getElementById('fmt-chips').innerHTML = formats.length > 1 ? ['', ...formats].map(f =>
+    `<button type="button" class="chip" aria-pressed="${fmtFilter === f}" data-on-click="setFormat('${esc(f)}')">${f ? esc(f) : 'Tất cả định dạng'}</button>`).join('') : '';
+  const inFmt = SHOWS.filter(st => !fmtFilter || st.format === fmtFilter);
+  const has = (p) => inFmt.filter(st => Pay.partOfDay(st.time) === p).length;
+  if (partFilter && !PARTS.some(([p]) => p === partFilter)) partFilter = '';
+  document.getElementById('part-chips').innerHTML = !SHOWS.length ? '' : [['', ''], ...PARTS].map(([p, note]) =>
+    `<button type="button" class="chip" aria-pressed="${partFilter === p}" ${p ? `title="${note}"` : ''} ${p && !has(p) && partFilter !== p ? 'disabled' : ''} data-on-click="setPart('${p}')">${p || 'Cả ngày'}</button>`).join('');
+  const shows = inFmt.filter(st => !partFilter || Pay.partOfDay(st.time) === partFilter);
+  const byMovie = {};
+  shows.forEach(st => { (byMovie[st.movie_key] = byMovie[st.movie_key] || []).push(st); });
+  const keys = Object.keys(byMovie);
+  if (!keys.length) {
+    count.textContent = '';
+    list.innerHTML = SHOWS.length ? '<div class="sch-none"><p>Không còn suất nào hợp với bộ lọc.</p><button type="button" class="btn btn-outline" data-on-click="clearFilters()">Xem cả ngày</button></div>'
+      : '<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn btn-outline" data-on-click="nextDay()">Xem ngày kế tiếp</button></div>';
+    return;
+  }
+  count.innerHTML = `<span>${keys.length} phim</span> · <span>${shows.length} suất chiếu</span>`;
+  list.innerHTML = keys.map((k, i) => {
+    const sts = byMovie[k], m = sts[0].movie, detail = 'phim/' + encodeURIComponent(k);
+    const byFormat = {};
+    sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
+    return `<article class="sch-card">
+      <a class="sch-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img ${i < 4 ? '' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="" width="400" height="633" data-fallback="images/400x633-145627-230926-40.jpg">${Pay.ageBadge(m.age)}</a>
+      <div><h2><a href="${detail}">${esc(m.title)}</a></h2>
+        <p class="sch-meta">${m.meta ? `<span>${esc(m.meta.split('·')[0].trim())}</span>` : ''}${m.duration_min ? ` · <span>${m.duration_min} phút</span>` : ''}</p></div>
+      <div class="sch-times">${Object.entries(byFormat).map(([fmt, x]) => {
+        const p = x.map(s => s.prices && s.prices.standard).filter(Boolean);
+        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots">${Pay.slots(x)}</div>`;
+      }).join('')}</div>
+    </article>`;
+  }).join('');
+}
+function clearFilters() { fmtFilter = ''; setPart(''); }
+function nextDay() {
+  const d = addDays(currentDate, 1);
+  if (d > addDays(today, DAYS - 1)) return;
+  currentDate = d; renderDateBar(); loadShowtimes();
 }
 
 (async function init() {

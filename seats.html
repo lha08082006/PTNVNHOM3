@@ -60,22 +60,38 @@
     .seat-legend em { color: var(--white); font-style: normal; font-weight: 700; }
     .q { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 4px; color: var(--slate-300); font-size: var(--fs-sm); line-height: 1; }
 
-    /* Công cụ dưới sơ đồ */
-    .seat-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
-    .seat-tools select { width: auto; border-color: rgba(255, 255, 255, 0.45); background: transparent; color: var(--white); }
+    /* Trên sơ đồ: số ghế, loại ghế, chọn giúp */
+    .seat-tools { display: flex; justify-content: center; }
+    #auto-pick { display: flex; align-items: flex-end; gap: 10px; }
+    #auto-pick label span { display: block; margin-bottom: 4px; color: var(--slate-300); font-size: var(--fs-xs); font-weight: 600; }
+    .seat-tools select { width: auto; border-color: rgba(255, 255, 255, 0.45); background-color: transparent; color: var(--white); }
     .seat-tools option { background: var(--white); color: var(--slate-900); }
-    #ap-count { min-width: 92px; }
-    #ap-type { min-width: 122px; }
-    #ap-msg { min-height: 1.5em; margin-top: 6px; color: var(--beta-gold); font-size: var(--fs-sm); text-align: center; }
+    #ap-count { min-width: 104px; }
+    #ap-type { min-width: 132px; }
+    #ap-msg { min-height: 1.5em; margin: 8px 0 4px; color: var(--slate-300); font-size: var(--fs-sm); line-height: 1.5; text-align: center; }
+    #ap-msg.warn { color: var(--beta-gold); }
     #ap-msg.ok { color: var(--color-success-line); }
+    #btn-zoom { display: flex; margin: 12px auto 0; }
     @media (min-width: 769px) { #btn-zoom { display: none; } }
     @media (max-width: 480px) {
-      #auto-pick { display: grid; grid-template-columns: 1fr 1.2fr 1.3fr; width: 100%; }
-      #auto-pick > * { min-width: 0 !important; padding-left: 10px; padding-right: 10px; }
-      #btn-zoom { width: 100%; }
+      #auto-pick { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 8px; width: 100%; }
+      #auto-pick select, #auto-pick .btn { width: 100%; min-width: 0; padding-left: 10px; padding-right: 10px; }
     }
-    #auto-pick { gap: 8px; }
-    @media (min-width: 481px) { #auto-pick { display: flex; } }
+
+    /* Rê chuột: các ghế sẽ được chọn cùng lúc */
+    .r i.p:not(.s) { box-shadow: inset 0 0 0 2px var(--beta-gold); filter: brightness(1.35); }
+    @media (prefers-reduced-motion: no-preference) { .r i.s { animation: seat-in 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
+    @keyframes seat-in { from { transform: scale(0.86); } }
+
+    /* Góc nhìn từ ghế: máy tính nằm cạnh sơ đồ, điện thoại nằm dưới sơ đồ */
+    .seat-stage { position: relative; }
+    .seat-view { overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.06); }
+    .seat-view svg { display: block; width: 100%; }
+    .seat-view figcaption { display: grid; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.45; }
+    .seat-view span { color: var(--slate-200); }
+    .seat-view small { color: var(--slate-300); font-size: var(--fs-xs); }
+    @media (min-width: 1180px) { .seat-view { position: absolute; top: 24px; right: 0; width: 236px; } }
+    @media (max-width: 1179px) { .seat-view:not([hidden]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; max-width: 420px; margin: 12px auto 0; } }
 
     .seat-notes { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 8px auto 0; }
     #age-warn { padding: 12px 14px; border: 1.5px solid var(--beta-gold); border-radius: var(--radius-sm); color: var(--beta-gold); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
@@ -110,13 +126,31 @@
 
   <main id="main-content" class="container flow-main seats-main">
 
+    <!-- Đợt E: hỏi số ghế trước, bấm một ghế là chọn đủ các ghế liền nhau; hoặc để web chọn ghế đẹp nhất còn trống (Đợt 5) -->
+    <div class="seat-tools">
+      <div id="auto-pick" role="group" aria-label="Số ghế và loại ghế">
+        <label><span>Bạn cần</span><select class="form-input" id="ap-count" aria-label="Số ghế"></select></label>
+        <label><span>Loại ghế</span><select class="form-input" id="ap-type" aria-label="Loại ghế"></select></label>
+        <button type="button" class="btn btn-on-dark" id="ap-go">Chọn giúp tôi</button>
+      </div>
+    </div>
+    <p id="ap-msg" role="status">Bấm một ghế trên sơ đồ để tự chọn, hoặc để Beta chọn ghế đẹp nhất còn trống.</p>
+
     <!-- Sơ đồ ghế vẽ theo phòng của suất chiếu (Đợt 3) -->
+    <div class="seat-stage">
     <div class="seat-plan-scroll" id="seat-plan" role="group" aria-label="Sơ đồ ghế. Dùng phím Tab để di chuyển, Enter hoặc Space để chọn ghế">
       <div class="seat-map">
         <div class="screen-curve" aria-hidden="true"></div>
         <p class="screen-name">MÀN HÌNH</p>
         <div id="seat-rows"><p>Đang tải sơ đồ ghế…</p></div>
       </div>
+    </div>
+    <!-- Góc nhìn mô phỏng từ ghế vừa chọn, tính từ vị trí hàng và cột (js/seats.js: drawView) -->
+    <figure class="seat-view" id="seat-view" hidden>
+      <svg viewBox="0 0 240 135" aria-hidden="true" id="sv-pic"></svg>
+      <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
+    </figure>
+    <button type="button" class="btn btn-on-dark" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
     </div>
 
     <!-- Chú giải: loại ghế kèm giá, rồi trạng thái -->
@@ -133,16 +167,6 @@
     </ul>
     </div>
 
-    <!-- Đợt 5: chọn giúp ghế đẹp nhất còn trống (liền nhau, gần giữa phòng, hàng 2/3 phía sau) -->
-    <div class="seat-tools">
-      <div id="auto-pick" role="group" aria-label="Chọn giúp tôi">
-        <select class="form-input" id="ap-count" aria-label="Số ghế"></select>
-        <select class="form-input" id="ap-type" aria-label="Loại ghế"></select>
-        <button type="button" class="btn btn-on-dark" id="ap-go">Chọn giúp tôi</button>
-      </div>
-      <button type="button" class="btn btn-on-dark" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
-    </div>
-    <p id="ap-msg" role="status"></p>
 
     <div class="seat-notes">
       <p id="age-warn" role="note" hidden></p>

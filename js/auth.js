@@ -61,7 +61,7 @@ async function handleAuthAction(type) {
       if (!val('input-login-id') || !document.getElementById('input-login-password').value) {
         return showError(errId, 'Vui lòng nhập email/số điện thoại và mật khẩu.');
       }
-      btn.disabled = true; btn.textContent = 'Đang đăng nhập...';
+      btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
       await BetaAuth.login(val('input-login-id'), document.getElementById('input-login-password').value);
     } else {
       const pw = document.getElementById('reg-password').value;
@@ -75,7 +75,7 @@ async function handleAuthAction(type) {
       if (bad) return showError(errId, bad);
       if (pw !== document.getElementById('reg-password2').value) return showError(errId, 'Mật khẩu xác nhận không khớp.');
       if (!document.getElementById('reg-terms').checked) return showError(errId, 'Vui lòng đồng ý điều khoản sử dụng và chính sách bảo mật.');
-      btn.disabled = true; btn.textContent = 'Đang tạo tài khoản...';
+      btn.disabled = true; btn.textContent = 'Đang tạo tài khoản…';
       await BetaAuth.register({
         full_name: val('reg-name'), phone, email: val('reg-email'),
         birthday: val('reg-birthday'), password: pw,

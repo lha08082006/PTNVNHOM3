@@ -77,7 +77,7 @@ function updateSummary() {
 
 async function loadShowtimes() {
   const box = document.getElementById('showtime-groups');
-  box.innerHTML = '<p class="m">Đang tải suất chiếu...</p>';
+  box.innerHTML = Pay.skel('slots', 6, 'Đang tải suất chiếu…');
   selected = null;
   updateSummary();
   try {

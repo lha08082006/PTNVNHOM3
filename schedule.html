@@ -31,6 +31,9 @@
     .sch-days { position: sticky; top: 75px; z-index: 900; margin: 8px -12px 0; padding: 10px 12px; background: var(--slate-50); }
     .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 6px 0 12px; }
     .sch-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 60vh; align-content: start; }
+    .sch-list > .skel { grid-column: 1 / -1; }
+    .sch-none { display: flex; flex-direction: column; align-items: center; gap: 12px; grid-column: 1 / -1; padding: 40px 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
+    #sch-count { order: 3; margin-left: auto; }
     .sch-list > p { grid-column: 1 / -1; padding: 40px 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
     .sch-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 16px; padding: 14px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
     .sch-poster { position: relative; grid-row: 1 / span 2; align-self: start; overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 400 / 633; }
@@ -47,6 +50,8 @@
       .sch-head h1 { font-size: var(--fs-xl); }
       .sch-days { margin: 4px -20px 0; padding: 8px 20px; }
       .sch-list { gap: 12px; }
+      #part-chips { gap: 6px; }
+      #part-chips .chip { padding-right: 11px; padding-left: 11px; }
       .sch-card { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; }
       .sch-poster { grid-row: 1; }
       .sch-poster .badge { top: 4px; left: 4px; padding: 2px 6px; }
@@ -88,7 +93,7 @@
       <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
       <div style="position: relative; flex-shrink: 0;">
         <select aria-label="Chọn rạp" class="cinema-select-official" id="schedule-cinema-select" data-on-change="changeCinema(this.value)">
-          <option>Đang tải rạp...</option>
+          <option>Đang tải rạp…</option>
         </select>
         <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
@@ -123,9 +128,10 @@
     <div class="sch-days"><div class="day-row" id="sch-days" role="group" aria-label="Chọn ngày xem phim"></div></div>
     <div class="sch-bar">
       <p class="m" id="sch-count" role="status"></p>
+      <div class="chip-row" id="part-chips" role="group" aria-label="Lọc theo buổi"></div>
       <div class="chip-row" id="fmt-chips" role="group" aria-label="Lọc theo định dạng"></div>
     </div>
-    <div class="sch-list" id="sch-list"></div>
+    <div class="sch-list" id="sch-list"><div class="skel skel-cards" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
     <p class="m sch-note">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
   </main>
 
