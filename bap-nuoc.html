@@ -25,6 +25,11 @@
     .bn-side label.f { display: block; margin-bottom: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
     .bn-code { display: flex; gap: 8px; }
     .bn-code .btn { flex: none; }
+    .bn-puse { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); line-height: 1.45; cursor: pointer; }
+    .bn-puse input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
+    .bn-pset { display: flex; gap: 10px; align-items: center; margin-top: 8px; font-size: var(--fs-xs); }
+    .bn-pset input { flex: none; width: 120px; }
+    #bn-points:not(:has(#bn-puse:checked)) .bn-pset { display: none; }
     .bn-side .msg { margin-top: 6px; font-size: var(--fs-sm); }
     .bn-side .msg:empty { display: none; }
     .ln { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: var(--fs-sm); }
@@ -126,10 +131,9 @@
         <label class="f" for="bn-voucher">Mã giảm giá</label>
         <div class="bn-code"><input class="form-input" type="text" id="bn-voucher" placeholder="Nhập mã" aria-describedby="bn-vmsg"><button type="button" class="btn btn-outline" id="bn-vbtn">Áp dụng</button></div>
         <p class="msg" id="bn-vmsg" role="status"></p>
-        <div id="bn-points" hidden style="margin-top: 10px;">
-          <label style="display:flex; gap:8px; align-items:center; font-size:var(--fs-sm); font-weight:700;"><input type="checkbox" id="bn-puse"> Dùng điểm Beta Club (<span id="bn-phave">0</span> điểm)</label>
-          <input class="form-input" type="number" id="bn-pinput" min="0" value="0" aria-label="Số điểm muốn dùng" style="margin-top:6px; width: 140px;">
-          <p class="msg m" id="bn-phint"></p>
+        <div id="bn-points" hidden style="margin-top: 14px;">
+          <label class="bn-puse"><input type="checkbox" id="bn-puse"> <span><b>Dùng điểm Beta Club</b> <span class="m">(có <b id="bn-phave">0</b> điểm)</span></span></label>
+          <div class="bn-pset"><input class="form-input" type="number" inputmode="numeric" id="bn-pinput" min="0" value="0" aria-label="Số điểm muốn dùng" aria-describedby="bn-phint"><p class="m" id="bn-phint"></p></div>
         </div>
       </div>
       <div>

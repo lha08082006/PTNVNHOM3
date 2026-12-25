@@ -4,443 +4,97 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="lang.js"></script>
-  <title>Chuyển Thiếu Tiền - Beta Cinemas</title>
+  <title>Còn thiếu tiền - Beta Cinemas</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="images/icon-ticket.png">
-  
-  <!-- Google Fonts: Montserrat & Be Vietnam Pro chuẩn nhận diện Beta Cinemas -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
-
   <style>
-    body {
-      background: var(--slate-50);
-      color: var(--slate-900);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      font-family: var(--font-main);
-    }
-
-    /* Thanh Header chính thức chuẩn Beta Cinemas (từ home.html) */
-
-    /* Stepper Các bước */
-    .st-step {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: var(--fs-sm);
-      color: var(--slate-600);
-    }
-    .st-step.active {
-      color: var(--color-warning);
-      font-weight: 700;
-    }
-    .st-badge {
-      display: flex;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      align-items: center;
-      justify-content: center;
-      font-size: var(--fs-sm);
-      font-weight: 800;
-    }
-    .st-badge.done {
-      background: var(--color-success);
-      color: white;
-    }
-    .st-badge.warning {
-      background: var(--color-warning);
-      color: white;
-    }
-
-    /* Bố cục 2 Cột */
-    .underpay-container {
-      max-width: 1080px;
-      margin: 28px auto 60px;
-      padding: 0 16px;
-      width: 100%;
-      min-height: 100vh; /* giữ chân trang ngoài màn hình khi nội dung đơn tải xong (tránh xô lệch – CLS) */
-    }
-    .underpay-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 24px;
-      align-items: start;
-    }
-    @media (max-width: 860px) {
-      .underpay-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* Card Panels */
-    .card {
-      margin-bottom: 20px;
-    }
-    .line-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      font-size: var(--fs-sm);
-      color: var(--slate-900);
-    }
-    .label-muted {
-      color: var(--slate-600);
-      font-weight: 500;
-    }
-    .value-bold {
-      font-weight: 700;
-      text-align: right;
-    }
-
-    /* Copy Button */
-
-    /* QR Code Box */
-    .qr-frame {
-      width: 200px;
-      height: 200px;
-      margin: 8px auto 14px;
-      background: white;
-      padding: 10px;
-      border-radius: var(--radius-md);
-      border: 2px dashed var(--beta-orange);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 6px 18px rgba(201, 66, 0, 0.12);
-    }
-    .qr-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    /* Sandbox Panel */
-    .sandbox-box {
-      background: var(--slate-50);
-      border: 1.5px dashed var(--slate-300);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      text-align: center;
-      margin-top: 14px;
-    }
+    .sandbox-box { max-width: 960px; margin: 24px auto 0; padding: 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); text-align: center; font-size: var(--fs-sm); }
+    .sandbox-box div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas (Chuẩn từ home.html) -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="account.html" aria-label="Xem đơn hàng" title="Xem đơn hàng"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span id="flow-title">Còn thiếu tiền</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
+      <strong class="flow-clock" id="underpay-countdown" role="timer" aria-label="Thời gian giữ ghế còn lại">--:--</strong>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn từ home.html) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Rạp của đơn: chỉ hiện, không đổi được giữa chừng (Pay.showOrderCinema) -->
-      <div class="order-cinema" data-order-cinema hidden><i class="ph-map-pin" aria-hidden="true"></i> <span class="sr-only">Rạp của đơn:</span> <strong></strong></div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
-    </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><span>Suất</span></li>
+      <li class="done"><span>Ghế</span></li>
+      <li class="done"><span>Bắp nước</span></li>
+      <li class="now" aria-current="step"><span>Thanh toán</span></li>
+    </ol>
   </header>
 
-  <!-- Stepper Các Bước Đặt Vé -->
-  <div style="background: white; border-bottom: 1px solid var(--slate-200); padding: 12px 0;">
-    <div class="container">
-      <ol style="display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; list-style: none; padding: 0; margin: 0;">
-        <li class="st-step"><b class="st-badge done"><i class="ph-check" aria-hidden="true"></i></b> Chọn suất &amp; vé</li>
-        <li class="st-step"><b class="st-badge done"><i class="ph-check" aria-hidden="true"></i></b> Chọn ghế</li>
-        <li class="st-step active"><b class="st-badge warning">!</b> Thanh toán (Chuyển thiếu tiền)</li>
-      </ol>
+  <main id="main-content" class="container flow-main">
+    <div class="pay-frame">
+
+      <section class="card gw-qr" aria-labelledby="up-label">
+        <p class="demo-pay-note" role="note">Đây là website demo của đồ án môn học. Chỉ chuyển khoản nếu bạn thuộc nhóm thực hiện và đang kiểm thử.</p>
+        <div class="paid-bar">
+          <p><span class="m">Đã nhận</span> <span><b id="underpay-paid-amount">—</b> <span class="m">/</span> <span class="m" id="underpay-total-amount">—</span></span></p>
+          <i id="underpay-bar" aria-hidden="true"></i>
+        </div>
+        <p class="gw-amount"><span class="m" id="up-label">Còn thiếu</span> <strong id="underpay-remaining-amount">—</strong></p>
+        <!-- Mã QR chỉ hiện khi đã có số còn thiếu thật từ máy chủ -->
+        <div class="qr-frame">
+          <img id="underpay-qr-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Mã VietQR chuyển nốt số còn thiếu" style="visibility: hidden;">
+          <div id="qr-loading">Đang tạo mã QR…</div>
+        </div>
+        <a id="btn-save-qr" class="btn btn-secondary btn-lg" aria-disabled="true" target="_blank" rel="noopener"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Lưu mã QR</a>
+        <p class="m gw-tip">Dùng một điện thoại: lưu mã QR, mở ứng dụng ngân hàng, chọn quét mã từ ảnh.</p>
+      </section>
+
+      <div class="card-stack">
+        <p class="pulse-radar" id="underpay-status" role="status"><span class="radar-dot"></span> <span>Đang tải thông tin đơn hàng…</span></p>
+
+        <section class="card" aria-label="Thông tin chuyển khoản">
+          <h2>Hoặc chuyển khoản thủ công</h2>
+          <dl>
+            <div class="pay-row stack"><dt>Nội dung chuyển khoản</dt><dd id="copy-transfer-content">…</dd><dd><button type="button" class="btn btn-primary" aria-label="Sao chép nội dung chuyển khoản" data-on-click="copyOrderCode(this)">Sao chép</button></dd></div>
+            <div class="pay-row stack"><dt>Số tiền còn thiếu</dt><dd id="copy-remain-amount">—</dd><dd><button type="button" class="btn btn-outline" aria-label="Sao chép số tiền còn thiếu" data-on-click="copyRemainAmount(this)">Sao chép</button></dd></div>
+            <div class="pay-row stack"><dt>Số tài khoản</dt><dd>96886693088500</dd><dd><button type="button" class="btn btn-outline" aria-label="Sao chép số tài khoản" data-on-click="copyText(this, '96886693088500')">Sao chép</button></dd></div>
+            <div class="pay-row stack"><dt>Ngân hàng</dt><dd data-no-i18n>MSB (Hàng Hải)</dd></div>
+            <div class="pay-row stack"><dt>Chủ tài khoản</dt><dd data-no-i18n>LUONG HONG ANH</dd></div>
+          </dl>
+          <p class="gw-keep"><i class="ph-warning" aria-hidden="true"></i> <span>Giữ nguyên nội dung chuyển khoản để hệ thống cộng dồn vào đúng đơn này.</span></p>
+        </section>
+
+        <section class="card gw-help">
+          <h2>Đã chuyển nốt?</h2>
+          <p class="m">Trang tự mở vé khi nhận đủ tiền. Hết giờ giữ ghế mà chưa đủ, ghế được nhả và Beta Cinemas hoàn lại toàn bộ số tiền đã nhận.</p>
+          <button type="button" class="btn btn-outline" id="btn-check" data-on-click="checkUnderpayStatus()">Kiểm tra lại ngay</button>
+          <p class="m" id="underpay-check" role="status" hidden></p>
+        </section>
+
+        <section class="card" id="order-card" aria-label="Đơn hàng của bạn" hidden></section>
+      </div>
     </div>
-  </div>
 
-  <!-- NỘI DUNG CHÍNH (THEO GIAO DIỆN UNDERPAY ĐƯỢC CUNG CẤP) -->
-  <main id="main-content" class="underpay-container">
-    <div class="underpay-grid">
-      
-      <!-- CỘT TRÁI: THÔNG BÁO CHUYỂN THIẾU & HÓA ĐƠN -->
+    <!-- Chỉ có khi chạy trên máy hoặc mở với ?sandbox=1 -->
+    <div class="sandbox-box">
+      <b>Chế độ kiểm thử</b>
       <div>
-        
-        <!-- CARD 1: CẢNH BÁO CHUYỂN THIẾU TIỀN -->
-        <section class="card card-stack" style="border-left: 5px solid var(--color-warning-line);">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <svg width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="Cần chú ý">
-              <circle cx="32" cy="32" r="30" fill="#f59e0b"></circle>
-              <path d="M32 18v18M32 44v2" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path>
-            </svg>
-            <div>
-              <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--color-warning); margin: 0;">
-                Chuyển Thiếu Tiền
-              </h1>
-              <p style="font-size: var(--fs-sm); color: var(--slate-600); margin-top: 2px;">
-                Đơn hàng <strong id="underpay-order-code" style="color: var(--beta-navy); font-family: monospace;">…</strong> chưa đủ tiền nên ghế vẫn đang được giữ cho bạn.
-              </p>
-            </div>
-          </div>
-
-          <div style="border-top: 1px solid var(--slate-100); padding-top: 12px; display: flex; flex-direction: column; gap: 10px;">
-            <div class="line-row">
-              <span class="label-muted">Giá trị đơn hàng:</span>
-              <span id="underpay-total-amount" class="value-bold">—</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Đã nhận được:</span>
-              <strong id="underpay-paid-amount" style="color: var(--beta-navy); font-size: var(--fs-md);">100.000 đ</strong>
-            </div>
-            <div class="line-row" style="background: var(--beta-orange-soft); padding: 10px 14px; border-radius: var(--radius-sm); border: 1.5px solid var(--beta-orange-soft);">
-              <span style="color: var(--color-warning); font-weight: 700; font-size: var(--fs-md);">Số tiền còn thiếu:</span>
-              <strong id="underpay-remaining-amount" style="color: var(--beta-orange); font-weight: 800; font-size: var(--fs-xl);">79.000 đ</strong>
-            </div>
-          </div>
-
-          <!-- Đếm ngược thời gian giữ ghế -->
-          <div role="timer" id="underpay-timer-box" style="font-weight: 800; font-size: var(--fs-md); color: var(--color-warning); background: var(--color-warning-soft); border: 1px solid var(--color-warning-line); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;">
-            <span><i class="ph-hourglass-medium" aria-hidden="true"></i> Thời gian giữ ghế còn lại:</span>
-            <span id="underpay-countdown" style="font-family: monospace; font-size: var(--fs-lg); color: var(--color-danger);">06:12</span>
-          </div>
-
-          <p class="m" style="font-size: var(--fs-sm); color: var(--slate-600); margin: 0; line-height: 1.5;">
-            <i class="ph-lightbulb" aria-hidden="true"></i> <em>Lưu ý: Hết giờ mà bạn vẫn chưa chuyển bù, số tiền đã nhận sẽ được tự động hoàn lại 100% cho bạn.</em>
-          </p>
-        </section>
-
-        <!-- CARD 2: THÔNG TIN HÓA ĐƠN VÉ -->
-        <section class="card card-stack">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0; border-bottom: 1px solid var(--slate-100); padding-bottom: 10px;">
-            <i class="ph-clipboard-text" aria-hidden="true"></i> Thông Tin Hóa Đơn Vé
-          </h3>
-
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div class="line-row">
-              <span class="label-muted">Mã đơn:</span>
-              <span id="invoice-order-code" class="value-bold" style="font-family: monospace; color: var(--beta-navy);">…</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Phim:</span>
-              <span id="invoice-movie-title" class="value-bold">Linh Giới Đại Chiến: Thần Sư Chung Quỳ · T18</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Rạp · Phòng:</span>
-              <span id="invoice-cinema" class="value-bold">Beta Thanh Xuân · Phòng 01</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Suất chiếu:</span>
-              <span id="invoice-showtime" class="value-bold" style="color: var(--beta-orange);">18:30 · Hôm nay</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Ghế ngồi:</span>
-              <span id="invoice-seats" class="value-bold" style="color: var(--beta-navy);">D5, D6 (2 Ghế VIP)</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Hình thức thanh toán:</span>
-              <span class="value-bold">Chuyển khoản VietQR</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Trạng thái:</span>
-              <span style="background: var(--color-warning-soft); color: var(--color-warning); font-weight: 800; font-size: var(--fs-xs); padding: 3px 10px; border-radius: var(--radius-sm);">
-                Chưa đủ tiền · Đang giữ ghế
-              </span>
-            </div>
-          </div>
-
-          <div style="border-top: 1px solid var(--slate-100); padding-top: 10px; display: flex; flex-direction: column; gap: 6px;">
-            <div class="line-row">
-              <span class="label-muted">Vé xem phim:</span>
-              <span class="value-bold" id="invoice-seat-total">—</span>
-            </div>
-            <div class="line-row">
-              <span class="label-muted">Combo bắp nước:</span>
-              <span class="value-bold" id="invoice-combo-total">89.000 đ</span>
-            </div>
-          </div>
-
-          <div class="line-row" style="border-top: 1px solid var(--slate-200); padding-top: 12px; font-weight: 800; font-size: var(--fs-md);">
-            <span>Tổng cộng:</span>
-            <span id="invoice-final-total" style="color: var(--beta-orange);">—</span>
-          </div>
-
-          <div style="border-top: 1px solid var(--slate-100); padding-top: 10px; font-size: var(--fs-sm); color: var(--slate-600);">
-            Người mua: <strong data-user="full_name"></strong> · <span data-user="email"></span> · <strong data-user="phone"></strong>
-          </div>
-        </section>
-
+        <button type="button" data-on-click="demoPayRemaining()" class="btn btn-outline btn-sm">Giả lập chuyển nốt</button>
+        <button type="button" data-on-click="demoExpireOrder()" class="btn btn-outline btn-sm">Giả lập hết giờ giữ ghế</button>
       </div>
-
-      <!-- CỘT PHẢI: QUÉT MÃ VIETQR ĐỂ CHUYỂN BÙ -->
-      <div>
-        <section class="card card-stack" style="text-align: center;">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 6px;">
-            Quét Mã VietQR Để Chuyển Bù
-          </h3>
-          <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 0 0 10px;">
-            Quét mã QR dưới đây để chuyển nốt <strong>số tiền còn thiếu</strong>:
-          </p>
-
-          <!-- QR Code Frame Động -->
-          <div class="qr-frame">
-            <img id="underpay-qr-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Mã VietQR chuyển bù" style="visibility: hidden;">
-          </div>
-
-          <!-- Danh sách thông tin chuyển bù kèm nút Sao chép -->
-          <div style="text-align: left; display: flex; flex-direction: column; gap: 8px;">
-            
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100);">
-              <div>
-                <div style="font-size: var(--fs-xs); color: var(--slate-600);">Ngân hàng thụ hưởng</div>
-                <strong style="font-size: var(--fs-sm); color: var(--slate-900);">MSB (Hàng Hải)</strong>
-              </div>
-              <button class="btn btn-outline btn-sm" data-on-click="copyText('MSB')">Sao chép</button>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100);">
-              <div>
-                <div style="font-size: var(--fs-xs); color: var(--slate-600);">Số tài khoản</div>
-                <strong style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-navy);">96886693088500</strong>
-              </div>
-              <button class="btn btn-outline btn-sm" data-on-click="copyText('96886693088500')">Sao chép</button>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100);">
-              <div>
-                <div style="font-size: var(--fs-xs); color: var(--slate-600);">Chủ tài khoản</div>
-                <strong style="font-size: var(--fs-sm); color: var(--slate-900);">LUONG HONG ANH</strong>
-              </div>
-              <button class="btn btn-outline btn-sm" data-on-click="copyText('LUONG HONG ANH')">Sao chép</button>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100); background: var(--beta-orange-soft); padding-left: 10px; padding-right: 10px; border-radius: var(--radius-sm);">
-              <div>
-                <div style="font-size: var(--fs-xs); color: var(--color-warning); font-weight: 700;">Số tiền chuyển bù</div>
-                <strong id="copy-remain-amount" style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-orange);">79.000 đ</strong>
-              </div>
-              <button class="btn btn-primary btn-sm" data-on-click="copyRemainAmount()">Sao chép</button>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100); background: var(--color-success-soft); padding-left: 10px; padding-right: 10px; border-radius: var(--radius-sm);">
-              <div>
-                <div style="font-size: var(--fs-xs); color: var(--color-success); font-weight: 700;">Nội dung chuyển khoản</div>
-                <strong id="copy-transfer-content" style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-navy);">…</strong>
-              </div>
-              <button class="btn btn-secondary btn-sm" data-on-click="copyOrderCode()">Sao chép</button>
-            </div>
-
-          </div>
-
-          <p style="border: 1px solid var(--color-warning-line); background: var(--color-warning-soft); border-radius: var(--radius-sm); padding: 10px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--color-warning); text-align: left; margin: 12px 0 6px;">
-            <i class="ph-warning" aria-hidden="true"></i> <strong>Quan trọng:</strong> Quý khách vui lòng giữ nguyên nội dung chuyển khoản (cùng mã đơn) để hệ thống tự động cộng dồn và xuất vé ngay!
-          </p>
-
-          <button type="button" class="btn btn-primary btn-lg" data-on-click="checkUnderpayStatus()" style="width: 100%; margin-top: 6px;">
-            <i class="ph-arrows-clockwise" aria-hidden="true"></i> Tôi Đã Chuyển Bù, Kiểm Tra Lại
-          </button>
-
-          <!-- BẢNG ĐIỀU KHIỂN MÔ PHỎNG TEST KHI BÁO CÁO NHÓM -->
-          <div class="sandbox-box">
-            <div style="font-size: var(--fs-xs); font-weight: 800; color: var(--slate-600); text-transform: uppercase; margin-bottom: 8px;">
-              <i class="ph-gear" aria-hidden="true"></i> BẢNG ĐIỀU KHIỂN MÔ PHỎNG TEST NHANH
-            </div>
-            <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-              <button type="button" data-on-click="demoPayRemaining()" class="btn btn-success btn-sm">
-                <i class="ph-lightning" aria-hidden="true"></i> [Demo] Giả Lập Chuyển Bù Nốt → Xuất Vé
-              </button>
-              <button type="button" data-on-click="demoExpireOrder()" class="btn btn-outline btn-sm">
-                <i class="ph-hourglass-medium" aria-hidden="true"></i> [Demo] Giả Lập Hết Giờ → Hoàn Tiền
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-
     </div>
   </main>
-
-  <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->
-  <footer class="footer-official" style="margin-top: auto;">
-    <div class="container">
-      <div class="footer-official-grid">
-        <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
-            Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
-            Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
-          </p>
-        </div>
-        <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
-          <ul class="footer-official-links">
-            <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Mỹ Đình (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Quang Trung (TP.HCM)</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
-          <ul class="footer-official-links">
-            <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
-            <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 class="footer-official-title">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">MSB</span>
-          </div>
-        </div>
-      </div>
-      <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-      </div>
-    </div>
-  </footer>
 
     <!-- FLOATING QUICK SWITCHER (Nút góc thu gọn / mở rộng giống Chatbot) -->
   <div id="quick-dock-widget" class="quick-dock-widget">
@@ -463,7 +117,5 @@
   <script src="catalog.js"></script>
   <script src="pay-client.js"></script>
   <script src="js/underpay.js"></script>
-
-  <script src="site-chrome.js" defer></script>
 </body>
 </html>

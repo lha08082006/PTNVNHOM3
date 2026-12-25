@@ -59,10 +59,10 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(lg.status === 200, 'Quản lý không đăng nhập được');
       const soon = new Date(Date.now() + 7 * 3600e3 + 25 * 60000);
       const date = soon.toISOString().slice(0, 10), time = soon.toISOString().slice(11, 16);
-      const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', date, times: time }) });
+      const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date, times: time }) });
       expect(r.status === 200 && r.data.created === 1, 'Không tạo được suất: ' + JSON.stringify(r.data));
       const list = await api('/api/catalog?action=showtimes&movie=suzume&cinema=beta-thanh-xuan&date=' + date);
-      st.id = list.data.showtimes.find(s => s.time === time).id;
+      st.id = list.data.showtimes.find(s => s.time === time && s.room === 'Phòng thử').id;
       st.date = date;
     });
 
@@ -326,6 +326,47 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.waitForSelector('.r i[data-id]', { timeout: 8000 });
     });
 
+    // ===== Đợt F: các trang về tiền chỉ in số thật của đơn, biểu mẫu nhận tiền không chọn sẵn thay khách =====
+    await step('Chuyển thiếu, chuyển thừa, khai tài khoản nhận tiền: đúng số của đơn, không có số mẫu', async () => {
+      await p.goto(B + '/404.html');
+      const x = await p.evaluate(async () => {
+        const J = { 'Content-Type': 'application/json' }, j = (u, o) => fetch('/api/' + u, o).then(r => r.json());
+        const reg = await j('auth?action=register', { method: 'POST', headers: J, body: JSON.stringify({ full_name: 'Khach Dot F', email: 'dotf' + Date.now() + '@x.vn', phone: '09' + String(Date.now()).slice(-8), password: 'Matkhau2026', accept_terms: true }) });
+        localStorage.setItem('BETA_AUTH_TOKEN', reg.token); localStorage.setItem('BETA_AUTH_USER', JSON.stringify(reg.user));
+        const sts = (await j('catalog?action=showtimes&days=7&movie=suzume')).showtimes, st = sts[sts.length - 1];
+        const mk = async (seat, ...sc) => {
+          const o = await j('create-order', { method: 'POST', headers: { ...J, Authorization: 'Bearer ' + reg.token }, body: JSON.stringify({ showtime_id: st.id, seats: [seat] }) });
+          for (const [scenario, custom_amount] of sc) await j('simulate-payment', { method: 'POST', headers: J, body: JSON.stringify({ scenario, order_code: o.code, custom_amount }) });
+          return o;
+        };
+        const a = await mk('A1', ['SHORT', 15000]), b = await mk('A3', ['EXCESS']), c = await mk('B1', ['NO_SOURCE'], ['LATE']);
+        return { short: a.code, over: b.code, late: c.code, total: a.total, movie: st.movie_key };
+      });
+      const num = (s) => Number(String(s).replace(/\D/g, ''));
+      await p.goto(B + '/underpay.html?order=' + x.short, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#order-card:not([hidden])', { timeout: 8000 });
+      const u = await p.evaluate(() => ({ paid: document.getElementById('underpay-paid-amount').textContent, left: document.getElementById('underpay-remaining-amount').textContent, qr: document.getElementById('underpay-qr-img').src, card: document.getElementById('order-card').textContent }));
+      expect(num(u.paid) === 15000 && num(u.left) === x.total - 15000 && u.qr.includes('amount=' + (x.total - 15000) + '&'), 'Sai số còn thiếu: ' + JSON.stringify(u));
+      expect(/A1/.test(u.card) && !/Combo/.test(u.card), 'Đơn không có bắp nước mà vẫn in combo: ' + u.card);
+      await p.goto(B + '/overpay.html?order=' + x.over, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#over-money:not([hidden])', { timeout: 8000 });
+      const o = await p.evaluate(() => ['overpay-paid-amount', 'overpay-total-amount', 'overpay-excess-amount'].map(id => document.getElementById(id).textContent));
+      expect(num(o[0]) - num(o[1]) === num(o[2]) && num(o[2]) > 0, 'Sai phần chuyển thừa: ' + o.join(' / '));
+      await p.goto(B + '/refund.html?order=' + x.late, { waitUntil: 'networkidle2' });
+      await p.waitForFunction(() => /\d/.test(document.getElementById('refund-amount-display').textContent), { timeout: 8000 });
+      const r = await p.evaluate(() => ({ bank: document.getElementById('bank-select').value, agree: document.getElementById('confirm-agree').checked, name: document.getElementById('acc-name').value, amount: document.getElementById('refund-amount-display').textContent }));
+      expect(r.bank === '' && !r.agree && r.name === '' && num(r.amount) === x.total, 'Biểu mẫu nhận tiền chọn sẵn thay khách: ' + JSON.stringify(r));
+      await p.goto(B + '/underpay.html?order=BC0000000001', { waitUntil: 'networkidle2' });
+      await p.waitForFunction(() => /Chưa mở được đơn này/.test(document.querySelector('main').textContent), { timeout: 8000 });
+      // Bước chọn suất: ngày nào trên dải cũng có suất, bấm ô suất mới mở nút Chọn ghế
+      await p.goto(B + '/booking.html?movie=' + x.movie, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#showtime-groups button.slot', { timeout: 8000 });
+      await p.$eval('#date-selector .day-btn:last-child', el => el.click());
+      await p.waitForFunction(() => document.querySelector('#date-selector .day-btn:last-child').getAttribute('aria-pressed') === 'true' && document.querySelector('#showtime-groups button.slot'), { timeout: 8000 });
+      await p.$eval('#showtime-groups button.slot', el => el.click());
+      expect(await p.evaluate(() => /seats\.html\?showtime=/.test(document.getElementById('btn-submit-seats').href) && document.querySelector('#showtime-groups .slot').getAttribute('aria-pressed') === 'true'), 'Chọn suất không mở nút Chọn ghế');
+    });
+
     // ===== Đợt 10: Quản lý sửa phim + thêm banner trong admin -> trang chủ hiện đúng =====
     await step('Quản lý đổi tên phim, thêm banner -> trang chủ hiện tên mới và banner mới', async () => {
       await p.bringToFront();
@@ -355,7 +396,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       for (const [w, h, name] of [[1280, 900, 'desktop'], [390, 844, 'mobile']]) {
         await p.setViewport({ width: w, height: h });
         await p.goto(B + '/booking.html?movie=suzume&cinema=beta-thanh-xuan', { waitUntil: 'networkidle2' });
-        await p.waitForSelector('#date-selector .date-btn', { timeout: 10000 });
+        await p.waitForSelector('#date-selector .day-btn', { timeout: 10000 });
         await p.screenshot({ path: path.join(SHOTS, 'e2e-booking-' + name + '.png') });
       }
     }

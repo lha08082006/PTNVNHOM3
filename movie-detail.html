@@ -64,6 +64,9 @@
       .md-top > div { flex: 1 0 100%; }
       #md-date { margin-right: -16px; padding-right: 16px; }
     }
+    /* Phim gợi ý luôn kín một hoặc hai hàng, không lẻ một thẻ */
+    @media (max-width: 1199px) { #rel-grid > :nth-child(n + 5) { display: none; } }
+    @media (min-width: 641px) and (max-width: 900px) { #rel-grid > :nth-child(n + 4) { display: none; } }
   </style>
   <script src="/js/actions.js"></script>
 </head>

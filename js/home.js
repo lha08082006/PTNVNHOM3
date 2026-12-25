@@ -39,10 +39,12 @@ async function cardTimes() {
   homeCards().forEach((card) => {
     const el = box(card);
     el.className = 'mc-times';
+    const buy = card.querySelector('.ma-buy'), soon = card.dataset.tab.includes('soon');
+    if (!soon) buy.textContent = 'Mua vé';
     if (!r) { el.innerHTML = '<p>Chưa tải được giờ chiếu</p>'; return; }
     const open = r.list.filter((s) => s.movie_key === card.dataset.key && s.seats_free > 0);
     const list = open.filter((s) => s.date === open[0].date).slice(0, 3);
-    if (!list.length) { el.innerHTML = card.dataset.tab.includes('soon') ? '<p>Chưa mở bán</p>' : '<p>Rạp này chưa có suất trong 7 ngày tới</p>'; return; }
+    if (!list.length) { if (!soon) buy.textContent = 'Chọn rạp khác'; el.innerHTML = soon ? '<p>Chưa mở bán</p>' : '<p>Rạp này chưa có suất trong 7 ngày tới</p>'; return; }
     const price = Math.min(...list.map((s) => (s.prices && s.prices.standard) || Infinity));
     el.innerHTML = `<p><span>${hEsc(dayLabel(list[0], r.today))}</span>${isFinite(price) ? ` · <span>từ ${Pay.vnd(price)}</span>` : ''}</p><div>${list.map((s) => `<a href="seats.html?showtime=${encodeURIComponent(s.id)}" title="${hEsc([s.room, s.format].filter(Boolean).join(' · '))}">${hEsc(s.time)}</a>`).join('')}</div>`;
   });

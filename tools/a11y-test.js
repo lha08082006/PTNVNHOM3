@@ -58,12 +58,14 @@ async function startServer() {
       const o = await j('/api/create-order', { method: 'POST', headers: H, body: JSON.stringify({ showtime_id: st.id, seats: ['D4'] }) });
       await j('/api/simulate-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario: 'OK', order_code: o.code }) });
       const o2 = await j('/api/create-order', { method: 'POST', headers: H, body: JSON.stringify({ showtime_id: st.id, seats: ['E4'] }) }); // chưa thanh toán: trang VietQR, trang xác minh
+      const kind = async (seat, ...sc) => { const x = await j('/api/create-order', { method: 'POST', headers: H, body: JSON.stringify({ showtime_id: st.id, seats: [seat] }) }); for (const scenario of sc) await j('/api/simulate-payment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenario, order_code: x.code, ...(scenario === 'SHORT' ? { custom_amount: 10000 } : {}) }) }); return x.code; };
+      const short = await kind('A1', 'SHORT'), over = await kind('A3', 'EXCESS'), late = await kind('B1', 'NO_SOURCE', 'LATE');
       const staff = await j('/api/admin?action=login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'quanly@beta.local', password: 'beta-admin' }) });
-      return { staff: staff.token, st: st.id, code: o.code, pend: o2.code, movie: st.movie_key, cinema: st.cinema_id };
+      return { staff: staff.token, st: st.id, code: o.code, pend: o2.code, short, over, late, movie: st.movie_key, cinema: st.cinema_id };
     });
     const url = (name) => name === 'booking' ? `/booking.html?movie=${ctx.movie}&cinema=${ctx.cinema}` : name === 'combo' ? `/combo.html?showtime=${ctx.st}&seats=D6`
       : name === 'gateway' || name === 'verify' ? `/${name}.html?order=${ctx.pend}` : name === 'seats' ? '/seats.html?showtime=' + ctx.st : name === 'checkout' ? `/checkout.html?showtime=${ctx.st}&seats=D6` : name === 'order' ? '/order.html?code=' + ctx.code
-      : ['ticket', 'invoice', 'overpay', 'refund', 'refund-track', 'ticket-cancelled', 'ticket-refunded'].includes(name) ? `/${name}.html?order=${ctx.code}` : name === 'underpay' ? '/underpay.html?order=' + ctx.pend
+      : ['ticket', 'invoice', 'refund-track', 'ticket-cancelled', 'ticket-refunded'].includes(name) ? `/${name}.html?order=${ctx.code}` : name === 'underpay' ? '/underpay.html?order=' + ctx.short : name === 'overpay' ? '/overpay.html?order=' + ctx.over : name === 'refund' ? '/refund.html?order=' + ctx.late
       : name.startsWith('phim/') ? '/' + name : name.includes('?') ? '/' + name.replace('?', '.html?') : '/' + name.split('#')[0] + '.html';
     const check = async (p, name, size) => {
       await p.goto(srv.url + url(name), { waitUntil: 'networkidle2' });

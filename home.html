@@ -160,6 +160,8 @@
       .hero-shows { margin-top: 14px; }
       .hero-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .hero-times a { min-width: 0; padding: 7px 4px; }
+      .hero-times small { font-size: 0; }
+      .hero-times small span { display: block; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
       .hero-times a:nth-child(n + 4) { display: none; }
       .hero-cta .btn-primary { flex: 1; }
       .hero-pick { gap: 0; justify-content: center; margin-top: 6px; }

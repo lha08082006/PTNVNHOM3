@@ -77,6 +77,9 @@
       flex-wrap: wrap;
     }
 
+    .au-check { display: flex; gap: 10px; align-items: flex-start; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; cursor: pointer; }
+    .au-check input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
+    .au-check a { color: var(--beta-navy); font-weight: 700; text-decoration: underline; }
   </style>
   <script src="js/actions.js"></script>
 </head>
@@ -221,13 +224,13 @@
         <input class="form-input" type="password" id="reg-password2" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
       </label>
 
-      <label style="display: flex; gap: 8px; font-size: var(--fs-sm); align-items: flex-start; cursor: pointer; color: var(--slate-600);">
-        <input type="checkbox" id="reg-terms" style="margin-top: 2px;">
+      <label class="au-check">
+        <input type="checkbox" id="reg-terms">
         <span>Tôi đồng ý <a href="policy.html#dieu-khoan" target="_blank" rel="noopener">điều khoản sử dụng</a> và <a href="policy.html#bao-mat" target="_blank" rel="noopener">chính sách bảo mật</a></span>
       </label>
 
-      <label style="display: flex; gap: 8px; font-size: var(--fs-sm); align-items: flex-start; cursor: pointer; color: var(--slate-600);">
-        <input type="checkbox" id="reg-marketing" style="margin-top: 2px;">
+      <label class="au-check">
+        <input type="checkbox" id="reg-marketing">
         <span>Nhận email ưu đãi, phim mới từ Beta Cinemas (không bắt buộc, hủy bất cứ lúc nào)</span>
       </label>
 

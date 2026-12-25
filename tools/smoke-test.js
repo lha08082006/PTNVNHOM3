@@ -412,9 +412,9 @@ async function test(name, fn) {
     assert.strictEqual(mv.data.movie.id, 'phim-thu-nghiem');
     // Suất chiếu 25 phút nữa (giờ VN, đã mở soát vé), giá riêng
     const soon = CatalogDB.vnParts(new Date(Date.now() + 25 * 60000).toISOString());
-    const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time, price_standard: 60000 });
+    const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time, price_standard: 60000 });
     assert.strictEqual(sc.data.created, 1, JSON.stringify(sc.data));
-    const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time });
+    const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time });
     assert.strictEqual(dup.data.created, 0);
     const list = await call('catalog', { query: { action: 'showtimes', movie: 'phim-thu-nghiem', date: soon.date } });
     globalThis.SOON = list.data.showtimes[0];

@@ -199,6 +199,13 @@ const Pay = {
     return (res && res.orders) || [];
   },
 
+  // Mở trang của một đơn: đơn có thật thì theo dõi, không thì mời tra cứu (không để trang chờ mãi)
+  async openOrder(code, onUpdate, ms) {
+    if (!code) return Pay.missingOrder();
+    if (!await Pay.getOrder(code)) return Pay.missingOrder("Chưa mở được đơn này", "Bạn kiểm tra lại mã đơn và kết nối mạng, rồi thử lại.");
+    Pay.watch(code, onUpdate, ms);
+  },
+
   // Theo dõi trạng thái đơn (mỗi lần hỏi máy chủ cũng chạy lịch tra cứu Tầng 1/Tầng 2)
   watch(code, onUpdate, ms = 3000) {
     if (!code) return () => {};
@@ -311,7 +318,7 @@ const Pay = {
       <div class="mc-poster"><a href="${detail}" tabindex="-1" aria-hidden="true"><img src="${e(m.poster)}" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
         ${m.age ? `<span class="mc-age">${Pay.ageBadge(m.age)}</span>` : ""}${Pay.movieStat(stat)}${m.trailer ? `<button type="button" class="ma-trailer" data-trailer="${e(m.trailer)}" data-title="${e(m.title)}" aria-label="Xem trailer ${e(m.title)}" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button>` : ""}</div>
       <h3 class="movie-title-official"><a href="${detail}">${e(m.title)}</a></h3>
-      <p class="movie-meta-official">${soon && m.release_date ? `<b>Khởi chiếu ${String(m.release_date).split("-").reverse().join("/")}</b>` : ""}${mins ? `<span>${mins} phút</span>` : ""}${genre ? `<span>${e(genre)}</span>` : ""}</p>
+      <p class="movie-meta-official">${soon && m.release_date ? `<b>Khởi chiếu ${String(m.release_date).split("-").reverse().join("/")}</b>` : ""}${mins ? `<span>${mins} phút</span>` : ""}${genre ? `<span>${e(genre.split(/,\s*/).slice(0, 2).join(", "))}</span>` : ""}</p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=${encodeURIComponent(m.key)}">${soon ? "Đặt trước" : "Mua vé"}</a></div>
     </article>`;
   },
@@ -332,17 +339,22 @@ const Pay = {
   partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
   // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
-  slots(list) {
+  // pick = true: ô là nút bấm, chưa rời trang (bước Chọn suất). Trang tự khai báo hàm pickShowtime(mã suất)
+  pickSlot(id) { window.pickShowtime(id); },
+  slots(list, pick) {
     const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
-    return list.map((s) => Pay.slot(s, p.size > 1)).join("");
+    return list.map((s) => Pay.slot(s, pick ? true : p.size > 1, pick)).join("");
   },
-  slot(st, showPrice) {
+  slot(st, showPrice, pick) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const time = `<b>${e(st.time)}</b>${st.end_time ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
     if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
     const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
-    return `<a class="slot${low ? " low" : ""}" href="seats.html?showtime=${encodeURIComponent(st.id)}" title="${e(tip)}">${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}</a>`;
+    const cls = `class="slot${low ? " low" : ""}" title="${e(tip)}"`;
+    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
+    return pick ? `<button type="button" ${cls} data-id="${e(st.id)}" aria-pressed="false" data-on-click="Pay.pickSlot('${e(st.id)}')">${body}</button>`
+      : `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
   comboQty(k, step) { window.updateQty(k, step); },
@@ -529,33 +541,25 @@ const Pay = {
     } catch (e) { return {}; }
   },
 
-  // Đồng bộ hóa thông tin phim & hóa đơn trên giao diện động
-  renderInvoice(ord) {
-    if (!ord) return;
-    const m = this.movieOf(ord);
-
-    const titleEls = document.querySelectorAll('#invoice-movie-title, #summary-movie-title, #ticket-movie-title, .dynamic-movie-title');
-    titleEls.forEach(el => { el.textContent = (m.shortTitle || m.title) + (m.age ? ' · ' + m.age : ''); });
-
-    const codeEls = document.querySelectorAll('#invoice-order-code, #summary-order-code');
-    codeEls.forEach(el => { el.textContent = ord.code; });
-
-    const cinemaEls = document.querySelectorAll('#invoice-cinema, #summary-cinema');
-    cinemaEls.forEach(el => { el.textContent = (ord.cinema || 'Beta Thanh Xuân') + ' · Phòng 01'; });
-
-    const showtimeEls = document.querySelectorAll('#invoice-showtime, #summary-showtime');
-    showtimeEls.forEach(el => { el.textContent = (ord.show_time || '18:30') + ' · ' + (ord.show_date || 'Hôm nay'); });
-
-    const seatsEls = document.querySelectorAll('#invoice-seats, #summary-seats');
-    const s = Array.isArray(ord.seats) ? ord.seats.join(', ') : (ord.seats || 'D5, D6');
-    const count = Array.isArray(ord.seats) ? ord.seats.length : (ord.seats ? ord.seats.split(',').length : 2);
-    seatsEls.forEach(el => { el.textContent = s + ' (' + count + ' ghế)'; });
-
-    const ageEls = document.querySelectorAll('#invoice-movie-age, #summary-movie-age, #ticket-movie-age, .dynamic-movie-age');
-    ageEls.forEach(el => Pay.setAge(el, m.age));
-
-    const posterEls = document.querySelectorAll('#invoice-movie-poster, #summary-movie-poster, .dynamic-movie-poster');
-    posterEls.forEach(el => { if (m.poster) el.src = m.poster; });
+  // Thẻ tóm tắt đơn (trang chuyển thiếu, chuyển thừa): chỉ in dữ liệu thật của đơn, thiếu thì bỏ dòng đó
+  orderCard(el, o) {
+    if (!el || !o || el.dataset.code === o.code) return;
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const m = Pay.movieOf(o), names = (window.BetaCatalog && BetaCatalog.COMBOS) || {}, price = o.combo_prices || {};
+    const seats = (o.seats || []).reduce((s, x) => s + ((o.seat_prices || {})[x] || 0), 0);
+    const combos = Object.entries(o.combos || {}).filter(([, n]) => n > 0);
+    const line = (a, b, cls = "") => `<p class="ln ${cls}"><span class="${cls ? "" : "m"}">${a}</span><span>${b}</span></p>`;
+    const off = seats + combos.reduce((s, [k, n]) => s + (price[k] || 0) * n, 0) - o.total;
+    el.innerHTML = `<div class="ord-movie"><img src="${e(m.poster)}" alt="" width="56" height="82"><div><h2>${e(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h2>
+        <p class="m">${e(o.cinema)}</p>${o.kind === "FNB" ? '<p class="m">Nhận tại quầy trong 30 ngày</p>' : `<p class="m">${e(o.show_time)} · ${e(o.show_date)}</p>`}</div></div>
+      <div class="ord-lines">${seats ? line("Ghế " + e(o.seats.join(", ")), Pay.vnd(seats)) : ""}${combos.map(([k, n]) => line(n + " × " + e((names[k] || {}).name || k), price[k] ? Pay.vnd(price[k] * n) : "")).join("")}${off > 0 && seats ? line("Đã giảm", "-" + Pay.vnd(off), "off") : ""}${line("Tổng cộng", Pay.vnd(o.total), "sum")}</div>`;
+    el.dataset.code = o.code;
+    el.hidden = false;
+  },
+  // Trang mở từ một đơn cụ thể mà đường dẫn thiếu mã đơn: mời tra cứu, không hiện số liệu mẫu
+  missingOrder(title = "Thiếu mã đơn hàng", text = "Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.") {
+    document.querySelector("main").innerHTML = '<section class="card card-stack" style="max-width: 520px; margin: 24px auto; text-align: center;"><h2>' + title + '</h2><p class="m">' + text + '</p>' +
+      '<p style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></p></section>';
   }
 };
 

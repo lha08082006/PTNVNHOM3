@@ -17,7 +17,7 @@
   <style>
     /* Bốn loại yêu cầu: bấm để chọn, ô "Loại yêu cầu" trong biểu mẫu đổi theo */
     .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .kind { padding: 14px 16px; border: 1.5px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
+    .kind { display: flex; flex-direction: column; justify-content: flex-start; padding: 14px 16px; border: 1.5px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
     .kind b { display: block; margin-bottom: 4px; color: var(--beta-navy); font-size: var(--fs-md); line-height: 1.35; }
     .kind span { color: var(--slate-600); }
     .kind:hover { border-color: var(--beta-navy); }

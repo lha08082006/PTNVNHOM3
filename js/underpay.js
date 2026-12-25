@@ -1,135 +1,74 @@
 // js/underpay.js - mã của underpay.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
-function copyText(str) {
-  navigator.clipboard.writeText(str);
-  alert('Đã sao chép: ' + str);
-}
-
+// Khách chuyển thiếu: hiện đúng số còn thiếu do MÁY CHỦ trả về, chuyển nốt trong giờ giữ ghế thì tự mở vé.
 const params = new URLSearchParams(window.location.search);
-let orderCode = (params.get('order') || '').toUpperCase();
-// Đợt 10: mở trang mà không có mã đơn -> không hiện số liệu mẫu, hướng khách đi tra cứu
-function showMissingOrder() {
-  const main = document.querySelector('main') || document.body;
-  main.innerHTML = '<section style="max-width: 520px; margin: 40px auto; padding: 28px 22px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); text-align: center;">' +
-    '<h1 style="font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 8px;">Thiếu mã đơn hàng</h1>' +
-    '<p style="color: var(--slate-600); margin: 0 0 18px; line-height: 1.6;">Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.</p>' +
-    '<div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></div></section>';
-}
-// Chạy sau khi các đoạn mã còn lại của trang đã gắn sự kiện xong (chúng tìm phần tử trong <main>)
-if (!orderCode) document.addEventListener('DOMContentLoaded', showMissingOrder);
-let total = Number(params.get('total') || 179000);
-let currentPaid = Number(params.get('paid') || Math.max(50000, total - 79000));
-let currentRemaining = Number(params.get('remaining') || (total - currentPaid));
-if (currentRemaining <= 0) currentRemaining = 79000;
-const movie = params.get('movie') || '';
-const cinema = params.get('cinema') || '';
-const seats = params.get('seats') || '';
-const date = params.get('date') || '';
-const time = params.get('time') || '';
-const combos = params.get('combos') || '';
+const orderCode = (params.get('order') || '').toUpperCase();
+const $ = (id) => document.getElementById(id);
+let remaining = 0, secondsLeft = 0, leaving = false;
 
-function copyOrderCode() { copyText(orderCode); }
-function copyRemainAmount() { copyText(currentRemaining.toString()); }
+function copyOrderCode(btn) { Pay.copy(btn, orderCode); }
+function copyRemainAmount(btn) { Pay.copy(btn, String(remaining)); }
 
-const fullQueryParams = new URLSearchParams({
-  order: orderCode,
-  movie: movie,
-  cinema: cinema,
-  seats: seats,
-  total: total,
-  date: date,
-  time: time
-});
+const showClock = () => {
+  $('underpay-countdown').textContent = String(Math.floor(secondsLeft / 60)).padStart(2, '0') + ':' + String(secondsLeft % 60).padStart(2, '0');
+};
 
-// Cập nhật giao diện đơn hàng
-function renderOrderData(ord) {
-  if (!ord) return;
-  orderCode = ord.code;
-  total = ord.total || total;
-  currentRemaining = ord.remaining_amount || (total - (ord.paid_amount || currentPaid));
-
-  Pay.showOrderCinema(ord.cinema);
-  document.getElementById('underpay-order-code').textContent = ord.code;
-  document.getElementById('copy-transfer-content').textContent = ord.code;
-
-  document.getElementById('underpay-total-amount').textContent = Pay.vnd(total);
-  document.getElementById('underpay-paid-amount').textContent = Pay.vnd(ord.paid_amount || currentPaid);
-  document.getElementById('underpay-remaining-amount').textContent = Pay.vnd(currentRemaining);
-  document.getElementById('copy-remain-amount').textContent = Pay.vnd(currentRemaining);
-
-  // Đồng bộ toàn bộ thông tin hóa đơn động chuẩn xác
-  if (window.Pay && Pay.renderInvoice) {
-    Pay.renderInvoice({
-      ...ord,
-      movie_key: ord.movie_key || movie,
-      cinema: ord.cinema || cinema,
-      show_date: ord.show_date || date,
-      show_time: ord.show_time || time,
-      seats: ord.seats || seats
-    });
-  }
-
-  // Tạo mã VietQR SePay đúng số tiền còn thiếu
-  const qrImg = document.getElementById('underpay-qr-img');
-  if (qrImg) {
-    qrImg.onerror = function() { this.onerror = null; this.src = 'https://qr.sepay.vn/img?acc=96886693088500&bank=MSB&amount=' + currentRemaining + '&des=' + encodeURIComponent(ord.code); };
-    qrImg.onload = function() { this.style.visibility = 'visible'; };
-    qrImg.src = 'https://qr.sepay.vn/img?acc=96886693088500&bank=MSB&amount=' + currentRemaining + '&des=' + encodeURIComponent(ord.code);
-  }
+function showQr(amount) {
+  const img = $('underpay-qr-img');
+  const src = `https://qr.sepay.vn/img?acc=96886693088500&bank=MSB&amount=${amount}&des=${encodeURIComponent(orderCode)}`;
+  if (!(amount > 0) || img.getAttribute('src') === src) return;
+  img.onload = () => { img.style.visibility = 'visible'; const l = $('qr-loading'); if (l) l.remove(); };
+  img.onerror = () => { const l = $('qr-loading'); if (l) l.textContent = 'Không tải được mã QR. Bạn chuyển khoản thủ công theo thông tin trên trang này.'; };
+  img.src = src;
+  const save = $('btn-save-qr');
+  save.href = src + '&download=true';
+  save.download = 'VietQR-' + orderCode + '.png';
+  save.removeAttribute('aria-disabled');
 }
 
-// Dữ liệu thật từ máy chủ: số đã nhận, số còn thiếu, thời gian giữ ghế còn lại
-let secondsLeft = 0;
-let leaving = false;
-function onUpdate(ord) {
-  if (!ord || leaving) return;
-  if (ord.status === 'PENDING') {
-    renderOrderData(ord);
-    secondsLeft = ord.seconds_left;
-    return;
-  }
-  // Đã chuyển đủ -> vé; hết giờ khi chưa đủ -> hoàn phần đã nhận (theo dõi tại order.html)
-  leaving = true;
-  location.href = Pay.routeFor(ord);
+function onUpdate(o) {
+  if (!o || leaving) return;
+  // Đã đủ tiền -> vé; hết giờ khi chưa đủ -> trang đơn hàng; chưa nhận đồng nào -> trang mã VietQR
+  if (o.status !== 'PENDING' || !(o.paid_amount > 0)) { leaving = true; location.replace(Pay.routeFor(o)); return; }
+  remaining = o.remaining_amount;
+  secondsLeft = o.seconds_left;
+  Pay.flowHead({ back: 'order.html?code=' + encodeURIComponent(o.code), sub: 'Đơn ' + o.code });
+  $('copy-transfer-content').textContent = o.code;
+  $('underpay-paid-amount').textContent = Pay.vnd(o.paid_amount);
+  $('underpay-total-amount').textContent = Pay.vnd(o.total);
+  $('underpay-remaining-amount').textContent = Pay.vnd(remaining);
+  $('copy-remain-amount').textContent = Pay.vnd(remaining);
+  $('underpay-bar').style.setProperty('--paid', Math.min(100, Math.round(o.paid_amount / o.total * 100)) + '%');
+  const status = '<span class="radar-dot"></span> <span>Ghế vẫn được giữ cho bạn. Đang chờ ngân hàng báo phần còn thiếu.</span>';
+  if ($('underpay-status').dataset.on !== '1') { $('underpay-status').innerHTML = status; $('underpay-status').dataset.on = '1'; }
+  Pay.orderCard($('order-card'), o);
+  showClock();
+  showQr(remaining);
 }
-if (orderCode) Pay.watch(orderCode, onUpdate, 3000);
+Pay.openOrder(orderCode, onUpdate, 3000);
 
-function checkUnderpayStatus() {
-  Pay.getOrder(orderCode).then(ord => {
-    if (ord && ord.status !== 'PENDING') return onUpdate(ord);
-    alert(`Hệ thống đang đợi nhận thêm ${Pay.vnd(currentRemaining)} từ ngân hàng. Vui lòng quét mã QR chuyển bù hoặc thử lại sau vài giây!`);
-  });
+setInterval(() => { if (secondsLeft > 0 && !leaving && $('underpay-countdown')) { secondsLeft--; showClock(); } }, 1000);
+
+async function checkUnderpayStatus() {
+  const btn = $('btn-check'), out = $('underpay-check');
+  btn.disabled = true;
+  const o = await Pay.getOrder(orderCode);
+  btn.disabled = false;
+  onUpdate(o);
+  if (leaving) return;
+  out.hidden = false;
+  out.textContent = o ? 'Ngân hàng chưa báo thêm khoản nào. Bạn chờ một, hai phút rồi thử lại.' : 'Chưa kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại.';
 }
 
 // Bảng giả lập chỉ hiện khi phát triển trên máy hoặc mở với ?sandbox=1 (giống gateway.html)
-(function () {
-  const devHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  if (!devHost && new URLSearchParams(location.search).get('sandbox') !== '1') {
-    document.querySelectorAll('.sandbox-box').forEach((el) => el.remove());
-  }
-})();
-
-// Sandbox: chuyển nốt phần còn thiếu
+if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && params.get('sandbox') !== '1') {
+  document.querySelectorAll('.sandbox-box').forEach((el) => el.remove());
+}
 async function demoPayRemaining() {
-  try {
-    const r = await Pay.simulate('TOPUP', orderCode);
-    onUpdate(r.order);
-  } catch (e) { alert(e.message); }
+  try { onUpdate((await Pay.simulate('TOPUP', orderCode)).order); } catch (e) { alert(e.message); }
 }
-
-// Sandbox: tua tới lúc hết 10 phút giữ ghế khi vẫn chưa đủ tiền -> hệ thống tự hoàn phần đã nhận
 async function demoExpireOrder() {
-  try {
-    const r = await Pay.simulate('SHIFT', orderCode, null, { minutes: Math.ceil(secondsLeft / 60) + 1 });
-    onUpdate(r.order);
-  } catch (e) { alert(e.message); }
+  try { onUpdate((await Pay.simulate('SHIFT', orderCode, null, { minutes: Math.ceil(secondsLeft / 60) + 1 })).order); } catch (e) { alert(e.message); }
 }
 
-const countdownEl = document.getElementById('underpay-countdown');
-setInterval(() => {
-  if (secondsLeft > 0) {
-    secondsLeft--;
-    const m = Math.floor(secondsLeft / 60).toString().padStart(2, '0');
-    const s = (secondsLeft % 60).toString().padStart(2, '0');
-    if (countdownEl) countdownEl.textContent = `${m}:${s}`;
-  }
-}, 1000);
+// Nút Sao chép trong bảng chuyển khoản thủ công (data-on-click)
+function copyText(btn, str) { Pay.copy(btn, str); }

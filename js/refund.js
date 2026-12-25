@@ -2,41 +2,31 @@
 // RefundForm (BR-06): chỉ dùng khi đơn ở trạng thái "Chờ xử lý thủ công".
 const urlParams = new URLSearchParams(window.location.search);
 const orderCode = (urlParams.get('order') || urlParams.get('code') || '').toUpperCase();
-// Đợt 10: mở trang mà không có mã đơn -> không hiện số liệu mẫu, hướng khách đi tra cứu
-function showMissingOrder() {
-  const main = document.querySelector('main') || document.body;
-  main.innerHTML = '<section style="max-width: 520px; margin: 40px auto; padding: 28px 22px; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); text-align: center;">' +
-    '<h1 style="font-size: var(--fs-xl); color: var(--beta-navy); margin: 0 0 8px;">Thiếu mã đơn hàng</h1>' +
-    '<p style="color: var(--slate-600); margin: 0 0 18px; line-height: 1.6;">Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.</p>' +
-    '<div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></div></section>';
-}
-// Chạy sau khi các đoạn mã còn lại của trang đã gắn sự kiện xong (chúng tìm phần tử trong <main>)
-if (!orderCode) document.addEventListener('DOMContentLoaded', showMissingOrder);
+if (!orderCode) Pay.missingOrder();
 const MAX_BYTES = 5 * 1024 * 1024;
 const trackUrl = 'order.html?code=' + encodeURIComponent(orderCode);
 let currentRefund = null;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-document.getElementById('btn-back-order').href = trackUrl;
-document.getElementById('btn-success-track').href = trackUrl;
-document.getElementById('btn-refund-bot').href = 'betabot.html?order=' + encodeURIComponent(orderCode);
-document.getElementById('refund-order-code').textContent = orderCode || '—';
+if (orderCode) {
+  document.getElementById('btn-back-order').href = trackUrl;
+  document.getElementById('btn-refund-bot').href = 'betabot.html?order=' + encodeURIComponent(orderCode);
+  document.getElementById('refund-order-code').textContent = orderCode;
+}
 
-function lockForm(message) {
-  const form = document.querySelector('form[data-on-submit="handleRefundSubmit(event)"]');
-  if (!form) return;
-  form.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
-  form.style.display = 'none';
-  form.parentElement.querySelector('p').hidden = true; // câu "Vui lòng nhập thông tin tài khoản…"
-  const box = document.createElement('div');
-  box.style.cssText = 'padding: 12px 14px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); line-height: 1.55;';
-  box.innerHTML = message + ` <a href="${trackUrl}" style="font-weight: 700;">Xem trạng thái đơn →</a>`;
-  form.before(box);
+// Thay biểu mẫu bằng một thẻ thông báo: đơn không cần khai, đã khai rồi, hoặc vừa gửi xong
+function showNote(title, text, extra = '') {
+  document.getElementById('refund-form-grid').hidden = true;
+  document.getElementById('refund-lead').hidden = true;
+  const box = document.getElementById('refund-note');
+  box.innerHTML = `<h2>${title}</h2><p class="m">${text}</p>${extra}<p class="rf-acts"><a class="btn btn-secondary" href="${trackUrl}">Xem đơn hàng</a><a class="btn btn-outline" href="home.html">Về trang chủ</a></p>`;
+  box.hidden = false;
 }
 
 // Đợt 16: danh sách ngân hàng dùng chung (banks.js) và điền sẵn tài khoản khách đã lưu trong trang Tài khoản
 const bankSelect = document.getElementById('bank-select');
-const inForm = new Set([...bankSelect.options].map(o => o.value));
-bankSelect.append(...BETA_BANKS.filter(b => !inForm.has(b)).map(b => new Option(b, b)));
+const inForm = new Set(bankSelect ? [...bankSelect.options].map(o => o.value) : []);
+if (bankSelect) bankSelect.append(...BETA_BANKS.filter(b => !inForm.has(b)).map(b => new Option(b, b)));
 async function fillSavedAccount() {
   const saved = await BetaAuth.call('bank').then(r => r.account, () => null);
   const note = document.getElementById('saved-bank-note');
@@ -49,7 +39,7 @@ async function fillSavedAccount() {
 }
 
 async function load() {
-  if (!orderCode) return lockForm('Thiếu mã đơn hàng.');
+  if (!orderCode) return;
   // Chỉ chủ đơn mới khai được tài khoản nhận hoàn tiền
   if (window.BetaAuth) await BetaAuth.requireLogin();
   try {
@@ -59,20 +49,20 @@ async function load() {
     const rf = (o.refunds || []).find(r => r.needs_form) || o.refund;
     currentRefund = rf;
     document.getElementById('refund-amount-display').textContent = Pay.vnd(rf ? rf.amount : o.paid_amount);
+    if (rf) document.getElementById('refund-lead-amount').innerHTML = `Số tiền: <b>${Pay.vnd(rf.amount)}</b>.`;
     document.getElementById('refund-tx-time').textContent = o.paid_at ? Pay.fmtTime(o.paid_at) : '—';
     document.getElementById('refund-reason-text').textContent = rf ? rf.reason_label : o.status_label;
-    document.getElementById('refund-why-manual').textContent = rf && rf.cs_note
-      ? 'CSKH yêu cầu cập nhật: ' + rf.cs_note
-      : 'Beta Cinemas cần tài khoản nhận tiền để chuyển khoản hoàn cho bạn.';
+    if (rf && rf.cs_note) document.getElementById('refund-why-manual').textContent = 'CSKH yêu cầu cập nhật: ' + rf.cs_note;
     document.getElementById('refund-tx-ref').textContent = rf && rf.tx_refs ? rf.tx_refs.replace(/\+/g, ', ') : '—';
     if (!rf || !rf.needs_form) {
-      if (rf && rf.form_submitted) return lockForm('Beta Cinemas đã nhận tài khoản nhận tiền của đơn này' + (rf.payout_account ? ' (số tài khoản ' + rf.payout_account.acc_masked + ')' : '') + '. CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.');
-      if (rf && rf.counter_method) return lockForm('Vé mua tại quầy được hoàn tại quầy: bạn mang vé hoặc mã đơn đến quầy vé của rạp để nhận lại tiền.');
-      return lockForm('Đơn này <strong>chưa cần điền biểu mẫu</strong>: hệ thống đang tự xử lý khoản hoàn.');
+      if (rf && rf.form_submitted) return showNote('Beta Cinemas đã nhận thông tin của bạn', 'CSKH đang đối chiếu và sẽ chuyển Kế toán hoàn tiền.' + (rf.payout_account ? ' Tài khoản nhận: ' + rf.payout_account.acc_masked + '.' : ''));
+      if (rf && rf.counter_method) return showNote('Nhận lại tiền tại quầy vé', 'Vé mua tại quầy được hoàn tại quầy. Bạn mang vé hoặc mã đơn đến quầy vé của rạp.');
+      if (rf) return showNote('Bạn không cần khai gì thêm', 'Khoản hoàn của đơn này đang được xử lý hoặc đã xong. Xem trạng thái ở trang đơn hàng.');
+      return showNote('Đơn này không có khoản tiền nào cần hoàn', 'Nếu bạn đã chuyển tiền mà chưa có vé, hãy báo lỗi ở trang đơn hàng.');
     }
     await fillSavedAccount();
   } catch (e) {
-    lockForm('Không tải được thông tin đơn: ' + e.message);
+    showNote('Chưa tải được thông tin đơn', esc(e.message));
   }
 }
 
@@ -100,30 +90,25 @@ function readReceipt(file) {
 
 async function handleRefundSubmit(e) {
   e.preventDefault();
-  const btn = e.target.querySelector('button[type="submit"]');
-  const bank = document.getElementById('bank-select').value;
+  const btn = e.target.querySelector('button[type="submit"]'), msg = document.getElementById('refund-msg'), label = btn.textContent;
+  const bank = bankSelect.value;
   const acc = document.getElementById('acc-number').value.replace(/\s+/g, '');
   const owner = document.getElementById('acc-name').value.trim();
-  if (!/^\d{6,20}$/.test(acc)) { alert('Số tài khoản chỉ gồm 6–20 chữ số'); return; }
+  msg.textContent = '';
+  if (!/^\d{6,20}$/.test(acc)) { msg.textContent = 'Số tài khoản chỉ gồm 6 đến 20 chữ số.'; document.getElementById('acc-number').focus(); return; }
   btn.disabled = true;
-  btn.innerHTML = '<i class=ph-hourglass-medium aria-hidden=true></i> Đang gửi biểu mẫu…';
+  btn.textContent = 'Đang gửi…';
   try {
     const receipt = await readReceipt(document.getElementById('bill-img').files[0]);
     const res = await Pay.submitRefund({ order_code: orderCode, bank_name: bank, acc_number: acc, acc_name: owner, receipt });
-    document.getElementById('res-ref-code').textContent = res.refund_code;
-    document.getElementById('res-bank-name').textContent = bank;
-    document.getElementById('res-bank-acc').textContent = acc;
-    document.getElementById('res-bank-owner').textContent = owner.toUpperCase();
-    document.getElementById('refund-form-grid').style.display = 'none';
-    const ok = document.getElementById('refund-success-container');
-    ok.style.display = 'block';
-    const amountEl = ok.querySelector('p strong:nth-of-type(2)');
-    if (amountEl && currentRefund) amountEl.textContent = Pay.vnd(currentRefund.amount);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const row = (k, v) => `<div class="pay-row"><dt>${k}</dt><dd data-no-i18n>${esc(v)}</dd></div>`;
+    showNote('Đã gửi thông tin nhận tiền', 'CSKH đối chiếu biên lai, sau đó Kế toán chuyển khoản cho bạn. Tiền thường về trong 3 đến 7 ngày làm việc.',
+      `<dl style="width: 100%; max-width: 460px;">${row('Mã hồ sơ', res.refund_code)}${currentRefund ? row('Số tiền', Pay.vnd(currentRefund.amount)) : ''}${row('Ngân hàng', bank)}${row('Số tài khoản', acc)}${row('Chủ tài khoản', owner.toUpperCase())}</dl>`);
+    window.scrollTo(0, 0);
   } catch (err) {
-    alert(err.message);
+    msg.textContent = err.message;
     btn.disabled = false;
-    btn.textContent = 'Gửi Yêu Cầu Hoàn Tiền';
+    btn.textContent = label;
   }
 }
 window.handleRefundSubmit = handleRefundSubmit;
