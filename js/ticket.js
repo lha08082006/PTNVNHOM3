@@ -1,146 +1,40 @@
 // js/ticket.js - mã của ticket.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
 const CINEMA_ADDRESSES = {
-  'Beta Thanh Xuân (Hà Nội)': 'Tầng B1, Golden West, Lê Văn Thiêm, Q. Thanh Xuân',
   'Beta Thanh Xuân': 'Tầng B1, Golden West, Lê Văn Thiêm, Q. Thanh Xuân',
-  'Beta Giải Phóng (Hà Nội)': 'Tầng 3, Imperial Plaza, 360 Giải Phóng, Q. Hoàng Mai',
   'Beta Giải Phóng': 'Tầng 3, Imperial Plaza, 360 Giải Phóng, Q. Hoàng Mai',
-  'Beta Mỹ Đình (Hà Nội)': 'Tầng hầm B1, Tòa nhà Golden Palace, Mễ Trì',
   'Beta Mỹ Đình': 'Tầng hầm B1, Tòa nhà Golden Palace, Mễ Trì',
   'Beta Trần Quang Khải': 'Tầng 2, 130 Trần Quang Khải, Q.1, TP.HCM',
-  'Beta Quang Trung (TP.HCM)': '645 Quang Trung, P.11, Q. Gò Vấp, TP.HCM',
   'Beta Quang Trung': '645 Quang Trung, P.11, Q. Gò Vấp, TP.HCM',
-  'Beta Ung Văn Khiêm (TP.HCM)': 'Tòa nhà D2, 60 Ung Văn Khiêm, P.25, Q. Bình Thạnh',
   'Beta Ung Văn Khiêm': 'Tòa nhà D2, 60 Ung Văn Khiêm, P.25, Q. Bình Thạnh',
   'Beta Thái Nguyên': 'Tầng 4, TTTM Phổ Yên Plaza, Thái Nguyên',
   'Beta Bắc Giang': 'Tầng 4, Tòa nhà Hapro, Quảng Trường 3/2, Bắc Giang',
   'Beta Nha Trang': 'Tầng 4, TTTM Nha Trang Center, 20 Trần Phú'
 };
+// Đơn cũ ghi tên rạp kèm thành phố: "Beta Thanh Xuân (Hà Nội)"
+const addressOf = (cinema) => CINEMA_ADDRESSES[String(cinema || '').replace(/ \(.*\)$/, '')] || '';
 
-const params = new URLSearchParams(window.location.search);
-const orderParam = params.get('order');
+const $ = (id) => document.getElementById(id);
+const orderParam = new URLSearchParams(location.search).get('order');
 if (!orderParam) location.replace('account.html');
 const ticketMain = document.querySelector('main');
-if (ticketMain) ticketMain.style.visibility = 'hidden';
-const movieParam = params.get('movie');
-const cinemaParam = params.get('cinema');
-const dateParam = params.get('date');
-const timeParam = params.get('time');
-const seatsParam = params.get('seats');
-const formatParam = params.get('format');
-const totalParam = params.get('total');
-const combosParam = params.get('combos');
+ticketMain.style.visibility = 'hidden';
+const vnTime = (d) => new Date(d).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
-const MOVIE_CATALOG_FALLBACK = {
-  'trai-buon-nguoi': {
-    title: 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI',
-    format: '2D Phụ đề Tiếng Anh',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'an-mang-karaoke': {
-    title: 'ÁN MẠNG KARAOKE',
-    format: '2D Phụ đề Tiếng Anh',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'linh-gioi-dai-chien': {
-    title: 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ',
-    format: '2D Phụ đề Tiếng Việt',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'quy-an-tang-4': {
-    title: 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI',
-    format: '2D Phụ đề Tiếng Việt',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'blue-lock': {
-    title: 'BLUE LOCK: THE MOVIE - EPISODE NAGI',
-    format: '2D Phụ đề Tiếng Việt',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'ut-lan-2': {
-    title: 'ÚT LAN 2',
-    format: '2D Phụ đề Tiếng Anh',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'co-dau-hao-mon': {
-    title: 'ÚT LAN 2',
-    format: '2D Phụ đề Tiếng Anh',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'suzume': {
-    title: 'KHÓA CHẶT CỬA NÀO SUZUME',
-    format: '2D Phụ đề Tiếng Việt',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'ca-voi-nuot-chung': {
-    title: 'CÁ VOI NUỐT CHỬNG',
-    format: '2D Phụ đề Tiếng Việt',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'me-min': {
-    title: 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI',
-    format: '2D Phụ đề Tiếng Anh',
-    badge: '2D PHỤ ĐỀ'
-  },
-  'shaun-the-sheep': {
-    title: 'SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH',
-    format: '2D Lồng Tiếng',
-    badge: '2D LỒNG TIẾNG'
-  }
-};
-
-function resolveMovie(key) {
-  if (window.Pay && Pay.getMovie) return Pay.getMovie(key);
-  const clean = String(key || '').trim().toLowerCase();
-  return MOVIE_CATALOG_FALLBACK[clean] || MOVIE_CATALOG_FALLBACK['trai-buon-nguoi'] || {
-    title: String(key).toUpperCase(),
-    format: '2D Phụ đề',
-    badge: '2D PHỤ ĐỀ'
-  };
-}
-
-// Hiển thị danh sách Combo bắp nước động chuẩn xác
-function renderTicketCombos(combosData) {
-  let parsed = {};
-  if (typeof combosData === 'string' && combosData.trim()) {
-    try {
-      parsed = JSON.parse(decodeURIComponent(combosData));
-    } catch (e) {
-      try { parsed = JSON.parse(combosData); } catch (e2) {}
-    }
-  } else if (typeof combosData === 'object' && combosData !== null) {
-    parsed = combosData;
-  }
-
-  const items = [];
-  for (const key in parsed) {
-    const qty = Number(parsed[key]) || 0;
-    if (qty > 0) {
-      const info = BetaCatalog.comboInfo(key);
-      const qtyStr = qty < 10 ? '0' + qty : qty;
-      const descStr = info.desc ? ' (' + info.desc + ')' : '';
-      items.push(qtyStr + 'x ' + info.name + descStr);
-    }
-  }
-
-  const rowEl = document.getElementById('ticket-combo-row');
-  const detailEl = document.getElementById('ticket-combo-detail');
-
-  if (items.length > 0) {
-    if (rowEl) rowEl.style.display = 'flex';
-    if (detailEl) detailEl.textContent = items.join(' + ');
-    const badge = rowEl ? rowEl.querySelector('span') : null;
-    if (badge) badge.style.display = '';
-  } else {
-    if (detailEl) detailEl.textContent = 'Không kèm combo bắp nước';
-    const badge = rowEl ? rowEl.querySelector('span') : null;
-    if (badge) badge.style.display = 'none';
-  }
+// Dòng bắp nước: nhắc khi chưa nhận, đổi sang màu xanh khi quầy đã giao
+function renderTicketCombos(ord) {
+  const items = Object.entries(ord.combos || {}).filter(([, n]) => Number(n) > 0).map(([key, n]) => n + ' ' + BetaCatalog.comboInfo(key).name);
+  const got = ord.combo_delivered_at || (ord.kind === 'FNB' && ord.checked_in_at);
+  $('ticket-combo-row').hidden = !items.length;
+  $('ticket-combo-row').classList.toggle('done', !!got);
+  $('ticket-combo-detail').textContent = items.join(', ');
+  $('ticket-combo-state').textContent = got ? 'Đã nhận lúc ' + vnTime(got)
+    : ord.kind === 'FNB' ? 'Chưa nhận. Hạn nhận: 30 ngày kể từ ngày mua.' : 'Chưa nhận. Nhận tại quầy trước khi vào phòng.';
 }
 
 // Lưu vé thành ảnh PNG (thông tin vé + mã vạch soát vé) để mở nhanh tại quầy khi không có mạng
 async function saveTicketImage() {
   const btn = document.getElementById('btn-save-ticket');
-  const txt = (id) => ((document.getElementById(id) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  const txt = (id) => $(id).textContent.replace(/\s+/g, ' ').trim();
   const barText = window.__ticketBarcode;
   if (!barText || !window.BetaBarcode) { alert('Vé chưa có mã vạch. Vui lòng đợi trang tải xong rồi thử lại.'); return; }
   if (btn) btn.disabled = true;
@@ -180,13 +74,17 @@ async function saveTicketImage() {
       return wrap(value || '—', x, yy + 28, w, 26);
     };
     const half = (W - 2 * P - 24) / 2;
-    const y1 = field('Rạp chiếu', txt('ticket-cinema-name'), P, y, half, '#005198');
-    const y2 = field('Phòng chiếu', txt('ticket-hall-name'), P + half + 24, y, half);
+    const fnb = ORDER && ORDER.kind === 'FNB';
+    const y1 = field(fnb ? 'Nhận tại quầy của rạp' : 'Rạp chiếu', txt('ticket-cinema-name'), P, y, half, '#005198');
+    const y2 = fnb ? field('Hạn nhận', '30 ngày kể từ ngày mua', P + half + 24, y, half) : field('Phòng chiếu', txt('ticket-hall-name'), P + half + 24, y, half);
     y = Math.max(y1, y2) + 18;
-    const y3 = field('Suất chiếu', txt('ticket-showtime'), P, y, half, '#c2410c');
-    const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, '#005198');
-    y = Math.max(y3, y4) + 18;
-    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, '#c2410c') + 10;
+    if (!fnb) {
+      const y3 = field('Suất chiếu', txt('ticket-showtime') + ', ' + txt('ticket-date'), P, y, half, '#c94200');
+      const y4 = field('Ghế', txt('ticket-seats-list'), P + half + 24, y, half, '#005198');
+      y = Math.max(y3, y4) + 18;
+    }
+    if (!$('ticket-combo-row').hidden) y = field('Bắp nước', txt('ticket-combo-detail'), P, y, W - 2 * P) + 18;
+    y = field('Tổng tiền', txt('ticket-total-price'), P, y, W - 2 * P, '#c94200') + 10;
     // đường xé vé
     g.strokeStyle = '#cbd5e1'; g.setLineDash([8, 8]); g.lineWidth = 2;
     g.beginPath(); g.moveTo(P, y + 10); g.lineTo(W - P, y + 10); g.stroke(); g.setLineDash([]);
@@ -196,10 +94,10 @@ async function saveTicketImage() {
     y += 150 + 44;
     g.textAlign = 'center';
     g.fillStyle = '#0f172a'; g.font = '800 24px "Courier New", monospace';
-    g.fillText(txt('ticket-barcode-num') || txt('ticket-order-code-foot'), W / 2, y); y += 32;
+    g.fillText(txt('ticket-barcode-num'), W / 2, y); y += 32;
     g.fillStyle = '#64748b'; g.font = font(500, 14);
-    g.fillText('Đưa mã vạch này cho nhân viên soát vé. Mỗi vé chỉ dùng được một lần.', W / 2, y); y += 22;
-    g.fillText('Khách hàng: ' + (txt('ticket-card-customer') || txt('ticket-customer-name')), W / 2, y);
+    g.fillText(txt('ticket-scan-hint') + '. Mỗi vé chỉ dùng được một lần.', W / 2, y); y += 22;
+    g.fillText('Khách hàng: ' + txt('ticket-card-customer'), W / 2, y);
     g.textAlign = 'left';
 
     // cắt bỏ phần trống phía dưới theo chiều cao nội dung thật
@@ -231,13 +129,13 @@ async function saveTicketImage() {
 window.saveTicketImage = saveTicketImage;
 
 // Lịch & lời mời (Đợt 5)
-let ORDER_FOR_CAL = null;
+let ORDER = null;
 function calInfo() {
-  const o = ORDER_FOR_CAL;
-  const title = (o.movie && o.movie.title) || document.getElementById('ticket-movie-title').textContent.trim();
+  const o = ORDER;
+  const title = (o.movie && o.movie.title) || $('ticket-movie-title').textContent.trim();
   const start = new Date(o.show_at);
   const end = new Date(start.getTime() + ((o.movie && o.movie.duration_min) || 120) * 60000 + 15 * 60000);
-  return { o, title, start, end, where: o.cinema + (CINEMA_ADDRESSES[o.cinema] ? ', ' + CINEMA_ADDRESSES[o.cinema] : '') };
+  return { o, title, start, end, where: [o.cinema, addressOf(o.cinema)].filter(Boolean).join(', ') };
 }
 function addToCalendar() {
   const c = calInfo();
@@ -253,204 +151,129 @@ function addToCalendar() {
   a.download = 've-' + c.o.code + '.ics';
   document.body.appendChild(a); a.click(); a.remove();
 }
-async function inviteFriends() {
+async function inviteFriends(btn) {
   const c = calInfo();
   const when = c.start.toLocaleString('vi-VN', { weekday: 'long', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
   const text = 'Đi xem "' + c.title + '" cùng mình nhé! ' + when + ' tại ' + c.o.cinema + ', ghế ' + (c.o.seats || []).join(', ') + '.';
   const url = location.origin + '/phim/' + encodeURIComponent(c.o.movie_key);
   try {
     if (navigator.share) await navigator.share({ title: c.title, text, url });
-    else { await navigator.clipboard.writeText(text + ' ' + url); alert('Đã sao chép lời mời – dán vào Zalo / Messenger để gửi bạn bè.'); }
+    else await Pay.copy(btn, text + ' ' + url);
   } catch (e) { if (e && e.name !== 'AbortError') alert('Không chia sẻ được: ' + e.message); }
 }
 window.addToCalendar = addToCalendar;
 window.inviteFriends = inviteFriends;
 
 function applyOrderToTicket(ord) {
-  if (!ord) return;
-  if (ord.kind !== 'FNB' && ord.show_at) {
-    ORDER_FOR_CAL = ord;
-    document.getElementById('btn-add-cal').hidden = false;
-    document.getElementById('btn-invite').hidden = false;
-  }
-  const movieObj = ord.kind === 'FNB' ? Pay.FNB_MOVIE : resolveMovie(ord.movie_key);
-  if (ord.kind === 'FNB') {
-    // Đơn bắp nước: không có suất / ghế – nhân viên quầy quét mã vạch để giao món
-    document.getElementById('ticket-seats-list').textContent = 'Không có ghế';
-    document.getElementById('ticket-showtime').textContent = 'Nhận tại quầy trong 30 ngày kể từ ngày mua';
-    const cls = document.getElementById('ticket-seat-class');
-    if (cls) cls.textContent = 'PHIẾU BẮP NƯỚC';
-    const hall = document.getElementById('ticket-hall-name');
-    if (hall) { hall.textContent = 'Quầy bắp nước'; const lb = hall.previousElementSibling; if (lb) lb.textContent = 'Nơi nhận'; }
-    const st = document.getElementById('ticket-showtime');
-    if (st && st.previousElementSibling) st.previousElementSibling.textContent = 'Thời hạn nhận';
-    const h1 = document.querySelector('main h1');
-    if (h1) h1.textContent = 'Đặt Bắp Nước Thành Công!';
-    document.querySelectorAll('main div').forEach((d) => {
-      if (d.children.length === 0 && /^Đưa mã vạch này cho nhân viên soát vé/.test(d.textContent.trim())) d.textContent = 'Đưa mã vạch này cho nhân viên quầy bắp nước để nhận món. Mỗi phiếu chỉ dùng được một lần.';
-    });
-  }
-  if (movieObj) {
-    document.getElementById('ticket-movie-title').textContent = movieObj.title;
-    document.getElementById('ticket-movie-format').textContent = movieObj.format;
-    document.getElementById('ticket-badge-format').textContent = movieObj.badge;
-  }
+  ORDER = ord;
+  const fnb = ord.kind === 'FNB';
+  const m = Pay.movieOf(ord);
+  Pay.flowHead({ title: fnb ? 'Bắp nước' : 'Vé của tôi', sub: 'Đơn ' + ord.code });
+  $('ticket-pay-status-note').textContent = ord.status === 'CONFIRMED_LATE' ? '✓ Đã cấp vé bù' : '✓ Đã thanh toán';
 
-  if (ord.cinema) {
-    document.getElementById('ticket-cinema-name').textContent = ord.cinema;
-    if (CINEMA_ADDRESSES[ord.cinema]) {
-      document.getElementById('ticket-cinema-address').textContent = CINEMA_ADDRESSES[ord.cinema];
-    }
-  }
+  $('ticket-movie-title').textContent = m.title;
+  if (m.poster) $('ticket-poster').src = m.poster;
+  Pay.setAge($('ticket-movie-age'), m.age);
+  $('ticket-badge-format').textContent = m.badge || '—';
+  $('ticket-cells').hidden = $('ticket-class-row').hidden = fnb;
+  if (fnb) $('ticket-scan-hint').textContent = 'Đưa mã này cho nhân viên quầy bắp nước để nhận món';
 
-  if (ord.show_time || ord.show_date) {
-    document.getElementById('ticket-showtime').textContent = [ord.show_time, ord.show_date].filter(Boolean).join(' • ');
-  }
-
-  // Phòng chiếu + định dạng lấy từ suất chiếu thật
-  if (ord.showtime_id && Pay.getShowtime) {
-    Pay.getShowtime(ord.showtime_id).then((st) => {
+  $('ticket-date').hidden = fnb;
+  if (!fnb) {
+    $('ticket-showtime').textContent = ord.show_time || '—';
+    $('ticket-date').textContent = ord.show_at ? new Date(ord.show_at).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }) : ord.show_date || '—';
+    const left = ord.status === 'CONFIRMED' || ord.status === 'CONFIRMED_LATE' ? Pay.untilText(ord.show_at) : '';
+    $('ticket-until').textContent = left; $('ticket-until').hidden = !left;
+    const seats = ord.seats || [];
+    $('ticket-seats-list').textContent = seats.join(', ') || '—';
+    $('ticket-cells').classList.toggle('many', seats.length > 3);
+    const types = new Set(seats.map((x) => BetaCatalog.seatType(x)));
+    $('ticket-seat-class').textContent = types.has('sweetbox') ? 'Sweetbox' : types.has('vip') ? 'VIP' : 'Thường';
+    $('btn-add-cal').hidden = $('btn-invite').hidden = !ord.show_at;
+    renderRoom(ord.room, ord.format);
+    // Phòng và định dạng lấy từ suất chiếu; ghi vào bản lưu trên máy để mở vé khi mất mạng vẫn thấy phòng
+    if (ord.showtime_id) Pay.getShowtime(ord.showtime_id).then((st) => {
       if (!st) return;
-      const hall = document.getElementById('ticket-hall-name');
-      if (hall) hall.textContent = st.room || '—';
-      if (st.format) document.getElementById('ticket-badge-format').textContent = st.format;
-    }).catch(() => {});
+      renderRoom(st.room, st.format);
+      Pay.saveLocalOrder({ ...ord, room: st.room, format: st.format });
+    });
+    renderSpecialSeats(ord);
   }
 
-  if (ord.seats && ord.seats.length > 0) {
-    const s = Array.isArray(ord.seats) ? ord.seats.join(', ') : ord.seats;
-    const count = Array.isArray(ord.seats) ? ord.seats.length : ord.seats.split(',').length;
-    document.getElementById('ticket-seats-list').textContent = s + ' (' + count + ' ghế)';
-    // Vé ưu đãi theo đối tượng: nhắc khách mang giấy tờ khi vào rạp
-    const special = Object.entries(ord.ticket_types || {}).filter(([, c]) => c && c !== 'ADULT' && c !== 'COUPLE');
-    if (special.length) {
-      Pay.pricing().then(pr => {
-        const T = (pr && pr.ticket_types) || BetaCatalog.TICKET_TYPES;
-        const el = document.getElementById('ticket-seats-list');
-        const note = document.createElement('div');
-        note.style.cssText = 'font-size: 12.5px; font-weight: 700; color: #92400e; margin-top: 4px;';
-        note.textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + (ord.surcharge_amount ? '. Đã trả chênh lệch tại quầy.' : '. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.');
-        el.after(note);
-      });
-    }
-    // Nhãn hạng vé theo ghế thật (thường / VIP / Sweetbox)
-    const types = new Set((Array.isArray(ord.seats) ? ord.seats : String(ord.seats).split(',')).map((x) => window.BetaCatalog ? BetaCatalog.seatType(x) : null));
-    const cls = document.getElementById('ticket-seat-class');
-    if (cls) cls.textContent = types.has('sweetbox') ? 'VÉ SWEETBOX' : types.has('vip') ? 'VÉ VIP' : 'VÉ ĐIỆN TỬ';
+  $('ticket-cinema-name').textContent = ord.cinema || '—';
+  const addr = addressOf(ord.cinema);
+  $('ticket-cinema-address').textContent = addr ? ', ' + addr : '';
+  if (ord.cinema) {
+    $('ticket-map').hidden = false;
+    $('ticket-map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([ord.cinema, addr].filter(Boolean).join(', '));
   }
 
-  if (ord.total) {
-    document.getElementById('ticket-total-price').textContent = window.Pay ? Pay.vnd(ord.total) : new Intl.NumberFormat('vi-VN').format(ord.total) + ' đ';
+  renderTicketCombos(ord);
+  Pay.combos().then(() => renderTicketCombos(ord)); // tên combo do Quản lý sửa trong admin
+
+  const ex = (ord.refunds || []).find((r) => r.reason === 'EXCESS');
+  if (ex) {
+    $('excess-refund-banner').hidden = false;
+    $('excess-refund-banner').innerHTML = '<span>Bạn đã chuyển thừa ' + Pay.vnd(ex.amount) + '.</span> <a class="link" href="overpay.html?order=' + encodeURIComponent(ord.code) + '">Xem hoàn tiền thừa</a>';
   }
 
-  if (ord.combos) {
-    renderTicketCombos(ord.combos);
-    Pay.combos().then(() => renderTicketCombos(ord.combos)); // tên combo do Quản lý sửa trong admin
-  }
+  $('ticket-total-price').textContent = Pay.vnd(ord.total);
+  $('ticket-order-code-foot').textContent = ord.code;
+  $('ticket-created-at').textContent = ord.created_at ? vnTime(ord.created_at) : '—';
+  $('ticket-card-customer').textContent = ord.customer_name || '—';
+  $('ticket-customer-phone').textContent = ord.phone || '—';
+  $('ticket-customer-email').textContent = ord.email || '—';
+  $('btn-order-detail').href = 'order.html?code=' + encodeURIComponent(ord.code);
+  if (ord.kind === 'FNB') $('btn-order-detail').textContent = 'Hóa đơn';
 
-  if (ord.code) {
-    const codeClean = ord.code.replace(/\s/g, '');
-    const parts = codeClean.match(/.{1,4}/g);
-    if (parts) {
-      document.getElementById('ticket-barcode-num').textContent = parts.join(' ');
-    }
-  }
-
-  const custName = ord.customer_name || 'Khách hàng';
-  const custEmail = ord.email || '(chưa có email)';
-  const custPhone = ord.phone || '(chưa có SĐT)';
-
-  const custNameEl = document.getElementById('ticket-customer-name');
-  if (custNameEl) custNameEl.textContent = custName;
-  const cardCustEl = document.getElementById('ticket-card-customer');
-  if (cardCustEl) cardCustEl.textContent = custName;
-  const custEmailEl = document.getElementById('ticket-customer-email');
-  if (custEmailEl) custEmailEl.textContent = custEmail;
-  const custPhoneEl = document.getElementById('ticket-customer-phone');
-  if (custPhoneEl) custPhoneEl.textContent = custPhone;
-
-  // Mã vạch Code 128 ký số (máy chủ cấp) cho nhân viên quầy quét – Đợt 11 thay mã QR
-  const barText = ord.ticket_barcode || ord.ticket_qr; // vé lưu offline từ trước chỉ có nội dung QR cũ – quầy vẫn nhận
-  if (barText && window.BetaBarcode) {
+  // Mã vạch Code 128 ký số do máy chủ cấp. Vé lưu trên máy từ trước chỉ có nội dung QR cũ, quầy vẫn nhận
+  const barText = ord.ticket_barcode || ord.ticket_qr;
+  if (barText) {
     window.__ticketBarcode = barText;
-    const box = document.getElementById('ticket-barcode');
-    box.innerHTML = '<div style="width: 100%; max-width: 420px;">' + BetaBarcode.svg(barText, { height: 84 }) + '</div>';
+    $('ticket-barcode').innerHTML = BetaBarcode.svg(barText, { height: 96 });
+    $('ticket-barcode-num').textContent = ord.code.match(/.{1,4}/g).join(' ');
   }
-  // Chỉ chủ vé (đăng nhập đúng tài khoản đặt vé) mới thấy mã vạch vào rạp
+  // Chỉ chủ vé (đăng nhập đúng tài khoản đặt vé) mới thấy mã vạch, thông tin người đặt và các nút của chủ vé
   if (ord.limited) {
-    const box = document.getElementById('ticket-barcode');
-    const next = encodeURIComponent('ticket.html?order=' + ord.code);
-    box.innerHTML = '<div style="padding: 14px; text-align: center; color: #475569; font-size: 14px; line-height: 1.5;"><i class=ph-lock aria-hidden=true></i> Mã vạch vào rạp chỉ hiện với tài khoản đã đặt vé.<br><a href="auth.html?next=' + next + '#login" style="font-weight: 700; color: #005198;">Đăng nhập để xem mã vạch →</a></div>';
+    $('ticket-barcode').removeAttribute('role');
+    $('ticket-barcode').removeAttribute('aria-label');
+    $('ticket-barcode').innerHTML = '<div class="tk-lock"><p>Mã vạch vào rạp chỉ hiện với tài khoản đã đặt vé.</p><a class="btn btn-primary" href="auth.html?next=' + encodeURIComponent('ticket.html?order=' + ord.code) + '#login">Đăng nhập để xem mã vạch</a></div>';
+    $('ticket-scan-hint').hidden = $('ticket-barcode-num').hidden = true;
+    document.querySelectorAll('[data-owner]').forEach((el) => { el.hidden = true; });
   }
-  const ck = document.getElementById('ticket-checkin-state');
-  if (ck && ord.checked_in_at) { ck.style.display = 'block'; ck.textContent = '✓ Vé đã được soát lúc ' + new Date(ord.checked_in_at).toLocaleString('vi-VN'); }
-  const foot = document.getElementById('ticket-order-code-foot');
-  if (foot) foot.textContent = ord.code;
-  const ca = document.getElementById('ticket-created-at');
-  if (ca && ord.created_at) ca.textContent = new Date(ord.created_at).toLocaleString('vi-VN');
-
-  if (ord.status === 'CONFIRMED_LATE') {
-    const noteEl = document.getElementById('ticket-pay-status-note');
-    if (noteEl) noteEl.textContent = '✓ Đã thanh toán (Cấp bù vé VietQR)';
+  if (ord.checked_in_at) {
+    $('ticket-checkin-state').hidden = false;
+    $('ticket-checkin-state').textContent = (fnb ? 'Phiếu đã được dùng lúc ' : 'Vé đã được soát lúc ') + vnTime(ord.checked_in_at);
   }
 }
 
-// 1. Áp dụng ngay từ URL parameters nếu có
-if (movieParam) {
-  const movieObj = resolveMovie(movieParam);
-  document.getElementById('ticket-movie-title').textContent = movieObj.title;
-  document.getElementById('ticket-movie-format').textContent = movieObj.format;
-  document.getElementById('ticket-badge-format').textContent = movieObj.badge;
+// "Phòng 01" -> "01": chữ Phòng đã có ở tên ô
+function renderRoom(room, format) {
+  $('ticket-hall-name').textContent = String(room || '—').replace(/^Phòng\s+/i, '');
+  if (format) $('ticket-badge-format').textContent = format;
 }
 
-if (cinemaParam) {
-  const c = decodeURIComponent(cinemaParam);
-  document.getElementById('ticket-cinema-name').textContent = c;
-  if (CINEMA_ADDRESSES[c]) document.getElementById('ticket-cinema-address').textContent = CINEMA_ADDRESSES[c];
+// Vé ưu đãi theo đối tượng: nhắc khách mang giấy tờ khi vào rạp
+function renderSpecialSeats(ord) {
+  const special = Object.entries(ord.ticket_types || {}).filter(([, c]) => c && c !== 'ADULT' && c !== 'COUPLE');
+  if (!special.length) return;
+  Pay.pricing().then((pr) => {
+    const T = (pr && pr.ticket_types) || BetaCatalog.TICKET_TYPES;
+    $('ticket-special-note').hidden = false;
+    $('ticket-special-note').textContent = 'Vé ưu đãi: ' + special.map(([seat, c]) => seat + ' – ' + ((T[c] || {}).label || c)).join(', ') + (ord.surcharge_amount ? '. Đã trả chênh lệch tại quầy.' : '. Mang thẻ để nhân viên kiểm tra; không có thẻ thì trả phần chênh lệch với giá người lớn tại quầy.');
+  });
 }
 
-if (timeParam || dateParam) {
-  document.getElementById('ticket-showtime').textContent = [timeParam, dateParam].filter(Boolean).join(' • ');
-}
+if (orderParam) Pay.getOrder(orderParam).then((ord) => {
+  // Chỉ hiển thị vé khi đơn đã CONFIRMED / CONFIRMED_LATE; trạng thái khác chuyển sang trang theo dõi đơn
+  if (ord && ord.has_ticket === false) { location.replace('order.html?code=' + encodeURIComponent(ord.code)); return; }
+  if (ord) applyOrderToTicket(ord);
+  else ticketMain.innerHTML = '<div class="tk-card" style="max-width: 480px; margin: 40px auto; padding: 28px 20px; text-align: center;"><h2>Không tìm thấy vé</h2><p class="m" style="margin: 8px 0 20px;">Mã đơn không tồn tại hoặc máy chủ đang bận. Vui lòng thử lại sau.</p><a class="btn btn-primary" href="account.html">Về lịch sử đơn hàng</a></div>';
+  ticketMain.style.visibility = 'visible';
+}).catch((e) => console.warn('Lỗi lấy đơn hàng ticket:', e.message));
 
-if (seatsParam) {
-  const s = decodeURIComponent(seatsParam);
-  const count = s.split(',').length;
-  document.getElementById('ticket-seats-list').textContent = s + ' (' + count + ' ghế)';
-}
+// Bản in luôn có phần chi tiết vé
+window.addEventListener('beforeprint', () => { $('ticket-more').open = true; });
 
-if (totalParam) {
-  const numTotal = parseInt(String(totalParam).replace(/\D/g, '')) || 0;
-  if (numTotal > 0) {
-    document.getElementById('ticket-total-price').textContent = new Intl.NumberFormat('vi-VN').format(numTotal) + ' đ';
-  }
-}
-
-// Render combo từ query params ngay khi vào trang
-if (combosParam) {
-  renderTicketCombos(combosParam);
-} else {
-  // Đọc từ LocalStorage nếu có đơn lưu trước đó
-  if (window.Pay && orderParam) {
-    const local = Pay.getLocalOrder ? Pay.getLocalOrder(orderParam) : null;
-    if (local && local.combos) {
-      renderTicketCombos(local.combos);
-    }
-  }
-}
-
-// 2. Tra cứu chi tiết đơn hàng từ API hoặc Storage
-if (orderParam && window.Pay && Pay.getOrder) {
-  Pay.getOrder(orderParam).then(ord => {
-    // Chỉ hiển thị vé khi đơn đã CONFIRMED / CONFIRMED_LATE; trạng thái khác chuyển sang trang theo dõi đơn
-    if (ord && ord.has_ticket === false) { location.replace('order.html?code=' + encodeURIComponent(ord.code)); return; }
-    if (!ord) {
-      ticketMain.innerHTML = '<div style="max-width:520px;margin:60px auto;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px solid #e2e8f0;"><h2>Không tìm thấy vé</h2><p style="color:#64748b;margin:8px 0 20px;">Mã đơn không tồn tại hoặc máy chủ đang bận. Vui lòng thử lại sau.</p><a class="btn btn-primary" href="account.html">Về lịch sử đơn hàng</a></div>';
-    } else {
-      applyOrderToTicket(ord);
-    }
-    ticketMain.style.visibility = 'visible';
-  }).catch(e => console.warn('Lỗi lấy đơn hàng ticket:', e.message));
-}
 // Nút gửi lại vé (data-on-click="resendThisTicket(this)"): mã đơn lấy từ ?order=
-function resendThisTicket(btn) { Pay.resendTicketUI(new URLSearchParams(location.search).get('order'), btn); }
+function resendThisTicket(btn) { Pay.resendTicketUI(orderParam, btn); }

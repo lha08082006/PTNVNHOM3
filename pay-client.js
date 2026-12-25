@@ -199,6 +199,13 @@ const Pay = {
     return (res && res.orders) || [];
   },
 
+  // Mở trang của một đơn: đơn có thật thì theo dõi, không thì mời tra cứu (không để trang chờ mãi)
+  async openOrder(code, onUpdate, ms) {
+    if (!code) return Pay.missingOrder();
+    if (!await Pay.getOrder(code)) return Pay.missingOrder("Chưa mở được đơn này", "Bạn kiểm tra lại mã đơn và kết nối mạng, rồi thử lại.");
+    Pay.watch(code, onUpdate, ms);
+  },
+
   // Theo dõi trạng thái đơn (mỗi lần hỏi máy chủ cũng chạy lịch tra cứu Tầng 1/Tầng 2)
   watch(code, onUpdate, ms = 3000) {
     if (!code) return () => {};
@@ -209,7 +216,7 @@ const Pay = {
         const data = await Pay.call('order-status?code=' + encodeURIComponent(code));
         if (!stopped && data && data.code) { Pay.saveLocalOrder(data); onUpdate && onUpdate(data); }
       } catch (e) {
-        console.warn('Đang kiểm tra giao dịch...', e.message);
+        console.warn('Đang kiểm tra giao dịch…', e.message);
       }
     };
     tick();
@@ -285,6 +292,120 @@ const Pay = {
   // Đơn bắp nước (Đợt 2) không có phim: trả "phim giả" để các trang hiển thị chung một khung
   FNB_MOVIE: { title: "ĐƠN BẮP NƯỚC", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
   movieOf(o) { return o && o.kind === "FNB" ? Pay.FNB_MOVIE : Pay.getMovie(o && o.movie_key); },
+  // Nhãn độ tuổi: một mức một màu trên mọi trang (P xanh lá, K xanh đậm, T13 vàng, T16 cam, T18 đỏ)
+  ageClass(age) {
+    const a = String(age || "").toUpperCase();
+    return "badge badge-age-" + (/18/.test(a) ? "18" : /16/.test(a) ? "16" : /13/.test(a) ? "13" : a === "K" ? "k" : "p");
+  },
+  ageBadge(age) {
+    const a = String(age || "").replace(/[^\w]/g, "").toUpperCase();
+    return a ? '<span class="' + Pay.ageClass(a) + '">' + a + "</span>" : "";
+  },
+  setAge(el, age) {
+    if (!el) return;
+    el.hidden = !age;
+    el.textContent = age || "";
+    el.className = Pay.ageClass(age);
+  },
+  // Thẻ phim dùng chung (trang chủ, gợi ý ở trang phim). stat: điểm và thứ hạng từ catalog?action=movie_stats
+  movieCard(m, { stat, tab } = {}) {
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const soon = m.status === "SOON";
+    const detail = "phim/" + encodeURIComponent(m.key);
+    const genre = m.genre || String(m.meta || "").split("·")[0].trim();
+    const mins = m.duration_min || (String(m.meta || "").match(/(\d+) phút/) || [])[1];
+    return `<article class="movie-card" data-key="${e(m.key)}" data-genre="${e(genre)}" data-tab="${e(tab || (soon ? "soon" : "now"))}">
+      <div class="mc-poster"><a href="${detail}" tabindex="-1" aria-hidden="true"><img src="${e(m.poster)}" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
+        ${m.age ? `<span class="mc-age">${Pay.ageBadge(m.age)}</span>` : ""}${Pay.movieStat(stat)}${m.trailer ? `<button type="button" class="ma-trailer" data-trailer="${e(m.trailer)}" data-title="${e(m.title)}" aria-label="Xem trailer ${e(m.title)}" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button>` : ""}</div>
+      <h3 class="movie-title-official"><a href="${detail}">${e(m.title)}</a></h3>
+      <p class="movie-meta-official">${soon && m.release_date ? `<b>Khởi chiếu ${String(m.release_date).split("-").reverse().join("/")}</b>` : ""}${mins ? `<span>${mins} phút</span>` : ""}${genre ? `<span>${e(genre.split(/,\s*/).slice(0, 2).join(", "))}</span>` : ""}</p>
+      <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=${encodeURIComponent(m.key)}">${soon ? "Đặt trước" : "Mua vé"}</a></div>
+    </article>`;
+  },
+  // Khung chờ khi đang tải (Đợt E): vẽ đúng hình của thứ sắp hiện để trang không nhảy. kind: slots | posts | cards | lines
+  skel(kind, n = 6, text = "Đang tải…") {
+    return `<div class="skel skel-${kind}" role="status"><span class="sr-only">${text}</span>${"<i aria-hidden=\"true\"></i>".repeat(n)}</div>`;
+  },
+  // Còn bao lâu tới giờ chiếu; đã qua giờ chiếu thì trả chuỗi rỗng
+  untilText(iso) {
+    const min = Math.ceil((new Date(iso) - Date.now()) / 60000);
+    if (!(min > 0)) return "";
+    if (min < 60) return `Còn ${min} phút nữa chiếu`;
+    if (min < 24 * 60) return `Còn ${Math.floor(min / 60)} giờ${min % 60 ? ` ${min % 60} phút` : ""} nữa chiếu`;
+    const day = (t) => Math.floor((t + 7 * 3600e3) / 864e5);   // đếm theo ngày lịch Việt Nam
+    return `Còn ${day(+new Date(iso)) - day(Date.now())} ngày nữa chiếu`;
+  },
+  // Buổi chiếu theo giờ bắt đầu, dùng cho hàng lọc của trang Lịch chiếu
+  partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
+  // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
+  // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
+  // pick = true: ô là nút bấm, chưa rời trang (bước Chọn suất). Trang tự khai báo hàm pickShowtime(mã suất)
+  pickSlot(id) { window.pickShowtime(id); },
+  slots(list, pick) {
+    const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
+    return list.map((s) => Pay.slot(s, pick ? true : p.size > 1, pick)).join("");
+  },
+  slot(st, showPrice, pick) {
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const time = `<b>${e(st.time)}</b>${st.end_time ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
+    if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
+    const low = st.seats_free <= 10;
+    const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
+    const cls = `class="slot${low ? " low" : ""}" title="${e(tip)}"`;
+    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
+    return pick ? `<button type="button" ${cls} data-id="${e(st.id)}" aria-pressed="false" data-on-click="Pay.pickSlot('${e(st.id)}')">${body}</button>`
+      : `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
+  },
+  // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
+  comboQty(k, step) { window.updateQty(k, step); },
+  comboCard(k, c, qty) {
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
+    return `<section class="card combo-card${qty ? " on" : ""}" id="combo-${e(k)}">
+      <img class="combo-img" src="${e(c.img)}" alt="" width="320" height="200" loading="lazy" data-fallback="images/combos/combo-solo.svg">
+      <div class="combo-body">
+        <h2>${e(c.name)}${c.badge ? ` <span class="badge badge-format">${e(c.badge)}</span>` : ""}</h2>
+        <p class="m">${e(c.desc || "")}</p>
+        <div class="combo-buy">
+          <span class="combo-price">${Pay.vnd(c.price)}</span>
+          <div class="combo-qty" role="group" aria-label="Số lượng ${e(c.name)}">
+            <button type="button" class="qty-btn" aria-label="Bớt ${e(c.name)}" data-on-click="Pay.comboQty('${e(k)}', -1)">−</button>
+            <b id="qty-${e(k)}" aria-live="polite">${qty}</b>
+            <button type="button" class="qty-btn" aria-label="Thêm ${e(c.name)}" data-on-click="Pay.comboQty('${e(k)}', 1)">+</button>
+          </div>
+        </div>
+      </div>
+    </section>`;
+  },
+  // Dải chọn ngày dùng chung. days: mảng 'YYYY-MM-DD'; onPick nhận ngày khách chọn
+  dayStrip(el, days, current, today, onPick) {
+    const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+    const focused = el.contains(document.activeElement);
+    el.innerHTML = days.map((date) => {
+      const [, m, d] = date.split("-");
+      return `<button type="button" class="day-btn" aria-pressed="${date === current}" data-d="${date}"><span>${date === today ? "Hôm nay" : DOW[new Date(date + "T00:00:00Z").getUTCDay()]}</span><b>${d}/${m}</b></button>`;
+    }).join("");
+    el.querySelectorAll("button").forEach((b) => { b.onclick = () => onPick(b.dataset.d); });
+    const on = el.querySelector('[aria-pressed="true"]');
+    if (!on) return;
+    if (el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+    if (focused) on.focus({ preventScroll: true });
+  },
+  // Thẻ tin / ưu đãi dùng chung (trang chủ, trang Tin mới). Ảnh banner 1702px có sẵn bản 800px (tools/optimize-images.js)
+  postCard(p) {
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const img = p.image || "images/logo-official.png";
+    const small = /^images\/[^/]*1702x621[^/]*\.webp$/.test(img) ? img.replace(/\.webp$/, "-800w.webp") : img;
+    return `<a class="post-card" href="tin-tuc.html?id=${encodeURIComponent(p.id)}">
+      <span class="post-img"><img class="post-blur" loading="lazy" decoding="async" src="${e(small)}" alt="" data-fallback="${e(img)}"><img loading="lazy" decoding="async" src="${e(small)}" alt="" data-fallback="${e(img)}"></span>
+      <div><span class="post-tag ${e(p.type)}">${e(p.type_label)}</span><h3>${e(p.title)}</h3>${p.summary ? `<p>${e(p.summary)}</p>` : ""}${p.ends_at ? `<small>Đến hết ${new Date(p.ends_at).toLocaleDateString("vi-VN")}</small>` : ""}</div>
+    </a>`;
+  },
+  // Điểm khán giả và thứ hạng bán vé 7 ngày, đặt trong khung poster
+  movieStat(s) {
+    if (!s) return "";
+    return (s.rank && s.rank <= 3 ? `<span class="movie-rank" title="Top ${s.rank} bán chạy 7 ngày qua">Top ${s.rank}</span>` : "") +
+      (s.avg != null ? `<span class="movie-rating" title="Khán giả chấm ${s.avg.toFixed(1)} trên 5 sao, ${s.count} lượt"><i class="ph-star" aria-hidden="true"></i>${s.avg.toFixed(1)}<span class="sr-only"> trên 5 sao</span></span>` : "");
+  },
   // Dòng mô tả suất / ghế (đơn bắp nước: nơi nhận)
   slotText(o) {
     if (o && o.kind === "FNB") return (o.cinema || "") + " · nhận tại quầy trong 30 ngày";
@@ -342,38 +463,103 @@ const Pay = {
       return Object.fromEntries(Object.entries(o).filter(([k, v]) => /^[A-Z_]{3,20}$/.test(k) && Number.isInteger(+v) && +v > 0).map(([k, v]) => [k, +v]));
     } catch (e) { return {}; }
   },
+  // Suất chiếu cho các trang đặt vé. Suất ngừng bán: về Lịch chiếu. Mạng lỗi: mời tải lại tại chỗ, không báo nhầm là hết suất
+  async requireShowtime(id) {
+    let st = null;
+    try { st = id ? (await Pay.catalog("showtime", { id })).showtime : null; } catch (e) {
+      if (e.status !== 404 && e.status !== 400) {
+        if (confirm("Chưa tải được suất chiếu. Kiểm tra kết nối mạng rồi bấm OK để tải lại trang.")) location.reload();
+        return null;
+      }
+    }
+    if (st && st.active) return st;
+    alert("Suất chiếu không tồn tại hoặc đã ngừng bán. Vui lòng chọn lại suất chiếu.");
+    location.replace("schedule.html");
+    return null;
+  },
   async getShowtime(id) {
     if (!id) return null;
     try { return (await Pay.catalog("showtime", { id })).showtime; } catch (e) { return null; }
   },
 
-  // Đồng bộ hóa thông tin phim & hóa đơn trên giao diện động
-  renderInvoice(ord) {
-    if (!ord) return;
-    const m = this.movieOf(ord);
+  // Lịch sử đơn ghi cho nhân viên (còn hiện ở trang quản trị) -> câu dễ hiểu cho khách ở trang đơn hàng
+  historyNote(note) {
+    return [
+      [/^Webhook SePay/, "Ngân hàng báo có tiền"],
+      [/^(?:Short Polling lần \d+|Final Check lần \d+|Tra cứu theo yêu cầu|Tra cứu khi khách bấm hủy)/, "Đã kiểm tra với ngân hàng"],
+      [/cổng báo SUCCESS (.+?), khớp mã đơn – xuất vé/, "đã nhận $1, xuất vé"],
+      [/nhả ghế, hủy mã QR, đưa vào danh sách quét \(ScanList\) (\d+) giờ/, "nhả ghế, hủy mã QR; hệ thống tiếp tục kiểm tra với ngân hàng trong $1 giờ"],
+      [/^Hết cửa sổ đối soát (\d+) giờ/, "Đã kiểm tra với ngân hàng trong $1 giờ"],
+      [/^Kiểm tra chéo thất bại: nhận (.+?) nhưng đơn (.+?) – chuyển CSKH kiểm tra/, "Số tiền nhận được ($1) không khớp giá trị đơn ($2), CSKH đang kiểm tra"],
+      [/Refund API/, "lệnh hoàn tiền"]
+    ].reduce((s, [re, to]) => s.replace(re, to), String(note || ""));
+  },
 
-    const titleEls = document.querySelectorAll('#invoice-movie-title, #summary-movie-title, #ticket-movie-title, .dynamic-movie-title');
-    titleEls.forEach(el => { el.textContent = (m.shortTitle || m.title) + (m.age ? ' · ' + m.age : ''); });
+  // Đầu trang từ bước combo tới trang vé: hiện rạp của đơn, không cho đổi rạp giữa chừng
+  showOrderCinema(name) {
+    if (!name) return;
+    document.querySelectorAll("[data-order-cinema]").forEach((el) => {
+      el.querySelector("strong").textContent = name;
+      el.hidden = false;
+    });
+  },
 
-    const codeEls = document.querySelectorAll('#invoice-order-code, #summary-order-code');
-    codeEls.forEach(el => { el.textContent = ord.code; });
+  // Luồng đặt vé (Đợt B): đầu trang rút gọn dùng chung. title: tên trang hoặc tên phim; sub: rạp · phòng · ngày giờ;
+  // back: nơi nút quay lại dẫn tới; steps: địa chỉ của các bước đã xong [suất, ghế, bắp nước]
+  flowHead({ title, sub, age, back, steps } = {}) {
+    const $ = (id) => document.getElementById(id);
+    if (title && $("flow-title")) $("flow-title").textContent = title;
+    if (sub && $("flow-sub")) $("flow-sub").textContent = sub;
+    if (age !== undefined) Pay.setAge($("flow-age"), age);
+    if (back && $("flow-back")) $("flow-back").href = back;
+    document.querySelectorAll(".flow-steps .done a").forEach((a, i) => { if ((steps || [])[i]) a.href = steps[i]; });
+  },
+  // Địa chỉ ba bước đầu, giữ nguyên ghế, loại vé, bắp nước khách đã chọn khi đi tới đi lui
+  flowUrls(st, { seats = "", types = {}, combos = {} } = {}) {
+    const q = new URLSearchParams({ showtime: st.id });
+    if (seats) q.set("seats", seats);
+    if (Object.keys(types).length) q.set("types", JSON.stringify(types));
+    if (Object.keys(combos).length) q.set("combos", JSON.stringify(combos));
+    return {
+      booking: "booking.html?" + new URLSearchParams({ movie: st.movie_key || "", cinema: st.cinema_id || "", date: st.date || "" }),
+      seats: "seats.html?" + q, combo: "combo.html?" + q, checkout: "checkout.html?" + q
+    };
+  },
+  // Nút sao chép: báo ngay trên nút, không mở hộp thoại
+  async copy(btn, text) {
+    try { await navigator.clipboard.writeText(text); } catch (e) { alert("Chưa sao chép được. Bạn giữ tay vào dòng chữ để sao chép: " + text); return; }
+    btn.dataset.label = btn.dataset.label || btn.textContent;
+    btn.textContent = "Đã sao chép";
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 2000);
+  },
+  // Số bắp nước khách đã chọn, truyền qua URL: ?combos={"solo":1}
+  combosFromUrl() {
+    try {
+      const o = JSON.parse(new URLSearchParams(location.search).get("combos") || "{}");
+      return Object.fromEntries(Object.entries(o).filter(([, v]) => Number.isInteger(+v) && +v > 0).map(([k, v]) => [k, +v]));
+    } catch (e) { return {}; }
+  },
 
-    const cinemaEls = document.querySelectorAll('#invoice-cinema, #summary-cinema');
-    cinemaEls.forEach(el => { el.textContent = (ord.cinema || 'Beta Thanh Xuân') + ' · Phòng 01'; });
-
-    const showtimeEls = document.querySelectorAll('#invoice-showtime, #summary-showtime');
-    showtimeEls.forEach(el => { el.textContent = (ord.show_time || '18:30') + ' · ' + (ord.show_date || 'Hôm nay'); });
-
-    const seatsEls = document.querySelectorAll('#invoice-seats, #summary-seats');
-    const s = Array.isArray(ord.seats) ? ord.seats.join(', ') : (ord.seats || 'D5, D6');
-    const count = Array.isArray(ord.seats) ? ord.seats.length : (ord.seats ? ord.seats.split(',').length : 2);
-    seatsEls.forEach(el => { el.textContent = s + ' (' + count + ' ghế)'; });
-
-    const ageEls = document.querySelectorAll('#invoice-movie-age, #summary-movie-age, #ticket-movie-age, .dynamic-movie-age');
-    ageEls.forEach(el => { el.textContent = m.age; });
-
-    const posterEls = document.querySelectorAll('#invoice-movie-poster, #summary-movie-poster, .dynamic-movie-poster');
-    posterEls.forEach(el => { if (m.poster) el.src = m.poster; });
+  // Thẻ tóm tắt đơn (trang chuyển thiếu, chuyển thừa): chỉ in dữ liệu thật của đơn, thiếu thì bỏ dòng đó
+  orderCard(el, o) {
+    if (!el || !o || el.dataset.code === o.code) return;
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const m = Pay.movieOf(o), names = (window.BetaCatalog && BetaCatalog.COMBOS) || {}, price = o.combo_prices || {};
+    const seats = (o.seats || []).reduce((s, x) => s + ((o.seat_prices || {})[x] || 0), 0);
+    const combos = Object.entries(o.combos || {}).filter(([, n]) => n > 0);
+    const line = (a, b, cls = "") => `<p class="ln ${cls}"><span class="${cls ? "" : "m"}">${a}</span><span>${b}</span></p>`;
+    const off = seats + combos.reduce((s, [k, n]) => s + (price[k] || 0) * n, 0) - o.total;
+    el.innerHTML = `<div class="ord-movie"><img src="${e(m.poster)}" alt="" width="56" height="82"><div><h2>${e(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h2>
+        <p class="m">${e(o.cinema)}</p>${o.kind === "FNB" ? '<p class="m">Nhận tại quầy trong 30 ngày</p>' : `<p class="m">${e(o.show_time)} · ${e(o.show_date)}</p>`}</div></div>
+      <div class="ord-lines">${seats ? line("Ghế " + e(o.seats.join(", ")), Pay.vnd(seats)) : ""}${combos.map(([k, n]) => line(n + " × " + e((names[k] || {}).name || k), price[k] ? Pay.vnd(price[k] * n) : "")).join("")}${off > 0 && seats ? line("Đã giảm", "-" + Pay.vnd(off), "off") : ""}${line("Tổng cộng", Pay.vnd(o.total), "sum")}</div>`;
+    el.dataset.code = o.code;
+    el.hidden = false;
+  },
+  // Trang mở từ một đơn cụ thể mà đường dẫn thiếu mã đơn: mời tra cứu, không hiện số liệu mẫu
+  missingOrder(title = "Thiếu mã đơn hàng", text = "Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.") {
+    document.querySelector("main").innerHTML = '<section class="card card-stack" style="max-width: 520px; margin: 24px auto; text-align: center;"><h2>' + title + '</h2><p class="m">' + text + '</p>' +
+      '<p style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></p></section>';
   }
 };
 

@@ -4,7 +4,7 @@
 //   - /api/*: KHÔNG lưu (đơn, thanh toán luôn lấy trực tiếp; vé offline do pay-client.js lưu ở localStorage)
 // Vercel bật cleanUrls (/ticket.html -> /ticket) nên trang được lưu theo khóa đã chuẩn hóa: bỏ ".html", "/" = "/home".
 // Đổi VERSION khi đổi danh sách PRECACHE để xóa bộ nhớ đệm cũ.
-const VERSION = 'beta-v12'; // Đợt 15: Pay.cancelTicket() trong pay-client.js; Đợt 12: Pay.combos() trong pay-client.js, mã trang mới cần bản này
+const VERSION = 'beta-v16'; // Thiết kế lại giao diện (mặt tiền rạp): đầu trang, prototype-theme.css, icons.css, auth-client.js đổi cùng lúc; Đợt C giao diện: trang chủ gộp vào js/home.js, js/trailer.js, thẻ phim và thẻ món dùng chung trong pay-client.js; Đợt B giao diện: Pay.flowHead(), Pay.flowUrls(), Pay.copy() và khối "Luồng đặt vé" trong prototype-theme.css, trang vé mới; Đợt A giao diện: nhãn tuổi, câu lịch sử đơn trong pay-client.js và lớp dùng chung trong prototype-theme.css; Đợt 15: Pay.cancelTicket() trong pay-client.js; Đợt 12: Pay.combos() trong pay-client.js, mã trang mới cần bản này
 const PAGES = ['/home.html', '/account.html', '/ticket.html', '/order.html', '/offline.html'];
 const ASSETS = [
   '/css/prototype-theme.css', '/css/icons.css',
@@ -12,7 +12,7 @@ const ASSETS = [
   '/images/logo-white-official.png', '/images/logo-official.png', '/images/pwa-192.png', '/images/icon-ticket.png',
   '/barcode.js', '/banks.js', '/js/account-bank.js',
   // Mã của các trang trong PAGES (không có thì mất mạng mở trang ra cũng không chạy)
-  '/js/actions.js', '/js/home.js', '/js/home-catalog.js', '/js/account.js', '/js/ticket.js', '/js/order.js', '/js/offline.js'
+  '/js/actions.js', '/js/home.js', '/js/trailer.js', '/js/account.js', '/js/ticket.js', '/js/order.js', '/js/offline.js'
 ];
 
 const pageKey = (pathname) => {

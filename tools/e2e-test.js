@@ -57,12 +57,13 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       const lg = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: 'quanly@beta.local', password: 'beta-admin' }) });
       expect(lg.status === 200, 'Quản lý không đăng nhập được');
-      const soon = new Date(Date.now() + 7 * 3600e3 + 25 * 60000);
+      let ms = Date.now() + 7 * 3600e3 + 25 * 60000; if (Math.floor(ms / 60000) % 5 === 0) ms -= 60000; // tránh trùng suất mẫu (09:30, 12:15…)
+      const soon = new Date(ms);
       const date = soon.toISOString().slice(0, 10), time = soon.toISOString().slice(11, 16);
-      const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', date, times: time }) });
+      const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date, times: time }) });
       expect(r.status === 200 && r.data.created === 1, 'Không tạo được suất: ' + JSON.stringify(r.data));
       const list = await api('/api/catalog?action=showtimes&movie=suzume&cinema=beta-thanh-xuan&date=' + date);
-      st.id = list.data.showtimes.find(s => s.time === time).id;
+      st.id = list.data.showtimes.find(s => s.time === time && s.room === 'Phòng thử').id;
       st.date = date;
     });
 
@@ -83,7 +84,8 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.goto(B + '/phim/suzume', { waitUntil: 'networkidle2' });
       expect(/SUZUME/i.test(await p.title()), 'Tiêu đề trang phim sai');
       await p.select('#md-cinema', 'beta-thanh-xuan');
-      await p.select('#md-date', st.date);
+      await p.waitForSelector(`#md-date button[data-d="${st.date}"]`, { timeout: 8000 });
+      await p.click(`#md-date button[data-d="${st.date}"]`);
       await sleep(300);
       const link = await p.$(`#md-slots a[href*="${st.id}"]`);
       expect(link, 'Không thấy suất vừa tạo trên trang phim');
@@ -91,12 +93,25 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(p.url().includes('seats.html?showtime=' + st.id), 'Không sang trang chọn ghế');
     });
 
-    await step('Chọn giúp 2 ghế VIP đẹp nhất', async () => {
+    await step('Cần 3 ghế: bấm một ghế là chọn đủ 3 ghế liền nhau, có góc nhìn từ ghế; bấm lại thì bỏ từng ghế', async () => {
       await sleep(800);
+      const picked = () => p.$eval('#checkout-selected-seats', el => el.textContent.trim());
+      await p.select('#ap-count', '3');
+      await p.$eval('.r i[data-id="C2"]', el => el.click());
+      expect(await picked() === 'C2, C3, C4', 'Bấm C2 chọn ra: ' + await picked());
+      expect(await p.$eval('#seat-view', el => !el.hidden && /C2/.test(el.textContent)), 'Không thấy góc nhìn từ ghế C2');
+      await p.$eval('.r i[data-id="C3"]', el => el.click());
+      expect(await picked() === 'C2, C4', 'Bỏ C3 còn: ' + await picked());
+      for (const s of ['C2', 'C4']) await p.$eval('.r i[data-id="' + s + '"]', el => el.click());
+      expect(await p.$eval('#seat-view', el => el.hidden) && await picked() === 'Chưa chọn ghế', 'Bỏ hết ghế nhưng vẫn còn: ' + await picked());
+    });
+
+    await step('Chọn giúp 2 ghế VIP đẹp nhất', async () => {
       await p.select('#ap-type', 'vip');
       await p.select('#ap-count', '2');
       await p.click('#ap-go');
       const seats = await p.$eval('#checkout-selected-seats', el => el.textContent.trim());
+      expect(await p.$eval('.flow-steps .now', el => el.textContent.trim()) === 'Ghế', 'Thanh 4 bước không ở bước Ghế');
       expect(/^[FG]\d+, [FG]\d+$/.test(seats), 'Ghế được chọn: ' + seats);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
       expect(/combo\.html/.test(p.url()), 'Không sang bước combo');
@@ -108,9 +123,30 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(add, 'Không thấy nút thêm combo');
       await add.click();
       await sleep(200);
-      // Nút công cụ dev (quick-dock, chỉ hiện ở localhost) có thể đè lên nút – bấm bằng DOM
-      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.$eval('#btn-next-checkout', el => el.click())]);
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
       expect(/checkout\.html/.test(p.url()), 'Không sang trang thanh toán');
+    });
+
+    await step('Quay lại sửa bắp nước rồi sang thanh toán: giữ ghế, giữ số combo; trang thanh toán không có ô chọn combo', async () => {
+      await sleep(500);
+      expect(await p.$$eval('main .qty-btn', l => l.length) === 0, 'Trang thanh toán vẫn còn ô chọn combo');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-edit-combos')]);
+      await sleep(500);
+      expect(/combo\.html/.test(p.url()) && await p.$eval('#qty-solo', el => el.textContent) === '1', 'Mất số combo đã chọn khi quay lại');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-next-checkout')]);
+      expect(/checkout\.html/.test(p.url()) && /solo/.test(decodeURIComponent(p.url())), 'Không quay lại được trang thanh toán');
+    });
+
+    await step('Điện thoại 390×844: nút Thanh toán nằm trong màn hình, chưa tích ô đồng ý thì nhắc ngay tại chỗ', async () => {
+      await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await sleep(500);
+      const box = await p.$eval('#btn-submit-pay', el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, y: scrollY }; });
+      expect(box.y === 0 && box.top > 0 && box.bottom <= 844, 'Nút Thanh toán không nằm trong màn hình: ' + JSON.stringify(box));
+      await p.click('#btn-submit-pay');
+      await sleep(200);
+      expect(/đồng ý/.test(await p.$eval('#terms-msg', el => el.textContent)) && /checkout\.html/.test(p.url()), 'Không nhắc tích ô đồng ý');
+      await p.setViewport({ width: 1280, height: 900 });
+      await sleep(300);
     });
 
     await step('Đồng ý điều khoản, bấm Thanh toán -> trang VietQR', async () => {
@@ -121,6 +157,9 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.click('#btn-submit-pay')]);
       expect(/gateway\.html\?order=BC\d{10}/.test(p.url()), 'Không sang trang VietQR: ' + p.url());
       st.code = new URL(p.url()).searchParams.get('order');
+      await p.waitForFunction(() => /download=true/.test(document.getElementById('btn-save-qr').href), { timeout: 8000 });
+      const save = await p.$eval('#btn-save-qr', a => a.href);
+      expect(save.includes('des=' + st.code) && /amount=\d+/.test(save), 'Liên kết lưu mã QR sai: ' + save);
     });
 
     await step('Ngân hàng báo đã nhận tiền (sandbox) -> tự sang trang vé có mã vạch', async () => {
@@ -128,6 +167,12 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(r.status === 200, 'Sandbox lỗi: ' + JSON.stringify(r.data));
       await p.waitForFunction(() => /ticket\.html/.test(location.href), { timeout: 15000 });
       await p.waitForSelector('#ticket-barcode svg', { timeout: 10000 });
+      await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+      await p.waitForFunction(() => document.getElementById('ticket-hall-name').textContent !== '—', { timeout: 5000 });
+      const tk = await p.evaluate(() => { const b = document.querySelector('#ticket-cells').getBoundingClientRect(); return { bar: document.querySelector('#ticket-barcode svg').getBoundingClientRect().bottom, cells: b.bottom, text: document.querySelector('#ticket-cells').textContent.replace(/\s+/g, ' '), combo: document.querySelector('#ticket-combo-row').textContent }; });
+      expect(tk.bar < 844 && tk.cells < 844, 'Mã vạch, giờ, phòng, ghế phải thấy ngay không cần cuộn: ' + JSON.stringify(tk));
+      expect(/Combo Solo/.test(tk.combo) && /Chưa nhận/.test(tk.combo), 'Thiếu lời nhắc combo chưa nhận');
+      await p.setViewport({ width: 1280, height: 900 });
       if (SHOTS) { await sleep(500); await p.screenshot({ path: path.join(SHOTS, 'e2e-ticket.png'), fullPage: true }); }
       const tok = await p.evaluate(() => localStorage.getItem('BETA_AUTH_TOKEN'));
       const v = await api('/api/order-status?code=' + st.code, { headers: { Authorization: 'Bearer ' + tok } });
@@ -247,6 +292,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await m.$eval('.hdr-search', el => el.click());
       await m.waitForSelector('#ss-q', { visible: true });
       await m.type('#ss-q', 'my dinh');
+      expect(await m.$eval('#ss-q', el => el.value) === 'my dinh', 'Ô tìm kiếm làm mất chữ khi khách gõ ngay sau khi mở');
       await m.waitForFunction(() => /Mỹ Đình/.test(document.getElementById('ss-list').innerText), { timeout: 8000 });
       await m.keyboard.press('Enter');
       await m.waitForFunction(() => /rap\.html\?id=beta-my-dinh/.test(location.href), { timeout: 8000 });
@@ -260,17 +306,66 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.bringToFront(); // tab nền không chạy requestAnimationFrame -> waitForFunction treo
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       await p.waitForFunction(() => document.querySelectorAll('#qb-movie option[value]:not([value=""])').length > 0, { timeout: 8000 });
+      // Giờ chiếu hôm nay theo rạp đang chọn, dẫn thẳng tới sơ đồ ghế; đổi rạp thì giờ và khung mua vé cùng đổi
+      await p.waitForSelector('#timeline a[href^="seats.html?showtime="]', { timeout: 8000 });
+      const other = await p.$$eval('#mv-cinema option', os => os.map(o => o.value).find(v => v !== document.getElementById('mv-cinema').value));
+      await p.select('#mv-cinema', other);
+      await p.waitForFunction((id) => document.getElementById('qb-cinema').value === id && !document.querySelector('#timeline.wait') && document.querySelector('#timeline a[href^="seats.html?showtime="]'), { timeout: 8000 }, other);
+      const own = await p.evaluate(async (id) => { const r = await (await fetch('/api/catalog?action=showtimes&days=7&cinema=' + id)).json(); const ids = new Set(r.showtimes.map(s => s.id)); return [...document.querySelectorAll('#timeline a[href^="seats.html?showtime="]')].every(a => ids.has(new URL(a.href).searchParams.get('showtime'))); }, other);
+      expect(own, 'Giờ chiếu trên trang chủ không thuộc rạp vừa chọn');
       await p.select('#qb-movie', 'suzume');
       const qbState = () => p.evaluate(() => ['qb-movie', 'qb-cinema', 'qb-date', 'qb-time'].map(id => { const e = document.getElementById(id); return id + '=' + e.value + (e.disabled ? '(khóa)' : '') + '[' + e.options.length + ': ' + (e.options[0] || {}).textContent + ']'; }).join(' '));
       await p.waitForFunction(() => !document.getElementById('qb-cinema').disabled && document.querySelectorAll('#qb-cinema option').length > 1, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' – ' + await qbState()); });
       const cin = await p.$$eval('#qb-cinema option', os => os.map(o => o.value).find(Boolean));
       await p.select('#qb-cinema', cin);
+      await p.waitForFunction(() => [...document.querySelectorAll('#qb-time option')].some(o => o.value && !o.disabled), { timeout: 8000 }).catch(async (e) => { throw new Error('suất: ' + e.message + ' – ' + await qbState()); });
       const t = await p.$$eval('#qb-time option', os => (os.find(o => o.value && !o.disabled) || {}).value);
       expect(t, 'Không có suất còn ghế');
       await p.select('#qb-time', t);
       await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }), p.$eval('#qb-go', el => el.click())]);
       expect(p.url().includes('seats.html?showtime=' + t), 'Sai trang: ' + p.url());
       await p.waitForSelector('.r i[data-id]', { timeout: 8000 });
+    });
+
+    // ===== Đợt F: các trang về tiền chỉ in số thật của đơn, biểu mẫu nhận tiền không chọn sẵn thay khách =====
+    await step('Chuyển thiếu, chuyển thừa, khai tài khoản nhận tiền: đúng số của đơn, không có số mẫu', async () => {
+      await p.goto(B + '/404.html');
+      const x = await p.evaluate(async () => {
+        const J = { 'Content-Type': 'application/json' }, j = (u, o) => fetch('/api/' + u, o).then(r => r.json());
+        const reg = await j('auth?action=register', { method: 'POST', headers: J, body: JSON.stringify({ full_name: 'Khach Dot F', email: 'dotf' + Date.now() + '@x.vn', phone: '09' + String(Date.now()).slice(-8), password: 'Matkhau2026', accept_terms: true }) });
+        localStorage.setItem('BETA_AUTH_TOKEN', reg.token); localStorage.setItem('BETA_AUTH_USER', JSON.stringify(reg.user));
+        const sts = (await j('catalog?action=showtimes&days=7&movie=suzume')).showtimes, st = sts[sts.length - 1];
+        const mk = async (seat, ...sc) => {
+          const o = await j('create-order', { method: 'POST', headers: { ...J, Authorization: 'Bearer ' + reg.token }, body: JSON.stringify({ showtime_id: st.id, seats: [seat] }) });
+          for (const [scenario, custom_amount] of sc) await j('simulate-payment', { method: 'POST', headers: J, body: JSON.stringify({ scenario, order_code: o.code, custom_amount }) });
+          return o;
+        };
+        const a = await mk('A1', ['SHORT', 15000]), b = await mk('A3', ['EXCESS']), c = await mk('B1', ['NO_SOURCE'], ['LATE']);
+        return { short: a.code, over: b.code, late: c.code, total: a.total, movie: st.movie_key };
+      });
+      const num = (s) => Number(String(s).replace(/\D/g, ''));
+      await p.goto(B + '/underpay.html?order=' + x.short, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#order-card:not([hidden])', { timeout: 8000 });
+      const u = await p.evaluate(() => ({ paid: document.getElementById('underpay-paid-amount').textContent, left: document.getElementById('underpay-remaining-amount').textContent, qr: document.getElementById('underpay-qr-img').src, card: document.getElementById('order-card').textContent }));
+      expect(num(u.paid) === 15000 && num(u.left) === x.total - 15000 && u.qr.includes('amount=' + (x.total - 15000) + '&'), 'Sai số còn thiếu: ' + JSON.stringify(u));
+      expect(/A1/.test(u.card) && !/Combo/.test(u.card), 'Đơn không có bắp nước mà vẫn in combo: ' + u.card);
+      await p.goto(B + '/overpay.html?order=' + x.over, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#over-money:not([hidden])', { timeout: 8000 });
+      const o = await p.evaluate(() => ['overpay-paid-amount', 'overpay-total-amount', 'overpay-excess-amount'].map(id => document.getElementById(id).textContent));
+      expect(num(o[0]) - num(o[1]) === num(o[2]) && num(o[2]) > 0, 'Sai phần chuyển thừa: ' + o.join(' / '));
+      await p.goto(B + '/refund.html?order=' + x.late, { waitUntil: 'networkidle2' });
+      await p.waitForFunction(() => /\d/.test(document.getElementById('refund-amount-display').textContent), { timeout: 8000 });
+      const r = await p.evaluate(() => ({ bank: document.getElementById('bank-select').value, agree: document.getElementById('confirm-agree').checked, name: document.getElementById('acc-name').value, amount: document.getElementById('refund-amount-display').textContent }));
+      expect(r.bank === '' && !r.agree && r.name === '' && num(r.amount) === x.total, 'Biểu mẫu nhận tiền chọn sẵn thay khách: ' + JSON.stringify(r));
+      await p.goto(B + '/underpay.html?order=BC0000000001', { waitUntil: 'networkidle2' });
+      await p.waitForFunction(() => /Chưa mở được đơn này/.test(document.querySelector('main').textContent), { timeout: 8000 });
+      // Bước chọn suất: ngày nào trên dải cũng có suất, bấm ô suất mới mở nút Chọn ghế
+      await p.goto(B + '/booking.html?movie=' + x.movie, { waitUntil: 'networkidle2' });
+      await p.waitForSelector('#showtime-groups button.slot', { timeout: 8000 });
+      await p.$eval('#date-selector .day-btn:last-child', el => el.click());
+      await p.waitForFunction(() => document.querySelector('#date-selector .day-btn:last-child').getAttribute('aria-pressed') === 'true' && document.querySelector('#showtime-groups button.slot'), { timeout: 8000 });
+      await p.$eval('#showtime-groups button.slot', el => el.click());
+      expect(await p.evaluate(() => /seats\.html\?showtime=/.test(document.getElementById('btn-submit-seats').href) && document.querySelector('#showtime-groups .slot').getAttribute('aria-pressed') === 'true'), 'Chọn suất không mở nút Chọn ghế');
     });
 
     // ===== Đợt 10: Quản lý sửa phim + thêm banner trong admin -> trang chủ hiện đúng =====
@@ -302,7 +397,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       for (const [w, h, name] of [[1280, 900, 'desktop'], [390, 844, 'mobile']]) {
         await p.setViewport({ width: w, height: h });
         await p.goto(B + '/booking.html?movie=suzume&cinema=beta-thanh-xuan', { waitUntil: 'networkidle2' });
-        await p.waitForSelector('#date-selector .date-btn', { timeout: 10000 });
+        await p.waitForSelector('#date-selector .day-btn', { timeout: 10000 });
         await p.screenshot({ path: path.join(SHOTS, 'e2e-booking-' + name + '.png') });
       }
     }

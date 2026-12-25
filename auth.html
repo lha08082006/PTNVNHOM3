@@ -8,29 +8,18 @@
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    :root {
-      --bg-light: #f8fafc;
-      --card-light: #ffffff;
-      --border-light: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --accent-orange: #c94200;
-      --accent-gold: #005198;
-      --beta-blue: #005198;
-    }
-
     body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-light);
-      color: var(--text-main);
-      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-900);
+      font-family: var(--font-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -49,95 +38,35 @@
       margin: 0;
     }
 
-    /* Các nút chuẩn thiết kế Design Component */
-    .btn-b, .btn-o, input, select {
-      font: inherit;
-      min-height: 44px;
-      border-radius: 8px;
-      padding: 0 16px;
-      outline: none;
-    }
 
-    .btn-b {
-      border: 0;
-      background: var(--accent-orange);
-      color: #ffffff;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-    }
-    .btn-b:hover {
-      background: #e04b00;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(255, 84, 0, 0.3);
-    }
+    /* Mảng xanh cả trang: bên trái nói tài khoản dùng để làm gì, bên phải là biểu mẫu */
+    .au { position: relative; flex: 1; overflow: hidden; background: var(--beta-navy); }
+    .au-in { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 72px; align-items: center; min-height: 620px; padding-top: 48px; padding-bottom: 64px; }
+    .au-side { color: var(--white); }
+    .au-side .display { max-width: 12ch; font-size: calc(var(--fs-3xl) + var(--fs-md)); line-height: 1; }
+    .au-side ul { margin: 28px 0 0; padding: 0; list-style: none; font-size: var(--fs-md); line-height: 1.5; }
+    .au-side li { max-width: 46ch; padding: 12px 0; border-top: 1px solid var(--beta-blue-line); }
+    .card-box { display: flex; flex-direction: column; gap: 16px; width: 100%; padding: 32px; border-radius: var(--radius-md); background: var(--white); }
+    .card-box h1 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
 
-    .btn-o {
-      border: 1.5px solid var(--border-light);
-      background: #ffffff;
-      color: #334155;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-    }
-    .btn-o:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: var(--beta-blue);
-    }
-
-    input, select {
-      border: 1.5px solid var(--border-light);
-      background: #ffffff;
-      color: var(--text-main);
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    input:focus, select:focus {
-      border-color: var(--beta-blue);
-      box-shadow: 0 0 0 3px rgba(0, 81, 152, 0.1);
-    }
-
-    input[type=checkbox] {
-      min-height: 0;
-      width: 18px;
-      height: 18px;
-      padding: 0;
-      accent-color: var(--accent-orange);
-      cursor: pointer;
-    }
-
-    .card-box {
-      background: var(--card-light);
-      border: 1px solid var(--border-light);
-      border-radius: 16px;
-      padding: 32px;
-      width: 440px;
-      max-width: 100%;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 10px 30px rgba(0, 81, 152, 0.08);
+    @media (max-width: 960px) {
+      .au-in { grid-template-columns: minmax(0, 480px); justify-content: center; gap: 0; min-height: 0; padding-top: 20px; padding-bottom: 32px; }
+      .au-side { display: none; }
+      .card-box { padding: 24px 18px; }
     }
 
     .text-muted {
-      color: var(--text-muted);
-      font-size: 14px;
+      color: var(--slate-600);
+      font-size: var(--fs-sm);
     }
 
     .form-field {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      font-size: 13px;
+      font-size: var(--fs-sm);
       font-weight: 600;
-      color: #475569;
+      color: var(--slate-600);
     }
 
     .flex-group {
@@ -146,40 +75,33 @@
       flex-wrap: wrap;
     }
 
+    .au-check { display: flex; gap: 10px; align-items: flex-start; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; cursor: pointer; }
+    .au-check input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
+    .au-check a { color: var(--beta-navy); font-weight: 700; text-decoration: underline; }
   </style>
   <script src="js/actions.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="#" data-on-click="switchToView('login'); return false">Đăng nhập</a>
-        <span>|</span>
-        <a href="#" data-on-click="switchToView('register'); return false">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official active" aria-current="page">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -191,59 +113,58 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official active" aria-current="page">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
   <!-- Main Container -->
-  <main id="main-content" style="flex: 1; padding: 40px 20px 80px; display: flex; align-items: center; justify-content: center;">
+  <main id="main-content" class="au">
+    <div class="container au-in">
+    <aside class="au-side">
+      <p class="display">Một tài khoản cho mọi rạp Beta</p>
+      <ul>
+        <li>Vé và mã vào rạp nằm sẵn trong tài khoản</li>
+        <li>Tích điểm Beta Club, trừ thẳng vào đơn sau</li>
+        <li>Tự hủy vé trước giờ chiếu 45 phút</li>
+      </ul>
+    </aside>
     
     <!-- ========================================== -->
     <!-- FORM 1: ĐĂNG NHẬP (Auth.dc.html)           -->
     <!-- ========================================== -->
     <section class="card-box" id="view-login" aria-label="Đăng nhập">
       <div>
-        <h1 style="font-size: 28px; font-weight: 800;">Đăng nhập</h1>
+        <h1>Đăng nhập</h1>
         <p class="text-muted" style="margin-top: 4px;">Chào mừng bạn quay lại Beta Cinemas</p>
       </div>
 
       <label class="form-field">
         Email / Số điện thoại
-        <input type="text" id="input-login-id" autocomplete="username" placeholder="Nhập email hoặc số điện thoại">
+        <input class="form-input" type="text" id="input-login-id" autocomplete="username" placeholder="Nhập email hoặc số điện thoại">
       </label>
 
       <div style="display: flex; gap: 8px; align-items: flex-end;">
         <label class="form-field" style="flex: 1;">
           Mật khẩu
-          <input type="password" id="input-login-password" autocomplete="current-password" placeholder="Nhập mật khẩu">
+          <input class="form-input" type="password" id="input-login-password" autocomplete="current-password" placeholder="Nhập mật khẩu">
         </label>
-        <button type="button" class="btn-o" style="padding: 0 16px;" data-on-click="togglePasswordVisibility('input-login-password', this)">Hiện</button>
+        <button type="button" class="btn btn-outline" data-on-click="togglePasswordVisibility('input-login-password', this)">Hiện</button>
       </div>
 
-      <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 14px;">
-        <span class="text-muted" style="font-size: 13px;"><i class="ph-lock" aria-hidden="true"></i> Thiết bị này được ghi nhớ đăng nhập 30 ngày</span>
-        <a href="#forgot" data-on-click="event.preventDefault(); switchToView('forgot')" style="color: var(--accent-gold);">Quên mật khẩu?</a>
+      <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: var(--fs-sm);">
+        <span class="text-muted" style="font-size: var(--fs-sm);"><i class="ph-lock" aria-hidden="true"></i> Thiết bị này được ghi nhớ đăng nhập 30 ngày</span>
+        <a href="#forgot" data-on-click="event.preventDefault(); switchToView('forgot')" style="color: var(--beta-navy);">Quên mật khẩu?</a>
       </div>
 
-      <p id="login-error" role="alert" style="display: none; color: #dc2626; font-size: 14px; margin: 0;"></p>
-      <button class="btn-b" id="btn-login" data-on-click="handleAuthAction('login')">Đăng nhập</button>
+      <p id="login-error" role="alert" style="display: none; color: var(--color-danger); font-size: var(--fs-sm); margin: 0;"></p>
+      <button class="btn btn-primary btn-lg" id="btn-login" data-on-click="handleAuthAction('login')">Đăng nhập</button>
 
       <p class="text-muted" style="text-align: center;">
-        Chưa có tài khoản? <a href="#" data-on-click="switchToView('register'); return false" style="color: var(--accent-gold); font-weight: 600;">Đăng ký ngay</a>
+        Chưa có tài khoản? <a href="#" data-on-click="switchToView('register'); return false" style="color: var(--beta-navy); font-weight: 600;">Đăng ký ngay</a>
       </p>
     </section>
 
@@ -252,90 +173,91 @@
     <!-- ========================================== -->
     <section class="card-box" id="view-register" aria-label="Đăng ký" style="display: none;">
       <div>
-        <h1 style="font-size: 28px; font-weight: 800;">Đăng ký</h1>
+        <h1>Đăng ký</h1>
         <p class="text-muted" style="margin-top: 4px;">Tạo tài khoản Beta Club để tích điểm và nhận ưu đãi</p>
       </div>
 
       <label class="form-field">
         Họ tên
-        <input type="text" id="reg-name" autocomplete="name" placeholder="Nguyễn Văn A">
+        <input class="form-input" type="text" id="reg-name" autocomplete="name" placeholder="Nguyễn Văn A">
       </label>
 
       <label class="form-field">
         Số điện thoại
-        <input type="tel" id="reg-phone" autocomplete="tel" inputmode="numeric" maxlength="13" placeholder="09xxxxxxxx">
+        <input class="form-input" type="tel" id="reg-phone" autocomplete="tel" inputmode="numeric" maxlength="13" placeholder="09xxxxxxxx">
       </label>
 
       <label class="form-field">
         Email
-        <input type="email" id="reg-email" autocomplete="email" placeholder="name@example.com">
+        <input class="form-input" type="email" id="reg-email" autocomplete="email" placeholder="name@example.com">
       </label>
 
       <label class="form-field">
         Ngày sinh (nếu muốn khai)
-        <input type="date" id="reg-birthday" min="1920-01-01">
-        <span style="font-weight: 400; font-size: 12px; color: var(--text-muted);">Không bắt buộc. Khai để nhận combo tháng sinh nhật tại quầy</span>
+        <input class="form-input" type="date" autocomplete="bday" id="reg-birthday" min="1920-01-01">
+        <span style="font-weight: 400; font-size: var(--fs-xs); color: var(--slate-600);">Không bắt buộc. Khai để nhận combo tháng sinh nhật tại quầy</span>
       </label>
 
       <div style="display: flex; gap: 8px; align-items: flex-end;">
         <label class="form-field" style="flex: 1;">
           Mật khẩu (ít nhất 8 ký tự)
-          <input type="password" id="reg-password" autocomplete="new-password" placeholder="Tạo mật khẩu" minlength="8">
+          <input class="form-input" type="password" id="reg-password" autocomplete="new-password" placeholder="Tạo mật khẩu" minlength="8">
         </label>
-        <button type="button" class="btn-o" style="padding: 0 16px;" data-on-click="togglePasswordVisibility('reg-password', this); togglePasswordVisibility('reg-password2', null)">Hiện</button>
+        <button type="button" class="btn btn-outline" data-on-click="togglePasswordVisibility('reg-password', this); togglePasswordVisibility('reg-password2', null)">Hiện</button>
       </div>
 
       <label class="form-field">
         Xác nhận mật khẩu
-        <input type="password" id="reg-password2" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
+        <input class="form-input" type="password" id="reg-password2" autocomplete="new-password" placeholder="Nhập lại mật khẩu">
       </label>
 
-      <label style="display: flex; gap: 8px; font-size: 13px; align-items: flex-start; cursor: pointer; color: var(--text-muted);">
-        <input type="checkbox" id="reg-terms" style="margin-top: 2px;">
+      <label class="au-check">
+        <input type="checkbox" id="reg-terms">
         <span>Tôi đồng ý <a href="policy.html#dieu-khoan" target="_blank" rel="noopener">điều khoản sử dụng</a> và <a href="policy.html#bao-mat" target="_blank" rel="noopener">chính sách bảo mật</a></span>
       </label>
 
-      <label style="display: flex; gap: 8px; font-size: 13px; align-items: flex-start; cursor: pointer; color: var(--text-muted);">
-        <input type="checkbox" id="reg-marketing" style="margin-top: 2px;">
+      <label class="au-check">
+        <input type="checkbox" id="reg-marketing">
         <span>Nhận email ưu đãi, phim mới từ Beta Cinemas (không bắt buộc, hủy bất cứ lúc nào)</span>
       </label>
 
-      <p id="register-error" role="alert" style="display: none; color: #dc2626; font-size: 14px; margin: 0;"></p>
-      <button class="btn-b" id="btn-register" data-on-click="handleAuthAction('register')">Tạo tài khoản</button>
+      <p id="register-error" role="alert" style="display: none; color: var(--color-danger); font-size: var(--fs-sm); margin: 0;"></p>
+      <button class="btn btn-primary btn-lg" id="btn-register" data-on-click="handleAuthAction('register')">Tạo tài khoản</button>
 
       <p class="text-muted" style="text-align: center;">
-        Đã có tài khoản? <a href="#" data-on-click="switchToView('login'); return false" style="color: var(--accent-gold); font-weight: 600;">Đăng nhập</a>
+        Đã có tài khoản? <a href="#" data-on-click="switchToView('login'); return false" style="color: var(--beta-navy); font-weight: 600;">Đăng nhập</a>
       </p>
     </section>
 
     <!-- FORM 3: QUÊN MẬT KHẨU -->
     <section class="card-box" id="view-forgot" aria-label="Quên mật khẩu" style="display: none;">
       <div>
-        <h1 style="font-size: 28px; font-weight: 800;">Quên mật khẩu</h1>
+        <h1>Quên mật khẩu</h1>
         <p class="text-muted" style="margin-top: 4px;">Nhập email đã đăng ký, chúng tôi sẽ gửi mã 6 số để đặt lại mật khẩu.</p>
       </div>
       <label class="form-field">
         Email
-        <input type="email" id="fg-email" autocomplete="email" placeholder="name@example.com">
+        <input class="form-input" type="email" id="fg-email" autocomplete="email" placeholder="name@example.com">
       </label>
-      <button class="btn-o" id="btn-send-code" type="button" data-on-click="sendResetCode()">Gửi mã</button>
+      <button class="btn btn-outline" id="btn-send-code" type="button" data-on-click="sendResetCode()">Gửi mã</button>
       <div id="fg-step2" style="display: none; flex-direction: column; gap: 14px;">
         <label class="form-field">
           Mã 6 số trong email
-          <input type="text" id="fg-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Nhập 6 chữ số">
+          <input class="form-input" type="text" id="fg-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Nhập 6 chữ số">
         </label>
         <label class="form-field">
           Mật khẩu mới (ít nhất 8 ký tự)
-          <input type="password" id="fg-pass" autocomplete="new-password" placeholder="Tạo mật khẩu mới" minlength="8">
+          <input class="form-input" type="password" id="fg-pass" autocomplete="new-password" placeholder="Tạo mật khẩu mới" minlength="8">
         </label>
-        <button class="btn-b" type="button" id="btn-reset" data-on-click="resetPassword()">Đặt lại mật khẩu & đăng nhập</button>
+        <button class="btn btn-primary btn-lg" type="button" id="btn-reset" data-on-click="resetPassword()">Đặt lại mật khẩu & đăng nhập</button>
       </div>
-      <p id="forgot-msg" role="status" style="display: none; font-size: 14px; margin: 0;"></p>
+      <p id="forgot-msg" role="status" style="display: none; font-size: var(--fs-sm); margin: 0;"></p>
       <p class="text-muted" style="text-align: center;">
-        Nhớ ra mật khẩu? <a href="#" data-on-click="switchToView('login'); return false" style="color: var(--accent-gold); font-weight: 600;">Đăng nhập</a>
+        Nhớ ra mật khẩu? <a href="#" data-on-click="switchToView('login'); return false" style="color: var(--beta-navy); font-weight: 600;">Đăng nhập</a>
       </p>
     </section>
 
+    </div>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->
@@ -352,15 +274,12 @@
                    style="height: 48px;">
             </a>
           </div>
-          <p style="font-size: 13px; color: #e0f2fe; line-height: 1.8; margin-bottom: 16px;">
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
             <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
             Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
-          <div>
-            <img loading="lazy" decoding="async" src="images/dathongbao.webp" alt="Đã Thông Báo Bộ Công Thương" style="height: 38px;">
-          </div>
         </div>
 
         <!-- Cột 2: Cụm Rạp Beta -->
@@ -394,16 +313,16 @@
         <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
           <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: 13px; color: #e0f2fe; margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
           <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Youtube</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
           </div>
 
           <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: #005198; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 800;">VietQR / SePay</span>
+            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
           </div>
         </div>
 
@@ -412,7 +331,7 @@
       <div class="footer-official-bottom">
         <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
         <div>
-          <a href="support.html" style="color: #ffd166; font-weight: 600;">Trung tâm trợ giúp 24/7</a>
+          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
         </div>
       </div>
     </div>

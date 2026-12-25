@@ -10,19 +10,22 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="images/icon-ticket.png">
   <style>
-    body { margin: 0; font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f8fafc; color: #0f172a; }
+    /* Trang mở khi mất mạng: chỉ dùng chữ và màu có sẵn trên máy */
+    body { margin: 0; font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; background: #e9f2fb; color: #04203d; }
     header { background: #005198; color: #fff; padding: 14px 16px; }
     header .in, main { max-width: 640px; margin: 0 auto; }
     header img { height: 36px; display: block; }
-    main { padding: 22px 16px 40px; }
-    h1 { font-size: 22px; color: #005198; margin: 0 0 6px; }
-    .lead { color: #475569; font-size: 14.5px; line-height: 1.6; margin: 0 0 18px; }
-    .t { display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; text-decoration: none; color: inherit; }
-    .t:hover, .t:focus-visible { border-color: #005198; }
-    .t b { color: #005198; font-size: 15.5px; }
-    .t small { display: block; color: #475569; margin-top: 4px; font-size: 13px; }
-    .net { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 99px; padding: 3px 10px; margin-bottom: 14px; }
-    .btn { display: inline-block; background: #005198; color: #fff; border-radius: 10px; padding: 11px 18px; text-decoration: none; font-weight: 700; font-size: 14px; }
+    :root { --radius-full: 99px; --fs-xs: 12px; --font-main: 'Be Vietnam Pro', system-ui, sans-serif; --white: #fff; --beta-navy: #005198; } /* biến mà nút đổi ngôn ngữ (lang.js) cần */
+    header .in { display: flex; align-items: center; justify-content: space-between; }
+    main { padding: 28px 16px 40px; }
+    h1 { font: 800 34px/1.1 Phudu, 'Be Vietnam Pro', system-ui, sans-serif; margin: 0 0 10px; }
+    .lead { color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px; }
+    .t { display: block; background: #fff; border-radius: 6px; padding: 18px; margin-bottom: 10px; text-decoration: none; color: inherit; }
+    .t:hover, .t:focus-visible { box-shadow: inset 0 0 0 2px #005198; }
+    .t b { color: #005198; font-size: 18px; }
+    .t small { display: block; color: #334155; margin-top: 4px; font-size: 14px; }
+    .net { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 4px; padding: 5px 10px; margin-bottom: 14px; }
+    .btn { display: inline-block; background: #005198; color: #fff; border-radius: 4px; padding: 13px 20px; text-decoration: none; font-weight: 700; font-size: 15px; }
   </style>
 </head>
 <body>

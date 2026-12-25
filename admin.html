@@ -616,7 +616,7 @@
       <div class="card">
         <h2>Hóa đơn điện tử <small id="inv-sub">khách yêu cầu → xuất CSV lập hóa đơn trên phần mềm nhà cung cấp → nhập số hóa đơn (khách nhận email)</small></h2>
         <div class="toolbar">
-          <select id="inv-status" data-on-change="loadInvoices()"><option value="PENDING">Chờ xuất</option><option value="ISSUED">Đã xuất</option><option value="NEEDS_ADJUST">Cần điều chỉnh</option><option value="ADJUSTED">Đã điều chỉnh</option><option value="CANCELLED">Đã hủy</option><option value="">Tất cả</option></select>
+          <select id="inv-status" aria-label="Lọc theo trạng thái hóa đơn" data-on-change="loadInvoices()"><option value="PENDING">Chờ xuất</option><option value="ISSUED">Đã xuất</option><option value="NEEDS_ADJUST">Cần điều chỉnh</option><option value="ADJUSTED">Đã điều chỉnh</option><option value="CANCELLED">Đã hủy</option><option value="">Tất cả</option></select>
           <button class="btn" data-on-click="downloadInvoices()"><i class="ph-tray-arrow-down" aria-hidden="true"></i> Xuất CSV</button>
           <button class="btn" data-perm="refund.pay" data-on-click="openDlg('invb-dlg')"><i class="ph-upload-simple" aria-hidden="true"></i> Nhập số hóa đơn hàng loạt</button>
         </div>
@@ -792,7 +792,7 @@
 
       <!-- Đợt 10: banner trang chủ -->
       <div class="card" data-dm="noi-dung">
-        <h2>Banner trang chủ <small>kích thước chuẩn 1702 × 621 px; chưa có banner nào đang hiển thị thì trang chủ dùng 3 ảnh mặc định</small></h2>
+        <h2>Banner trang chủ <small>kích thước chuẩn 1702 × 621 px; hiện dưới danh sách phim; chưa có banner nào đang hiển thị thì trang chủ dùng 2 ảnh mặc định</small></h2>
         <form class="form-grid" id="bn-form" data-on-submit="event.preventDefault(); saveBanner()" style="margin-bottom: 12px;">
           <input type="hidden" id="bn-id">
           <label>Tiêu đề (chữ thay thế cho ảnh)<input id="bn-title" required maxlength="120" placeholder="Thứ Ba vui vẻ – vé từ 40.000 đ"></label>

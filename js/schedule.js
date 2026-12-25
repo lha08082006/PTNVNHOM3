@@ -7,6 +7,7 @@ let currentDate = '';
 let today = '';
 const DAYS = 14;          // lịch mở bán 14 ngày (cron tự gia hạn mỗi ngày) – dải ngày khớp dữ liệu thật
 let CINEMAS = [];
+let partFilter = params.get('buoi') || '';   // lọc theo buổi: Sáng, Chiều, Tối (Đợt E)
 let fmtFilter = '';        // lọc định dạng (2D, 3D, phụ đề, lồng tiếng…)
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const favs = () => store.get('BETA_FAV_CINEMAS') || [];
@@ -19,8 +20,10 @@ function renderCinemaSelect() {
   sel.innerHTML = sorted.map(x => `<option value="${esc(x.id)}" ${x.id === currentCinema ? 'selected' : ''}>${f.includes(x.id) ? '★ ' : ''}${esc(x.name)}${x.city ? ' (' + esc(x.city) + ')' : ''}</option>`).join('');
   const on = f.includes(currentCinema);
   const b = document.getElementById('btn-fav');
-  b.textContent = on ? '★ Rạp yêu thích' : '☆ Lưu rạp yêu thích';
+  b.querySelector('span').textContent = on ? 'Rạp yêu thích' : 'Lưu rạp yêu thích';
   b.setAttribute('aria-pressed', String(on));
+  const c = CINEMAS.find(x => x.id === currentCinema);
+  document.getElementById('sch-cinema').textContent = c ? [c.name, c.city].filter(Boolean).join(', ') : '';
 }
 function toggleFavorite() {
   const f = favs();
@@ -42,7 +45,14 @@ function findNearest() {
     renderCinemaSelect();
   }, (e) => { msg.textContent = e.code === 1 ? 'Bạn chưa cho phép truy cập vị trí.' : 'Không lấy được vị trí, vui lòng chọn rạp thủ công.'; }, { timeout: 10000, maximumAge: 600000 });
 }
-function setFormat(f) { fmtFilter = f; loadShowtimes(); }
+function setFormat(f) { fmtFilter = f; drawShowtimes(); }
+function setPart(p) {
+  partFilter = p;
+  const u = new URL(location.href);
+  if (p) u.searchParams.set('buoi', p); else u.searchParams.delete('buoi');
+  history.replaceState(null, '', u);
+  drawShowtimes();
+}
 
 function addDays(date, n) {
   const [y, m, d] = date.split('-').map(Number);
@@ -51,35 +61,9 @@ function addDays(date, n) {
 }
 
 function renderDateBar() {
-  const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const bar = document.getElementById('official-date-bar');
-  bar.innerHTML = '';
-  for (let i = 0; i < DAYS; i++) {
-    const date = addDays(today, i);
-    const [, m, d] = date.split('-');
-    const dow = DOW[new Date(date + 'T00:00:00Z').getUTCDay()];
-    const item = document.createElement('div');
-    item.className = 'date-item-official' + (date === currentDate ? ' active' : '');
-    item.onclick = () => { currentDate = date; renderDateBar(); loadShowtimes(); };
-    item.innerHTML = `<span class="d-number">${d}</span><span class="d-sub">/${m} - ${i === 0 ? 'Hôm nay' : dow}</span>`;
-    bar.appendChild(item);
-  }
-  const act = bar.querySelector('.active');
-  if (act) bar.scrollLeft = Math.max(0, act.offsetLeft - bar.offsetLeft - 60);
-  updateDateNav();
+  const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i));
+  Pay.dayStrip(document.getElementById('sch-days'), days, currentDate, today, (d) => { currentDate = d; renderDateBar(); loadShowtimes(); });
 }
-function updateDateNav() {
-  const bar = document.getElementById('official-date-bar');
-  const max = bar.scrollWidth - bar.clientWidth;
-  document.querySelector('.dbar-nav.prev').classList.toggle('show', bar.scrollLeft > 4);
-  document.querySelector('.dbar-nav.next').classList.toggle('show', bar.scrollLeft < max - 4);
-}
-function scrollDates(dir) {
-  const bar = document.getElementById('official-date-bar');
-  bar.scrollBy({ left: dir * Math.max(200, bar.clientWidth * 0.7), behavior: 'smooth' });
-}
-document.getElementById('official-date-bar').addEventListener('scroll', () => updateDateNav(), { passive: true });
-window.addEventListener('resize', () => updateDateNav());
 
 function changeCinema(id) {
   currentCinema = id;
@@ -91,59 +75,69 @@ function changeCinema(id) {
   loadShowtimes();
 }
 
+let loadNo = 0;   // khách đổi rạp hoặc ngày nhanh: chỉ hiện kết quả của lần chọn cuối
 async function loadShowtimes() {
-  const list = document.getElementById('sch-list');
-  list.innerHTML = '<p style="padding: 30px 0; text-align: center; color: #64748b;">Đang tải lịch chiếu...</p>';
+  const no = ++loadNo;
+  const list = document.getElementById('sch-list'), count = document.getElementById('sch-count');
+  list.innerHTML = Pay.skel('rows', 4, 'Đang tải lịch chiếu…');
+  count.textContent = '';
   try {
     const r = await Pay.catalog('showtimes', { cinema: currentCinema, date: currentDate });
-    const formats = [...new Set(r.showtimes.map(s => s.format))].sort();
-    if (fmtFilter && !formats.includes(fmtFilter)) fmtFilter = '';
-    document.getElementById('fmt-chips').innerHTML = formats.length > 1 ? ['', ...formats].map(f =>
-      `<button type="button" class="btn btn-sm ${fmtFilter === f ? 'btn-primary' : 'btn-outline'}" aria-pressed="${fmtFilter === f}" data-on-click="setFormat('${esc(f)}')">${f ? esc(f) : 'Tất cả định dạng'}</button>`).join('') : '';
-    const byMovie = {};
-    r.showtimes.filter(st => !fmtFilter || st.format === fmtFilter).forEach(st => { (byMovie[st.movie_key] = byMovie[st.movie_key] || []).push(st); });
-    const keys = Object.keys(byMovie);
-    if (!keys.length) {
-      list.innerHTML = '<p style="padding: 40px 0; text-align: center; color: #64748b;">Rạp chưa có suất chiếu nào trong ngày này. Vui lòng chọn ngày khác.</p>';
-      return;
-    }
-    list.innerHTML = keys.map((k, i) => {
-      const sts = byMovie[k];
-      const m = sts[0].movie;
-      const byFormat = {};
-      sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-      return `<div class="sch-movie-row">
-            <a class="sch-poster-box" href="phim/${encodeURIComponent(k)}">
-              ${m.age ? `<span class="age-badge-corner">${esc(m.age)}</span>` : ''}
-              <img ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="${esc(m.title)}" data-fallback="images/400x633-145627-230926-40.jpg">
-            </a>
-            <div class="sch-movie-details">
-              <h2 class="sch-movie-title">${esc(m.shortTitle || m.title)}</h2>
-              <div class="sch-movie-meta-tags">
-                ${m.meta ? `<span><span style="color: #03599d;"><i class=ph-tag aria-hidden=true></i></span> ${esc(m.meta.split('·')[0].trim())}</span>` : ''}
-                ${m.duration_min ? `<span><span style="color: #03599d;"><i class=ph-timer aria-hidden=true></i></span> ${m.duration_min} phút</span>` : ''}
-              </div>
-              ${Object.entries(byFormat).map(([fmt, list]) => `
-                <div class="sch-format-title">${esc(fmt)}${(() => { const p = list.map(s => s.prices && s.prices.standard).filter(Boolean); return p.length ? `<span class="from">· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''; })()}</div>
-                <div class="sch-slots-grid">
-                  ${list.map(st => st.seats_free > 0 ? `
-                    <a href="seats.html?showtime=${encodeURIComponent(st.id)}" class="sch-slot-card${st.late ? ' late' : ''}" title="${esc(st.time + (st.end_time ? ' – kết thúc khoảng ' + st.end_time : '') + ' · ' + st.room + ' · vé từ ' + Pay.vnd(st.prices.standard))}">
-                      <span class="sch-slot-time">${st.time}</span>
-                      ${st.late ? `<span class="sch-slot-date">${esc(st.date_label.split(' ')[1])}</span>` : ''}
-                      ${st.end_time ? `<span class="sch-slot-end">→ ${st.end_time}</span>` : ''}
-                      <span class="sch-slot-seats${st.seats_free <= 10 ? ' low' : ''}">${st.seats_free <= 10 ? 'Sắp hết · ' + st.seats_free : 'Còn ' + st.seats_free + ' ghế'}</span>
-                    </a>` : `
-                    <span class="sch-slot-card" style="opacity: .5; cursor: not-allowed;">
-                      <span class="sch-slot-time">${st.time}</span>
-                      <span class="sch-slot-seats">Hết vé</span>
-                    </span>`).join('')}
-                </div>`).join('')}
-            </div>
-          </div>`;
-    }).join('');
+    if (no !== loadNo) return;
+    SHOWS = r.showtimes;
+    drawShowtimes();
   } catch (e) {
-    list.innerHTML = `<p style="padding: 40px 0; text-align: center; color: #dc2626;">Không tải được lịch chiếu (${esc(e.message)}). Vui lòng thử lại.</p>`;
+    if (no !== loadNo) return;
+    SHOWS = [];
+    document.getElementById('part-chips').innerHTML = document.getElementById('fmt-chips').innerHTML = '';
+    list.innerHTML = `<p class="m">Không tải được lịch chiếu (${esc(e.message)}). <button type="button" class="btn btn-sm" data-on-click="loadShowtimes()">Thử lại</button></p>`;
   }
+}
+
+let SHOWS = [];
+const PARTS = [['Sáng', 'trước 12:00'], ['Chiều', '12:00 đến 18:00'], ['Tối', 'từ 18:00']];
+function drawShowtimes() {
+  const list = document.getElementById('sch-list'), count = document.getElementById('sch-count');
+  const formats = [...new Set(SHOWS.map(s => s.format))].sort();
+  if (fmtFilter && !formats.includes(fmtFilter)) fmtFilter = '';
+  document.getElementById('fmt-chips').innerHTML = formats.length > 1 ? ['', ...formats].map(f =>
+    `<button type="button" class="chip" aria-pressed="${fmtFilter === f}" data-on-click="setFormat('${esc(f)}')">${f ? esc(f) : 'Tất cả định dạng'}</button>`).join('') : '';
+  const inFmt = SHOWS.filter(st => !fmtFilter || st.format === fmtFilter);
+  const has = (p) => inFmt.filter(st => Pay.partOfDay(st.time) === p).length;
+  if (partFilter && !PARTS.some(([p]) => p === partFilter)) partFilter = '';
+  document.getElementById('part-chips').innerHTML = !SHOWS.length ? '' : [['', ''], ...PARTS].map(([p, note]) =>
+    `<button type="button" class="chip" aria-pressed="${partFilter === p}" ${p ? `title="${note}"` : ''} ${p && !has(p) && partFilter !== p ? 'disabled' : ''} data-on-click="setPart('${p}')">${p || 'Cả ngày'}</button>`).join('');
+  const shows = inFmt.filter(st => !partFilter || Pay.partOfDay(st.time) === partFilter);
+  const byMovie = {};
+  shows.forEach(st => { (byMovie[st.movie_key] = byMovie[st.movie_key] || []).push(st); });
+  const keys = Object.keys(byMovie);
+  if (!keys.length) {
+    count.textContent = '';
+    list.innerHTML = SHOWS.length ? '<div class="sch-none"><p>Không còn suất nào hợp với bộ lọc.</p><button type="button" class="btn" data-on-click="clearFilters()">Xem cả ngày</button></div>'
+      : '<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn" data-on-click="nextDay()">Xem ngày kế tiếp</button></div>';
+    return;
+  }
+  count.innerHTML = `<span>${keys.length} phim</span> · <span>${shows.length} suất chiếu</span>`;
+  list.innerHTML = keys.map((k, i) => {
+    const sts = byMovie[k], m = sts[0].movie, detail = 'phim/' + encodeURIComponent(k);
+    const byFormat = {};
+    sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
+    return `<article class="sch-card">
+      <a class="sch-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img ${i < 4 ? '' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="" width="400" height="633" data-fallback="images/400x633-145627-230926-40.jpg">${Pay.ageBadge(m.age)}</a>
+      <div><h2><a href="${detail}">${esc(m.title)}</a></h2>
+        <p class="sch-meta">${m.meta ? `<span>${esc(m.meta.split('·')[0].trim())}</span>` : ''}${m.duration_min ? ` · <span>${m.duration_min} phút</span>` : ''}</p></div>
+      <div class="sch-times">${Object.entries(byFormat).map(([fmt, x]) => {
+        const p = x.map(s => s.prices && s.prices.standard).filter(Boolean);
+        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots">${Pay.slots(x)}</div>`;
+      }).join('')}</div>
+    </article>`;
+  }).join('');
+}
+function clearFilters() { fmtFilter = ''; setPart(''); }
+function nextDay() {
+  const d = addDays(currentDate, 1);
+  if (d > addDays(today, DAYS - 1)) return;
+  currentDate = d; renderDateBar(); loadShowtimes();
 }
 
 (async function init() {
@@ -157,6 +151,6 @@ async function loadShowtimes() {
     renderDateBar();
     await loadShowtimes();
   } catch (e) {
-    document.getElementById('sch-list').innerHTML = `<p style="padding: 40px 0; text-align: center; color: #dc2626;">Không tải được dữ liệu rạp (${esc(e.message)}).</p>`;
+    document.getElementById('sch-list').innerHTML = `<p class="m">Không tải được dữ liệu rạp (${esc(e.message)}). <button type="button" class="btn btn-sm" data-on-click="location.reload()">Thử lại</button></p>`;
   }
 })();

@@ -121,7 +121,7 @@ function simulateBotResponse(text) {
   typingRow.className = 'msg-row bot';
   typingRow.innerHTML = `
         <img loading="lazy" decoding="async" src="images/betabot-avatar.webp" alt="Bot" class="msg-avatar" data-fallback="images/logo-official.png">
-        <div class="bot-bubble" style="font-style: italic; color: #64748b;">
+        <div class="bot-bubble" style="font-style: italic; color: var(--slate-600);">
           BetaBot đang xử lý dữ liệu...
         </div>
       `;
@@ -146,7 +146,7 @@ function simulateBotResponse(text) {
       appendBotMessage(`
             <p>Để tra cứu vé nhanh, bạn có thể nhập Mã đơn hàng (BC...) hoặc Số điện thoại mua vé vào ô tra cứu tại trang Hỗ Trợ, hoặc nhấn nút bên dưới:</p>
             <div style="margin-top: 10px;">
-              <a href="support.html" class="btn btn-primary btn-sm" style="display:inline-block; font-size:12.5px;">Tra Cứu Vé Tại Support Hub →</a>
+              <a href="support.html" class="btn btn-primary btn-sm">Tra Cứu Vé Tại Support Hub →</a>
             </div>
           `);
     } else {
@@ -189,12 +189,12 @@ function triggerQuickAction(action) {
         const m = Pay.getMovie(o.movie_key);
         appendBotMessage(`
             <p>Thông tin vé xem phim gần nhất của bạn:</p>
-            <div class="form-subcard" style="border-left: 4px solid #047857;">
-              <div style="font-weight: 800; color: #005198;">ĐƠN HÀNG #${o.code}</div>
-              <div style="font-size: 13px;">Phim: <strong>${m.title}</strong></div>
-              <div style="font-size: 13px;">Ghế: <strong>${(o.seats || []).join(', ')}</strong> • Suất: <strong>${o.show_time} (${o.show_date})</strong></div>
-              <div style="font-size: 13px; color: #c94200; font-weight: 800;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
-              <a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-primary btn-sm" style="text-align:center; margin-top: 6px;">Xem Vé Điện Tử (Barcode) →</a>
+            <div class="form-subcard" style="border-left: 4px solid var(--color-success);">
+              <div style="font-weight: 800; color: var(--beta-navy);">ĐƠN HÀNG #${o.code}</div>
+              <div style="font-size: var(--fs-sm);">Phim: <strong>${m.title}</strong></div>
+              <div style="font-size: var(--fs-sm);">Ghế: <strong>${(o.seats || []).join(', ')}</strong> • Suất: <strong>${o.show_time} (${o.show_date})</strong></div>
+              <div style="font-size: var(--fs-sm); color: var(--beta-orange); font-weight: 800;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
+              <a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-primary btn-sm" style="margin-top: 6px;">Xem Vé Điện Tử (Barcode) →</a>
             </div>`);
       } catch (e) {
         appendBotMessage('Chưa tra cứu được vé: ' + e.message);
@@ -211,27 +211,27 @@ function renderReconcileFlow() {
   const defaultTx = currentActiveOrder ? ('FT' + currentActiveOrder.code.replace(/\D/g, '').slice(-8)) : '';
 
   appendBotMessage(`
-        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:#005198; font-family:monospace;">#${codeVal}</span>:</strong></p>
+        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:var(--beta-navy); font-family:monospace;">#${codeVal}</span>:</strong></p>
         <div class="form-subcard" id="form-reconcile-box">
           <label class="chat-field">
             Mã giao dịch ngân hàng (Mã FT... / Mã tham chiếu / Ký hiệu chuẩn chi)
-            <input type="text" class="chat-input-text" id="recon-txid" value="${defaultTx}" placeholder="VD: FT2610279854">
+            <input type="text" class="form-input" id="recon-txid" value="${defaultTx}" placeholder="VD: FT2610279854">
           </label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <label class="chat-field">
               Số tiền đã trừ (VNĐ)
-              <input type="text" class="chat-input-text" id="recon-amount" value="${amountVal}" placeholder="VD: 150.000">
+              <input type="text" class="form-input" id="recon-amount" value="${amountVal}" placeholder="VD: 150.000">
             </label>
             <label class="chat-field">
               Ngày giao dịch
-              <input type="text" class="chat-input-text" id="recon-date" value="${dateVal}">
+              <input type="text" class="form-input" id="recon-date" value="${dateVal}">
             </label>
           </div>
           <label class="chat-field">
             Mã đặt vé cần đối soát
-            <input type="text" class="chat-input-text" id="recon-phone" value="${codeVal}" readonly style="background:#f8fafc; font-weight:700; color:#005198;">
+            <input type="text" class="form-input" id="recon-phone" value="${codeVal}" readonly style="background:var(--slate-50); font-weight:700;">
           </label>
-          <button class="btn btn-primary btn-sm" data-on-click="submitReconcile()" style="background:#c53030; border:none; padding: 10px; font-weight: 800; border-radius: 8px;">
+          <button class="btn btn-primary btn-sm" data-on-click="submitReconcile()">
             Kiểm Tra Đối Soát Cho Đơn #${codeVal} Ngay
           </button>
         </div>
@@ -261,22 +261,22 @@ async function submitReconcile() {
       setTimeout(() => {
         appendBotMessage(`
               <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-                <span style="color: #047857; font-size: 20px;"><i class=ph-check aria-hidden=true></i></span>
-                <strong style="font-size: 15px; color: #005198;">ĐỐI SOÁT THÀNH CÔNG - ĐÃ CẤP VÉ!</strong>
+                <span style="color: var(--color-success); font-size: var(--fs-lg);"><i class=ph-check aria-hidden=true></i></span>
+                <strong style="font-size: var(--fs-md); color: var(--beta-navy);">ĐỐI SOÁT THÀNH CÔNG - ĐÃ CẤP VÉ!</strong>
               </div>
-              <div class="form-subcard" style="border-left: 4px solid #047857;">
-                <p style="font-size: 13px; color: #334155; margin-bottom: 8px;">
+              <div class="form-subcard" style="border-left: 4px solid var(--color-success);">
+                <p style="font-size: var(--fs-sm); color: var(--slate-700); margin-bottom: 8px;">
                   ${res.message}
                 </p>
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom: 4px;">
-                  <span style="color:#64748b;">Mã đơn hàng:</span>
-                  <strong style="color: #005198;">#${res.code}</strong>
+                <div style="display:flex; justify-content:space-between; font-size:var(--fs-sm); margin-bottom: 4px;">
+                  <span style="color:var(--slate-600);">Mã đơn hàng:</span>
+                  <strong style="color: var(--beta-navy);">#${res.code}</strong>
                 </div>
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom: 8px;">
-                  <span style="color:#64748b;">Mã GD ngân hàng:</span>
+                <div style="display:flex; justify-content:space-between; font-size:var(--fs-sm); margin-bottom: 8px;">
+                  <span style="color:var(--slate-600);">Mã GD ngân hàng:</span>
                   <strong style="font-family:monospace;">${txid}</strong>
                 </div>
-                <a href="${res.ticket_url || 'ticket.html?order=' + res.code}" class="btn btn-primary btn-sm" style="background:#047857; border:none; width:100%; text-align:center; font-weight:800; display:block;">
+                <a href="${res.ticket_url || 'ticket.html?order=' + res.code}" class="btn btn-success btn-sm" style="width: 100%;">
                   <i class=ph-ticket aria-hidden=true></i> Mở Vé Xem Phim Ngay →
                 </a>
               </div>
@@ -289,14 +289,14 @@ async function submitReconcile() {
       setTimeout(() => {
         appendBotMessage(`
               <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-                <span style="color: #b45309; font-size: 20px;"><i class=ph-warning aria-hidden=true></i></span>
-                <strong style="font-size: 15px; color: #b45309;">GIAO DỊCH QUÁ HẠN GIỮ GHẾ</strong>
+                <span style="color: var(--color-warning); font-size: var(--fs-lg);"><i class=ph-warning aria-hidden=true></i></span>
+                <strong style="font-size: var(--fs-md); color: var(--color-warning);">GIAO DỊCH QUÁ HẠN GIỮ GHẾ</strong>
               </div>
-              <div class="form-subcard" style="border-left: 4px solid #f59e0b;">
-                <p style="font-size: 13px; color: #334155; margin-bottom: 8px;">
+              <div class="form-subcard" style="border-left: 4px solid var(--color-warning-line);">
+                <p style="font-size: var(--fs-sm); color: var(--slate-700); margin-bottom: 8px;">
                   ${res.message}
                 </p>
-                <a href="${res.refund_url || 'refund.html?order=' + res.code}" class="btn btn-primary btn-sm" style="background:#f59e0b; border:none; width:100%; text-align:center; font-weight:800; display:block;">
+                <a href="${res.refund_url || 'refund.html?order=' + res.code}" class="btn btn-secondary btn-sm" style="width: 100%;">
                   <i class=ph-money-wavy aria-hidden=true></i> Nhận Lại Tiền Hoàn 100% Ngay →
                 </a>
               </div>
@@ -309,18 +309,18 @@ async function submitReconcile() {
     setTimeout(() => {
       appendBotMessage(`
             <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-              <span style="color: #4f46e5; font-size: 20px;"><i class=ph-note-pencil aria-hidden=true></i></span>
-              <strong style="font-size: 15px; color: #4338ca;">ĐÃ TẠO PHIẾU KHIẾU NẠI CSKH</strong>
+              <span style="color: var(--beta-navy); font-size: var(--fs-lg);"><i class=ph-note-pencil aria-hidden=true></i></span>
+              <strong style="font-size: var(--fs-md); color: var(--beta-navy);">ĐÃ TẠO PHIẾU KHIẾU NẠI CSKH</strong>
             </div>
-            <div class="form-subcard" style="border-left: 4px solid #6366f1;">
-              <p style="font-size: 13px; color: #334155; margin-bottom: 8px;">
+            <div class="form-subcard" style="border-left: 4px solid var(--beta-navy);">
+              <p style="font-size: var(--fs-sm); color: var(--slate-700); margin-bottom: 8px;">
                 ${res.message}
               </p>
-              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom: 4px;">
-                <span style="color:#64748b;">Mã hồ sơ:</span>
-                <strong style="color: #4338ca;">#${res.complaint_code || ''}</strong>
+              <div style="display:flex; justify-content:space-between; font-size:var(--fs-sm); margin-bottom: 4px;">
+                <span style="color:var(--slate-600);">Mã hồ sơ:</span>
+                <strong style="color: var(--beta-navy);">#${res.complaint_code || ''}</strong>
               </div>
-              <div style="font-size: 12px; color: #64748b; margin-top: 6px;">
+              <div style="font-size: var(--fs-xs); color: var(--slate-600); margin-top: 6px;">
                 Bộ phận kiểm soát ngân hàng đang rà soát sao kê. Bạn có thể tra cứu trạng thái bất kỳ lúc nào.
               </div>
             </div>
@@ -331,7 +331,7 @@ async function submitReconcile() {
     // Fallback UI nếu có sự cố
     setTimeout(() => {
       appendBotMessage(`
-            <div style="color: #b91c1c; font-size: 13.5px;">
+            <div style="color: var(--color-danger); font-size: var(--fs-sm);">
               <i class=ph-warning aria-hidden=true></i> Không thể kết nối cổng đối soát: ${err.message}. Vui lòng thử lại hoặc gửi yêu cầu ở Trung tâm hỗ trợ.
             </div>
           `);
@@ -373,62 +373,62 @@ async function renderRefundTracker(code) {
     : r.needs_form ? 'Bạn cần khai tài khoản nhận hoàn để nhân viên chuyển tiền: <a href="refund.html?order=' + encodeURIComponent(code) + '">mở form hoàn tiền</a>.'
     : 'Nhân viên đang xử lý hồ sơ hoàn tiền thủ công; bạn sẽ nhận email khi có kết quả.';
   appendBotMessage(`
-        <strong style="font-size: 15px; color: #005198;">TIẾN ĐỘ HOÀN TIỀN</strong>
+        <strong style="font-size: var(--fs-md); color: var(--beta-navy);">TIẾN ĐỘ HOÀN TIỀN</strong>
         <div class="form-subcard" style="margin-top: 8px;">
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px;"><span style="color:#475569;">Đơn hàng:</span><strong style="color:#005198; font-family:monospace;">#${escapeHtml(code)}</strong></div>
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Hồ sơ hoàn:</span><strong style="font-family:monospace;">${escapeHtml(r.code || '')}</strong></div>
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Số tiền hoàn:</span><strong style="color:#c94200; font-size:15px;">${vnd(r.amount)}</strong></div>
-          ${r.reason_label ? `<div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Lý do:</span><strong style="text-align: right;">${escapeHtml(r.reason_label)}</strong></div>` : ''}
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:13px; margin-top:4px;"><span style="color:#475569;">Trạng thái:</span><strong style="text-align: right;">${r.counter_method && r.status !== 'DONE' ? 'Chờ bạn nhận lại tiền tại quầy' : escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm);"><span style="color:var(--slate-600);">Đơn hàng:</span><strong style="color:var(--beta-navy); font-family:monospace;">#${escapeHtml(code)}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Hồ sơ hoàn:</span><strong style="font-family:monospace;">${escapeHtml(r.code || '')}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Số tiền hoàn:</span><strong style="color:var(--beta-orange); font-size:var(--fs-md);">${vnd(r.amount)}</strong></div>
+          ${r.reason_label ? `<div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Lý do:</span><strong style="text-align: right;">${escapeHtml(r.reason_label)}</strong></div>` : ''}
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Trạng thái:</span><strong style="text-align: right;">${r.counter_method && r.status !== 'DONE' ? 'Chờ bạn nhận lại tiền tại quầy' : escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
           <div style="margin-top: 10px;"><div class="chat-stepper">${steps.map(s => `
             <div class="chat-step-item"><div class="chat-step-bar ${s.done ? 'done' : ''}"></div>
-              <div style="font-size: 12px; font-weight: 700; color: ${s.done ? '#047857' : '#475569'};">${escapeHtml(s.label || '')}</div></div>`).join('')}</div></div>
-          <p style="font-size: 13px; color: #334155; margin: 10px 0 0;">${note}</p>
+              <div style="font-size: var(--fs-xs); font-weight: 700; color: ${s.done ? 'var(--color-success)' : 'var(--slate-600)'};">${escapeHtml(s.label || '')}</div></div>`).join('')}</div></div>
+          <p style="font-size: var(--fs-sm); color: var(--slate-700); margin: 10px 0 0;">${note}</p>
         </div>
-        <a href="refund-track.html?order=${encodeURIComponent(code)}" class="btn btn-primary btn-sm" style="display:inline-block; margin-top: 10px; font-size: 12.5px;">Xem chi tiết hồ sơ hoàn tiền</a>
+        <a href="refund-track.html?order=${encodeURIComponent(code)}" class="btn btn-primary btn-sm" style="margin-top: 10px;">Xem chi tiết hồ sơ hoàn tiền</a>
       `);
 }
 
 function renderComplaintFlow() {
   appendBotMessage(`
         <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-          <span style="color: #f59e0b; font-size: 16px;"><i class=ph-warning aria-hidden=true></i></span>
-          <strong style="font-size: 14.5px;">KHIẾU NẠI SỰ CỐ THANH TOÁN 24H</strong>
+          <span style="color: var(--color-warning); font-size: var(--fs-md);"><i class=ph-warning aria-hidden=true></i></span>
+          <strong style="font-size: var(--fs-sm);">KHIẾU NẠI SỰ CỐ THANH TOÁN 24H</strong>
         </div>
-        <p style="font-size: 12px; color: #64748b; margin-bottom: 8px;">
+        <p style="font-size: var(--fs-xs); color: var(--slate-600); margin-bottom: 8px;">
           Hạn khiếu nại trong vòng 24 giờ kể từ lúc chuyển khoản · <strong>Còn 14 giờ 25 phút</strong>
         </p>
         <div class="form-subcard" role="form">
           <label class="chat-field">
             Mã đặt vé hoặc mã đơn
-            <input type="text" class="chat-input-text" id="comp-order-code" value="${currentActiveOrder ? currentActiveOrder.code : ''}" readonly style="background:#f8fafc; font-weight:700; color:#005198;">
+            <input type="text" class="form-input" id="comp-order-code" value="${currentActiveOrder ? currentActiveOrder.code : ''}" readonly style="background:var(--slate-50); font-weight:700;">
           </label>
           <label class="chat-field">
             Số điện thoại liên hệ
-            <input type="text" class="chat-input-text" id="comp-phone" value="${currentActiveOrder ? currentActiveOrder.customerPhone : ''}">
+            <input type="text" class="form-input" id="comp-phone" value="${currentActiveOrder ? currentActiveOrder.customerPhone : ''}">
           </label>
           <label class="chat-field">
             Mã giao dịch ngân hàng
-            <input type="text" class="chat-input-text" id="comp-txid" value="${currentActiveOrder ? ('FT' + currentActiveOrder.code.replace(/\D/g, '').slice(-8)) : ''}">
+            <input type="text" class="form-input" id="comp-txid" value="${currentActiveOrder ? ('FT' + currentActiveOrder.code.replace(/\D/g, '').slice(-8)) : ''}">
           </label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <label class="chat-field">
               Số tiền đơn hàng
-              <input type="text" class="chat-input-text" id="comp-amount" value="${currentActiveOrder ? (new Intl.NumberFormat('vi-VN').format(currentActiveOrder.total) + ' đ') : ''}">
+              <input type="text" class="form-input" id="comp-amount" value="${currentActiveOrder ? (new Intl.NumberFormat('vi-VN').format(currentActiveOrder.total) + ' đ') : ''}">
             </label>
             <label class="chat-field">
               Giờ chuyển
-              <input type="text" class="chat-input-text" id="comp-time" value="${currentActiveOrder ? (currentActiveOrder.time || '18:30') : ''}">
+              <input type="text" class="form-input" id="comp-time" value="${currentActiveOrder ? (currentActiveOrder.time || '18:30') : ''}">
             </label>
           </div>
           <label class="chat-field">
             Mô tả sự cố chi tiết
-            <textarea id="comp-desc" style="min-height:70px; border-radius:8px; border:1px solid #cbd5e1; padding:8px 12px; font-family:inherit; font-size:13px;">Tôi chuyển khoản VietQR thanh toán cho đơn hàng #${currentActiveOrder ? currentActiveOrder.code : ''} phim ${currentActiveOrder ? currentActiveOrder.movieTitle : ''} (${currentActiveOrder ? (new Intl.NumberFormat('vi-VN').format(currentActiveOrder.total) + ' đ') : ''}) nhưng chưa được duyệt vé.</textarea>
+            <textarea class="form-input" id="comp-desc">Tôi chuyển khoản VietQR thanh toán cho đơn hàng #${currentActiveOrder ? currentActiveOrder.code : ''} phim ${currentActiveOrder ? currentActiveOrder.movieTitle : ''} (${currentActiveOrder ? (new Intl.NumberFormat('vi-VN').format(currentActiveOrder.total) + ' đ') : ''}) nhưng chưa được duyệt vé.</textarea>
           </label>
-          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:var(--fs-xs); cursor:pointer;">
             <input type="checkbox" checked style="width:16px; height:16px;"> Tôi xác nhận các thông tin trên là chính xác
           </label>
-          <button class="btn btn-primary btn-sm" data-on-click="submitComplaint()" style="background:#c53030; border:none; padding:10px; font-weight:800; border-radius:8px;">
+          <button class="btn btn-primary btn-sm" data-on-click="submitComplaint()">
             Gửi Khiếu Nại Cho Đơn #${currentActiveOrder ? currentActiveOrder.code : ''} Ngay
           </button>
         </div>
@@ -451,9 +451,9 @@ async function submitComplaint() {
     const esc = (x) => String(x || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
     appendBotMessage(`
           <div style="text-align: center; padding: 10px 0;">
-            <div style="font-size: 28px; margin-bottom: 6px;"><i class=ph-confetti aria-hidden=true></i></div>
-            <strong style="color: #047857; font-size: 15px;">ĐÃ TIẾP NHẬN KHIẾU NẠI THÀNH CÔNG!</strong>
-            <p style="font-size: 13px; color: #475569; margin: 6px 0 10px;">
+            <div style="font-size: var(--fs-xl); margin-bottom: 6px;"><i class=ph-confetti aria-hidden=true></i></div>
+            <strong style="color: var(--color-success); font-size: var(--fs-md);">ĐÃ TIẾP NHẬN KHIẾU NẠI THÀNH CÔNG!</strong>
+            <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 6px 0 10px;">
               Mã hồ sơ: <strong>#${esc(r.ticket_code)}</strong> · Trạng thái đơn: <strong>${esc(r.status_label)}</strong>.<br>
               Hệ thống đã tra cứu lại cổng thanh toán ngay; CSKH sẽ liên hệ số <strong>${esc(val('comp-phone') || r.phone)}</strong> nếu cần thêm thông tin.
             </p>
@@ -509,41 +509,41 @@ function renderOrderContextGreeting(order) {
   setTimeout(() => {
     appendBotMessage(`
           <p>Xin chào! Mình là <strong>BetaBot</strong>. Mình đã nhận được yêu cầu <strong>báo cáo sự cố thanh toán</strong> cho đơn hàng sau từ lịch sử đặt vé của bạn:</p>
-          <div class="form-subcard" style="border-left: 4px solid #3b82f6; background: #f8fafc; padding: 14px 16px; margin: 10px 0;">
+          <div class="form-subcard" style="border-left: 4px solid var(--beta-navy); background: var(--slate-50); padding: 14px 16px; margin: 10px 0;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
               <div>
-                <span class="badge" style="background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 4px;">
+                <span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-size: var(--fs-xs); font-weight: 800; padding: 3px 8px; border-radius: var(--radius-sm);">
                   <i class=ph-hourglass-medium aria-hidden=true></i> ĐÃ TIẾP NHẬN BÁO CÁO - ĐANG XỬ LÝ HOÀN TIỀN
                 </span>
-                <h4 style="font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 6px;">${order.movieTitle}</h4>
+                <h4 style="font-size: var(--fs-md); font-weight: 800; color: var(--slate-900); margin-top: 6px;">${order.movieTitle}</h4>
               </div>
               <div style="text-align: right;">
-                <div style="font-size: 12px; color: #64748b;">Mã đơn hàng:</div>
-                <strong style="font-family: monospace; font-size: 15px; color: #005198;">${order.code}</strong>
+                <div style="font-size: var(--fs-xs); color: var(--slate-600);">Mã đơn hàng:</div>
+                <strong style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-navy);">${order.code}</strong>
               </div>
             </div>
 
-            <div style="font-size: 13px; color: #475569; line-height: 1.6; margin-bottom: 12px; background: white; padding: 10px 12px; border-radius: 8px; border: 1px solid #f1f5f9;">
+            <div style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6; margin-bottom: 12px; background: white; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--slate-100);">
               <i class=ph-map-pin aria-hidden=true></i> Rạp: <strong>${order.cinema}</strong><br>
               <i class=ph-clock aria-hidden=true></i> Suất chiếu: <strong>${order.showtime}</strong><br>
               <i class=ph-armchair aria-hidden=true></i> Ghế: <strong>${order.seats}</strong><br>
-              <i class=ph-coins aria-hidden=true></i> Số tiền đơn hàng: <strong style="color: #c94200; font-size: 14px;">${new Intl.NumberFormat('vi-VN').format(order.total)} đ</strong><br>
-              <i class=ph-hourglass-medium aria-hidden=true></i> Tình trạng: <span style="font-weight: 700; color: #2563eb;">${order.statusText}</span>
+              <i class=ph-coins aria-hidden=true></i> Số tiền đơn hàng: <strong style="color: var(--beta-orange); font-size: var(--fs-sm);">${new Intl.NumberFormat('vi-VN').format(order.total)} đ</strong><br>
+              <i class=ph-hourglass-medium aria-hidden=true></i> Tình trạng: <span style="font-weight: 700; color: var(--beta-navy);">${order.statusText}</span>
             </div>
 
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn btn-primary btn-sm" data-on-click="triggerQuickAction('reconcile')" style="background: #c94200; border-color: #c94200; font-weight: 700;">
+              <button class="btn btn-primary btn-sm" data-on-click="triggerQuickAction('reconcile')">
                 <i class=ph-lightning aria-hidden=true></i> Đối Soát Chuyển Khoản Ngay
               </button>
-              <button class="btn btn-outline btn-sm" data-on-click="triggerQuickAction('complaint')" style="border-color: #cbd5e1; color: #005198; font-weight: 700;">
+              <button class="btn btn-outline btn-sm" data-on-click="triggerQuickAction('complaint')">
                 <i class=ph-note-pencil aria-hidden=true></i> Gửi Phiếu Khiếu Nại CSKH
               </button>
-              <a href="account.html" class="btn btn-outline btn-sm" style="color: #64748b;">
+              <a href="account.html" class="btn btn-outline btn-sm">
                 ← Quay Lại Lịch Sử Đơn
               </a>
             </div>
           </div>
-          <p style="font-size: 13.5px; color: #334155; margin-top: 6px;">
+          <p style="font-size: var(--fs-sm); color: var(--slate-700); margin-top: 6px;">
             Nếu bạn đã bị trừ tiền từ tài khoản ngân hàng nhưng chưa được duyệt vé, bạn hãy bấm nút <strong>"Đối Soát Chuyển Khoản Ngay"</strong> để hệ thống tự động kiểm tra sao kê ngân hàng và cấp vé tức thì nhé!
           </p>
         `);

@@ -13,79 +13,84 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap"
     rel="stylesheet">
 
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    body { background: #f1f5f9; font-family: 'Be Vietnam Pro', sans-serif; color: #0f172a; }
-    .od-wrap { max-width: 980px; margin: 28px auto 60px; padding: 0 16px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
-    @media (max-width: 860px) { .od-wrap { grid-template-columns: 1fr; } }
-    .od-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
-    .od-card h2 { font-size: 15px; font-weight: 800; color: #005198; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .02em; }
-    .od-head { grid-column: 1 / -1; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-    .od-head img { width: 78px; height: 112px; object-fit: cover; border-radius: 8px; background: #e2e8f0; }
-    .od-head .meta { flex: 1; min-width: 220px; }
-    .od-head h1 { font-size: 20px; font-weight: 900; margin: 0 0 4px; font-family: 'Montserrat', sans-serif; }
-    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
-    .tone-ok { background: #dcfce7; color: #166534; } .tone-warn { background: #fef3c7; color: #92400e; }
-    .tone-info { background: #dbeafe; color: #1e40af; } .tone-danger { background: #fee2e2; color: #991b1b; }
-    .tone-muted { background: #e2e8f0; color: #334155; }
-    #inv-form .form-input { height: 42px; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; background: #fff; }
-    #inv-form .form-input:focus { outline: 2px solid #005198; outline-offset: 1px; border-color: #005198; }
-    .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
-    .row:last-child { border-bottom: 0; } .row span:first-child { color: #64748b; }
-    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 4px; position: relative; }
-    .step { text-align: center; font-size: 12px; color: #64748b; }
-    .step .dot { width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; background: #e2e8f0; color: #64748b; font-weight: 800; }
-    .step.done { color: #166534; } .step.done .dot { background: #15803d; color: #fff; }
-    .step.active { color: #1e40af; font-weight: 700; } .step.active .dot { background: #fff; border: 3px solid #2563eb; color: #2563eb; }
-    .step small { display: block; color: #64748b; font-weight: 500; margin-top: 2px; }
-    .tl { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid #e2e8f0; }
-    .tl li { position: relative; padding: 0 0 12px 12px; font-size: 13px; }
-    .tl li::before { content: ''; position: absolute; left: -20px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #2563eb; }
-    .tl time { display: block; color: #64748b; font-size: 12px; }
-    .note { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 13px; margin-bottom: 8px; }
+    .od-wrap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 64px; align-items: start; }
+    .od-wrap .card:not(.od-empty), #inv-card { padding: 0; border: 0; border-radius: 0; }
+    .od-wrap .card + .card { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--slate-200); }
+    .card h2 { margin: 0 0 14px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+    .od-head { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; padding-top: 10px; }
+    .od-head img { width: 104px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--slate-200); }
+    .od-head h1 { margin: 4px 0 8px; font: 800 calc(var(--fs-2xl) + 8px)/1.05 var(--font-display); }
+    .od-stat { max-width: 280px; text-align: right; }
+    #inv-wrap { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--slate-200); }
+    #inv-wrap summary { min-height: 44px; color: var(--slate-900); font: 800 var(--fs-xl)/1.6 var(--font-display); cursor: pointer; }
+    #inv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 12px; }
+    #inv-form .full { grid-column: 1 / -1; }
+    #inv-form .form-label { margin-bottom: 4px; }
+    @media (max-width: 900px) { .od-wrap { grid-template-columns: minmax(0, 1fr); gap: 28px 0; }
+      .od-wrap > div:last-child:not(:only-child, .od-head) { padding-top: 28px; border-top: 1px solid var(--slate-200); } }
+    @media (max-width: 640px) {
+      .od-head { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; margin-bottom: 0; }
+      .od-head img { width: 76px; }
+      .od-head h1 { font-size: var(--fs-xl); }
+      .od-stat { grid-column: 1 / -1; max-width: none; text-align: left; }
+      #inv-form { grid-template-columns: minmax(0, 1fr); }
+      .actions .btn { flex: 1 1 auto; }
+      .actions .btn-primary { flex-basis: 100%; }
+    }
+    .od-state { padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-sm); }
+    .tone-ok { background: var(--color-success-soft); color: var(--color-success); } .tone-warn { background: var(--color-warning-soft); color: var(--color-warning); }
+    .tone-info { background: var(--beta-blue-soft); color: var(--beta-navy); } .tone-danger { background: var(--color-danger-soft); color: var(--color-danger); }
+    .tone-muted { background: var(--slate-200); color: var(--slate-700); }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--slate-100); font-size: var(--fs-sm); }
+    .row:last-child { border-bottom: 0; } .row span:first-child { color: var(--slate-600); } .row > :last-child { text-align: right; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 4px; position: relative; font-weight: 600; }
+    .step { text-align: center; font-size: var(--fs-xs); color: var(--slate-600); }
+    .step .dot { width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; background: var(--slate-200); color: var(--slate-600); font-weight: 800; }
+    .step.done { color: var(--color-success); } .step.done .dot { background: var(--color-success); color: var(--white); }
+    .step.active { color: var(--beta-navy); font-weight: 700; } .step.active .dot { background: var(--white); border: 3px solid var(--beta-navy); color: var(--beta-navy); }
+    .step small { display: block; color: var(--slate-600); font-weight: 500; margin-top: 2px; }
+    .tl { list-style: none; margin: 0 0 0 5px; padding: 0 0 0 14px; border-left: 2px solid var(--slate-200); }
+    .tl li { position: relative; padding: 0 0 12px 12px; font-size: var(--fs-sm); }
+    .tl li::before { content: ''; position: absolute; left: -20px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--beta-navy); }
+    .tl time { display: block; color: var(--slate-600); font-size: var(--fs-xs); }
+    .note { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); font-size: var(--fs-sm); margin-bottom: 8px; }
     .note b { display: block; margin-bottom: 2px; }
-    .callout { padding: 12px 14px; border-radius: 10px; font-size: 13.5px; line-height: 1.55; margin-top: 12px; }
+    .callout { padding: 12px 14px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.55; margin-top: 12px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .od-empty { grid-column: 1 / -1; text-align: center; padding: 50px 20px; }
     .od-search { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
-    .od-search input { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; width: 240px; max-width: 100%; min-width: 0; flex: 0 1 240px; text-transform: uppercase; }
+    .od-search input { padding: 10px 14px; border: 1px solid var(--slate-300); border-radius: var(--radius-sm); font-size: var(--fs-md); width: 240px; max-width: 100%; min-width: 0; flex: 0 1 240px; text-transform: uppercase; }
   </style>
   <script src="js/actions.js"></script>
 </head>
 
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" src="images/logo-official.png" alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -94,32 +99,22 @@
           <option>Beta Quang Trung (TP.HCM)</option>
           <option>Beta Ung Văn Khiêm (TP.HCM)</option>
         </select>
-        <span
-          style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" class="container page">
+    <p class="crumb"><a href="account.html"><i class="ph-caret-left" aria-hidden="true"></i>Đơn hàng của tôi</a></p>
     <div class="od-wrap" id="od-root">
-      <div class="od-card od-empty" id="od-loading">Đang tải thông tin đơn hàng...</div>
+      <div class="card od-empty" id="od-loading">Đang tải thông tin đơn hàng…</div>
     </div>
     <!-- Đợt 4: yêu cầu xuất hóa đơn điện tử (nằm ngoài phần tự làm mới để không mất chữ đang gõ) -->
-    <div class="od-wrap" style="margin-top: -42px; display: block;" id="inv-wrap" hidden>
-      <div class="od-card" id="inv-card"></div>
+    <div id="inv-wrap" hidden>
+      <div class="card" id="inv-card"></div>
     </div>
   </main>
 

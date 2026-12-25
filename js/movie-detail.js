@@ -6,7 +6,7 @@
   const params = new URLSearchParams(location.search);
   // Đường dẫn đẹp /phim/<mã-phim> (Đợt 3) hoặc kiểu cũ movie-detail.html?movie=<mã>
   let key = params.get('movie') || (location.pathname.match(/^\/phim\/([a-z0-9-]+)\/?$/) || [])[1] || '';
-  let week = [];
+  let week = [], today = '';
 
   // SEO (Đợt 3): đường dẫn chuẩn, mô tả, ảnh chia sẻ, dữ liệu có cấu trúc schema.org (Movie + lịch chiếu)
   const setMeta = (sel, attr, val) => {
@@ -64,69 +64,55 @@
     t.focus({ preventScroll: true });
   });
 
+  const fmtDate = (d) => d ? d.split('-').reverse().join('/') : '';
   const renderMovie = (m) => {
     document.title = (m.shortTitle || m.title) + ' - Lịch chiếu & đặt vé | Beta Cinemas';
     $('md-title').textContent = m.title;
-    $('md-sub').textContent = m.format || '';
-    $('md-poster').src = m.poster || 'images/logo.png';
+    const poster = m.poster || 'images/logo.png';
+    $('md-poster').src = poster;
     $('md-poster').alt = 'Poster phim ' + (m.shortTitle || m.title);
-    if (m.age) { $('md-age').hidden = false; $('md-age').textContent = m.age; }
+    Pay.setAge($('md-age'), m.age);
     if (m.badge) { $('md-format').hidden = false; $('md-format').textContent = m.badge; }
     if (m.status === 'SOON') $('md-soon').hidden = false;
     document.dispatchEvent(new CustomEvent('md:movie', { detail: m }));
     seo(m);
-    // Thông tin phim đầy đủ: thời lượng, khởi chiếu, ngôn ngữ, thể loại, đạo diễn, diễn viên, phân loại tuổi
-    const fmtDate = (d) => d ? d.split('-').reverse().join('/') : '';
-    const pills = [m.duration_min ? ['timer', m.duration_min + ' phút'] : null, m.release_date ? ['calendar', 'Khởi chiếu ' + fmtDate(m.release_date)] : null, m.language ? ['globe', m.language] : null].filter(Boolean);
-    $('md-pills').innerHTML = pills.map(([ic, x]) => '<div class="stat-pill"><i class="ph-' + ic + '" aria-hidden="true"></i> ' + esc(x) + '</div>').join('');
-    const rows = [['Thể loại', m.genre], ['Đạo diễn', m.director], ['Diễn viên', m.cast], ['Phân loại', m.age ? m.age + (m.age_note ? ' – ' + m.age_note : '') : '']].filter(([, v]) => v);
-    $('md-meta').innerHTML = (m.synopsis ? '<span style="display:block;margin-bottom:10px;">' + esc(m.synopsis) + '</span>' : '') +
-      rows.map(([k, v]) => '<span style="display:block;"><b>' + k + ':</b> ' + esc(v) + '</span>').join('');
+    // Dòng tóm tắt dưới tên phim, rồi tới nội dung và các thông tin Quản lý đã nhập (mục trống thì không hiện)
+    $('md-pills').innerHTML = [m.genre, m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + esc(x) + '</span>').join(' · ');
+    const rows = [['Khởi chiếu', fmtDate(m.release_date)], ['Ngôn ngữ', m.language], ['Đạo diễn', m.director], ['Diễn viên', m.cast], ['Phân loại', m.age ? m.age + (m.age_note ? ' – ' + m.age_note : '') : '']].filter(([, v]) => v);
+    $('md-meta').innerHTML = (m.synopsis ? '<p class="md-syn">' + esc(m.synopsis) + '</p>' : '') +
+      (rows.length ? '<dl class="md-facts">' + rows.map(([k, v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>' : '');
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.content = 'Xem lịch chiếu và đặt vé ' + (m.shortTitle || m.title) + ' tại Beta Cinemas. ' + (m.meta || '');
     Pay.catalog('posts', { movie: m.key, type: 'PROMO', limit: 3 }).then(r => {
       if (!r.posts.length) return;
-      const box = document.createElement('div');
-      box.style.cssText = 'margin-top: 14px; display: flex; flex-direction: column; gap: 6px;';
-      box.innerHTML = '<b style="font-size: 13px; letter-spacing: .3px;"><i class="ph-tag" aria-hidden="true"></i> ƯU ĐÃI ĐANG ÁP DỤNG</b>' + r.posts.map(p =>
-        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '" style="color: #fde68a; font-weight: 700; font-size: 14px;">' + esc(p.title) + ' →</a>').join('');
-      $('md-meta').after(box);
+      $('md-meta').insertAdjacentHTML('beforeend', '<div class="md-offers">' + r.posts.map(p =>
+        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '">' + esc(p.title) + '</a>').join('') + '</div>');
     }).catch(() => {});
-    const trailer = m.trailer || (typeof MOVIE_TRAILERS !== 'undefined' && MOVIE_TRAILERS[m.key]);
-    if (trailer) {
-      if (typeof MOVIE_TRAILERS !== 'undefined') MOVIE_TRAILERS[m.key] = trailer;
-      $('md-trailer-btn').hidden = false;
-      $('md-trailer-btn').onclick = () => openTrailerModal(m.key, m.title);
+    if (m.trailer) {
+      const b = $('md-trailer-btn');
+      b.hidden = false;
+      b.dataset.trailer = m.trailer;   // js/trailer.js mở khung xem
+      b.dataset.title = m.title;
     }
   };
 
+  let day = '';
+  const cinemaShows = () => week.filter((s) => s.cinema_id === $('md-cinema').value);
   const renderSlots = () => {
-    const cinema = $('md-cinema').value, date = $('md-date').value;
-    const list = week.filter((s) => s.cinema_id === cinema && s.date === date);
-    const cName = ($('md-cinema').selectedOptions[0] || {}).textContent || '';
-    $('md-slots-title').innerHTML = '<i class=ph-map-pin aria-hidden=true></i> ' + esc(cName.toUpperCase());
-    const min = list.reduce((a, s) => Math.min(a, (s.prices && s.prices.standard) || Infinity), Infinity);
-    $('md-price-from').textContent = isFinite(min) ? 'Vé chỉ từ ' + Pay.vnd(min) : '';
+    const list = cinemaShows().filter((s) => s.date === day);
+    $('md-note').hidden = !list.length;
     if (!list.length) { $('md-slots').innerHTML = '<p class="m">Rạp chưa có suất chiếu phim này trong ngày đã chọn. Hãy chọn ngày hoặc rạp khác.</p>'; return; }
     const byFormat = {};
     list.forEach((s) => (byFormat[s.format || ''] = byFormat[s.format || ''] || []).push(s));
-    $('md-slots').innerHTML = Object.keys(byFormat).map((f) =>
-      (f ? '<div class="md-group-title">' + esc(f) + '</div>' : '') +
-      byFormat[f].map((s) => {
-        const full = s.seats_free === 0;
-        return '<a class="md-slot' + (full ? ' full' : '') + '" href="seats.html?showtime=' + encodeURIComponent(s.id) + '"' + (full ? ' aria-disabled="true" tabindex="-1"' : '') + '>' +
-          '<b>' + esc(s.time) + (s.late ? ' <i class=ph-moon aria-hidden=true></i>' : '') + '</b>' + (s.end_time ? '<small>~ ' + esc(s.end_time) + ' kết thúc</small>' : '') +
-          '<small>' + esc(s.room || '') + ' • ' + (full ? 'Hết ghế' : 'Còn ' + s.seats_free + ' ghế') + '</small></a>';
-      }).join('')).join('') +
-      '<p class="m" style="flex-basis: 100%; font-size: 12.5px; margin: 4px 0 0;">Giờ kết thúc là dự kiến; suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>';
+    $('md-slots').innerHTML = Object.keys(byFormat).map((f) => {
+      const p = byFormat[f].map((s) => s.prices && s.prices.standard).filter(Boolean);
+      return '<h3 class="slot-kind">' + esc(f) + (p.length ? ' <span>· vé từ ' + Pay.vnd(Math.min(...p)) + '</span>' : '') + '</h3><div class="slots">' + Pay.slots(byFormat[f]) + '</div>';
+    }).join('');
   };
-
-  const fillDates = () => {
-    const cinema = $('md-cinema').value;
-    const dates = [];
-    week.forEach((s) => { if (s.cinema_id === cinema && !dates.some((d) => d.date === s.date)) dates.push({ date: s.date, label: s.date_label }); });
-    dates.sort((a, b) => a.date.localeCompare(b.date));
-    $('md-date').innerHTML = dates.length ? dates.map((d) => '<option value="' + esc(d.date) + '">' + esc(d.label) + '</option>').join('') : '<option value="">Chưa có lịch chiếu</option>';
+  const renderDays = () => {
+    const days = [...new Set(cinemaShows().map((s) => s.date))].sort();
+    if (!days.includes(day)) day = days[0] || '';
+    Pay.dayStrip($('md-date'), days, day, today, (d) => { day = d; renderDays(); });
     renderSlots();
   };
 
@@ -142,21 +128,22 @@
     key = m.key;
     renderMovie(m);
     const wk = await Pay.catalog('showtimes', { movie: key, days: 30 });
-    week = wk.showtimes || [];
+    week = wk.showtimes || []; today = wk.today || '';
     seoShowtimes(m, week);
     const has = new Set(week.map((s) => s.cinema_id));
     const cinemas = (cn.cinemas || []).filter((c) => has.has(c.id));
     if (!cinemas.length) {
-      $('md-cinema').innerHTML = '<option>Chưa có rạp chiếu</option>';
-      $('md-date').innerHTML = '<option>—</option>';
-      $('md-slots').innerHTML = '<p class="m">' + (m.status === 'SOON' ? 'Phim sắp khởi chiếu, lịch chiếu sẽ được cập nhật sớm.' : 'Phim chưa có suất chiếu trong 30 ngày tới.') + '</p><div id="md-watch" style="width: 100%;"></div>';
+      $('md-cinema').parentElement.hidden = true;
+      $('md-date').hidden = true;
+      $('md-slots').innerHTML = '<p class="m" style="margin-bottom: 12px;">' + (m.status === 'SOON' ? 'Phim sắp khởi chiếu, lịch chiếu sẽ được cập nhật sớm.' : 'Phim chưa có suất chiếu trong 30 ngày tới.') + '</p><div id="md-watch"></div>';
       document.dispatchEvent(new CustomEvent('md:noshow', { detail: m }));
       return;
     }
-    $('md-cinema').innerHTML = cinemas.map((c) => '<option value="' + esc(c.id) + '">' + esc(c.name + (c.city ? ' (' + c.city + ')' : '')) + '</option>').join('');
-    $('md-cinema').onchange = fillDates;
-    $('md-date').onchange = renderSlots;
-    fillDates();
+    // Mở sẵn rạp khách đang chọn ở đầu trang nếu rạp đó chiếu phim này
+    let saved = null; try { saved = localStorage.getItem('BETA_CINEMA'); } catch (e) { /* bỏ qua */ }
+    $('md-cinema').innerHTML = cinemas.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === saved ? ' selected' : '') + '>' + esc(c.name + (c.city ? ' (' + c.city + ')' : '')) + '</option>').join('');
+    $('md-cinema').onchange = renderDays;
+    renderDays();
   } catch (e) {
     if ($('md-title').textContent === 'Đang tải phim…') $('md-title').textContent = 'Không tải được thông tin phim';
     $('md-slots').innerHTML = '<p class="m">Không kết nối được máy chủ. <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></p>';

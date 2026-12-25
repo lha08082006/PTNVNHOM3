@@ -2,6 +2,7 @@
 //   - Ô chọn rạp ở đầu trang (select.cinema-select-official không có id riêng) + danh sách rạp ở chân trang
 //   - Đợt 8: nút ☰ mở menu trượt trên điện thoại / máy tính bảng, ô tìm phim & rạp (phím tắt "/"),
 //     thanh "Cài app" mảnh ở đầu trang thay cho hộp nổi che nội dung
+//   - Đợt C giao diện: thanh điều hướng dưới (.tabbar) và chân trang gập gọn trên điện thoại
 // Chọn rạp -> nhớ lại (localStorage BETA_CINEMA) và mở lịch chiếu của rạp đó.
 // Trang schedule/booking tự quản lý ô chọn rạp có id riêng nên không bị đụng tới.
 (function () {
@@ -240,7 +241,7 @@
     ssPrevFocus = document.activeElement;
     ss.classList.add('open');
     document.body.style.overflow = 'hidden';
-    setTimeout(function () { ssInput.focus(); ssInput.select(); }, 20);
+    ssInput.focus(); ssInput.select();   // ngay trong lần bấm: chờ thêm thì khách gõ nhanh bị bôi đen và mất mấy chữ đầu, iPhone không bật bàn phím
     if (ssData) { renderSearch(); return; }
     Promise.all([loadMovies(), loadCinemas()]).then(function (r) {
       ssData = { movies: r[0] || [], cinemas: r[1] || [] };
@@ -319,7 +320,7 @@
       var bar = document.createElement('div');
       bar.id = 'maint-bar';
       bar.setAttribute('role', 'alert');
-      bar.style.cssText = 'background:#b91c1c;color:#fff;padding:10px 14px;text-align:center;font:700 14px/1.45 "Be Vietnam Pro",system-ui,sans-serif';
+      bar.style.cssText = 'background:var(--color-danger);color:var(--white);padding:10px 14px;text-align:center;font:700 var(--fs-sm)/1.45 "Be Vietnam Pro",system-ui,sans-serif';
       bar.textContent = 'Đặt vé online đang tạm ngưng để bảo trì. Bạn vẫn xem được lịch chiếu; vui lòng mua vé tại quầy hoặc quay lại sau.';
       document.body.insertBefore(bar, document.body.firstChild);
     };
@@ -353,11 +354,68 @@
         if (!s || box.querySelector('[data-pm="' + m.id + '"]')) return;
         var b = document.createElement('span');
         b.setAttribute('data-pm', m.id);
-        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:12px;font-weight:800';
+        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:var(--fs-xs);font-weight:800';
         b.textContent = s[0];
         box.appendChild(b);
       });
     }).catch(function () { /* giữ VietQR */ });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Đợt C giao diện: thanh điều hướng dưới trên điện thoại (5 mục hay dùng nhất, nhãn luôn hiện)
+  // ---------------------------------------------------------------------------
+  var TABS = [
+    ['home.html', 'ph-film-slate', 'Phim', /^\/(home(\.html)?)?$|^\/(phim\/|movie-detail)/],
+    ['schedule.html', 'ph-calendar', 'Lịch chiếu', /^\/schedule/],
+    ['rap.html', 'ph-map-pin', 'Rạp', /^\/rap(\.html)?$/],
+    ['bap-nuoc.html', 'ph-popcorn', 'Bắp nước', /^\/bap-nuoc/],
+    ['account.html', 'ph-user', 'Tài khoản', /^\/(account|auth|login|register|order|refund|invoice)/]
+  ];
+  function tabBar() {
+    if (!document.querySelector('.header-main-official') || document.querySelector('.tabbar')) return;
+    var nav = document.createElement('nav');
+    nav.className = 'tabbar';
+    nav.setAttribute('aria-label', 'Điều hướng nhanh');
+    nav.innerHTML = TABS.map(function (t) {
+      var here = t[3].test(location.pathname);
+      var exact = here && location.pathname.replace(/\.html$/, '').replace(/^\/$/, '/home') === '/' + t[0].replace('.html', '');
+      return '<a href="/' + t[0] + '"' + (here ? ' aria-current="' + (exact ? 'page' : 'true') + '"' : '') + '><i class="' + t[1] + '" aria-hidden="true"></i><span>' + t[2] + '</span></a>';
+    }).join('');
+    document.body.appendChild(nav);
+    document.body.classList.add('has-tabbar');
+  }
+
+  // Chân trang trên điện thoại: mỗi cột gập lại thành một dòng, chạm vào tên cột để mở
+  function footerFold() {
+    var heads = [].slice.call(document.querySelectorAll('.footer-official-title')).filter(function (h) { return !/ĐỐI TÁC/i.test(h.textContent); });
+    if (!heads.length || !window.matchMedia) return;
+    var body = function (h) { var r = [], n = h.nextElementSibling; while (n && !n.classList.contains('footer-official-title')) { r.push(n); n = n.nextElementSibling; } return r; };
+    var mq = window.matchMedia('(max-width: 640px)');
+    var set = function (h, open) {
+      body(h).forEach(function (n) { n.hidden = !open; });
+      var b = h.querySelector('.foot-fold'); if (b) b.setAttribute('aria-expanded', String(open));
+    };
+    var apply = function () {
+      heads.forEach(function (h) {
+        var b = h.querySelector('.foot-fold');
+        if (mq.matches && !b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.className = 'foot-fold';
+          while (h.firstChild) b.appendChild(h.firstChild);
+          b.insertAdjacentHTML('beforeend', '<i class="ph-caret-down" aria-hidden="true"></i>');
+          b.onclick = function () { set(h, b.getAttribute('aria-expanded') !== 'true'); };
+          h.appendChild(b);
+          set(h, false);
+        } else if (!mq.matches && b) {
+          set(h, true);
+          b.lastChild.remove();
+          while (b.firstChild) h.insertBefore(b.firstChild, b);
+          b.remove();
+        }
+      });
+    };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
   }
 
   // Đặt thanh hỗ trợ trên cùng thành một vùng có tên (nằm ngoài <header>)
@@ -369,7 +427,7 @@
   function run() {
     ensureIcons();
     headerTools();
-    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); maintenance(); partners(); }
+    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); tabBar(); footerFold(); maintenance(); partners(); }
     // Ô chọn rạp ở đầu trang: chọn là sang lịch chiếu; apply() gắn thêm mã rạp khi tải được danh sách rạp
     document.querySelectorAll('select.cinema-select-official:not([id])').forEach(function (sel) {
       if (!sel.onchange) sel.onchange = function () { location.href = 'schedule.html'; };

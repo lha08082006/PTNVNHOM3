@@ -25,6 +25,9 @@ async function call(name, { method = 'GET', query = {}, body = {}, token, header
 }
 
 const results = [];
+// Suất thử tính theo giờ đang chạy: tránh phút chia hết cho 5 để không trùng suất mẫu (09:30, 12:15…) ở bất kỳ giờ nào
+const offSeed = (ms) => new Date(Math.floor(ms / 60000) % 5 ? ms : ms - 60000);
+
 async function test(name, fn) {
   try { await fn(); results.push(['✓', name]); } catch (e) { results.push(['✗', name + ' → ' + e.message]); }
 }
@@ -411,10 +414,10 @@ async function test(name, fn) {
     assert.strictEqual(mv.status, 200, JSON.stringify(mv.data));
     assert.strictEqual(mv.data.movie.id, 'phim-thu-nghiem');
     // Suất chiếu 25 phút nữa (giờ VN, đã mở soát vé), giá riêng
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 25 * 60000).toISOString());
-    const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time, price_standard: 60000 });
+    const soon = CatalogDB.vnParts(offSeed(Date.now() + 25 * 60000).toISOString());
+    const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time, price_standard: 60000 });
     assert.strictEqual(sc.data.created, 1, JSON.stringify(sc.data));
-    const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', date: soon.date, times: soon.time });
+    const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time });
     assert.strictEqual(dup.data.created, 0);
     const list = await call('catalog', { query: { action: 'showtimes', movie: 'phim-thu-nghiem', date: soon.date } });
     globalThis.SOON = list.data.showtimes[0];
@@ -553,7 +556,7 @@ async function test(name, fn) {
     const CatalogDB = require('../lib/catalog-db');
     const ql = asStaff(await staffLogin('quanly@beta.local'));
     const quay = asStaff(await staffLogin('quay@beta.local'));
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 28 * 60000).toISOString());
+    const soon = CatalogDB.vnParts(offSeed(Date.now() + 28 * 60000).toISOString());
     const mk = await ql.post({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-my-dinh', date: soon.date, times: soon.time, room: 'Phòng 09' });
     assert.strictEqual(mk.data.created, 1, JSON.stringify(mk.data));
     const st = (await call('catalog', { query: { action: 'showtimes', cinema: 'beta-my-dinh', movie: 'suzume', date: soon.date } })).data.showtimes.find(s => s.time === soon.time);
@@ -2088,7 +2091,7 @@ async function test(name, fn) {
   const C12 = require('../lib/catalog-db');
   const as12 = async (who) => { await require('../lib/throttle').reset('s:' + who + '@beta.local'); return asStaff(await staffLogin(who + '@beta.local')); };
   const regis12 = async (n) => (await call('auth', { method: 'POST', headers: { 'x-forwarded-for': '10.12.0.' + n }, query: { action: 'register' }, body: { full_name: 'Khach Muoi Hai', email: `d12${n}@test.vn`, phone: '09120000' + String(n).padStart(2, '0'), password: 'Matkhau2026' } })).data;
-  const show12 = (extra = {}) => S12.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-nha-trang', starts_at: new Date(Date.now() + 26 * 3600e3).toISOString(), format: '2D', room: 'Phòng 21', active: true, ...extra });
+  const show12 = (extra = {}) => S12.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-nha-trang', starts_at: offSeed(Date.now() + 26 * 3600e3).toISOString(), format: '2D', room: 'Phòng 21', active: true, ...extra });
   const buy12 = async (token, st, seats, body = {}) => { const r = await call('create-order', { method: 'POST', token, body: { showtime_id: st.id, seats, ...body } }); assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };
   const sim12 = (c, scenario = 'OK', extra = {}) => call('simulate-payment', { method: 'POST', body: { scenario, order_code: c, ...extra } });
   const ok12 = (r) => { assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };
@@ -2900,6 +2903,98 @@ async function test(name, fn) {
     assert.strictEqual((await rf16(c2)).status, 'MANUAL_REVIEW');
   });
 
+
+  await test('Giao diện: tên phim ngắn phải là một phần của tên đầy đủ (không hiện tên khác giữa các trang)', async () => {
+    const C = require('../catalog');
+    assert.strictEqual(C.shortTitleOf('KHÓA CHẶT CỬA NÀO SUZUME', 'Suzume No Tojimari'), 'Khóa Chặt Cửa Nào Suzume');
+    assert.strictEqual(C.shortTitleOf('BLUE LOCK: THE MOVIE - EPISODE NAGI', 'Blue Lock: Episode Nagi'), 'Blue Lock: Episode Nagi');
+    const films = (await call('catalog', { query: { action: 'movies' } })).data.movies;
+    const words = (s) => s.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    assert.ok(films.length >= 5);
+    for (const m of films) { const full = words(m.title); let i = 0; for (const w of words(m.shortTitle)) { i = full.indexOf(w, i) + 1; assert.ok(i, m.title + ' / ' + m.shortTitle); } }
+  });
+
+  await test('Giao diện: nhãn tuổi mỗi mức một màu; lịch sử đơn hiện cho khách không còn chữ kỹ thuật', async () => {
+    const Pay = require('../pay-client');
+    assert.deepStrictEqual(['P', 'K', 'T13', 'C16', 'T18', ''].map(a => Pay.ageClass(a).replace('badge badge-age-', '')), ['p', 'k', '13', '16', '18', 'p']);
+    assert.strictEqual(Pay.ageBadge('T18'), '<span class="badge badge-age-18">T18</span>');
+    assert.strictEqual(Pay.ageBadge(''), '');
+    const notes = (await S12.find('orders', {}, { order: null, limit: 50000 })).flatMap(o => (o.history || []).map(h => h.note)).filter(Boolean);
+    assert.ok(notes.length > 50);
+    const bad = [...new Set(notes.map(n => Pay.historyNote(n)).filter(n => /webhook|polling|final check|scanlist|SUCCESS|\bAPI\b|đối soát 3 tầng/i.test(n)))];
+    assert.deepStrictEqual(bad, []);
+  });
+
+  await test('Giao diện (Đợt B): các trang mua vé cùng một đầu trang, đúng bước; đi tới đi lui không mất ghế, loại vé, bắp nước', async () => {
+    const Pay = require('../pay-client');
+    const page = (n) => require('fs').readFileSync(require('path').join(__dirname, '..', n + '.html'), 'utf8');
+    const now = { booking: 'Suất', seats: 'Ghế', combo: 'Bắp nước', checkout: 'Thanh toán', gateway: 'Thanh toán', verify: 'Thanh toán' };
+    for (const [n, step] of Object.entries(now)) {
+      const html = page(n);
+      assert.ok(html.includes('id="flow-title"') && html.includes('id="flow-back"'), n + ': thiếu đầu trang rút gọn');
+      assert.ok(html.includes(`<li class="now" aria-current="step"><span>${step}</span></li>`), n + ': sai bước hiện tại');
+      assert.ok(!html.includes('header-main-official') && !html.includes('footer-official'), n + ': còn menu hoặc chân trang đầy đủ');
+    }
+    assert.ok(!page('checkout').includes('qty-btn'), 'Trang thanh toán không còn ô chọn combo');
+    const tk = page('ticket');
+    assert.ok(tk.indexOf('id="ticket-barcode"') < tk.indexOf('id="ticket-movie-title"'), 'Mã vạch phải ở trên cùng của vé');
+    assert.ok(!/Dolby Atmos|180\.000|F07/.test(tk), 'Trang vé không được chứa dữ liệu mẫu');
+
+    const u = Pay.flowUrls({ id: 'st1', movie_key: 'suzume', cinema_id: 'beta-my-dinh', date: '2026-12-25' }, { seats: 'F6,F7', types: { F6: 'STUDENT' }, combos: { solo: 2 } });
+    const q = (s) => new URLSearchParams(s.split('?')[1]);
+    assert.deepStrictEqual([q(u.booking).get('movie'), q(u.booking).get('cinema'), q(u.booking).get('date')], ['suzume', 'beta-my-dinh', '2026-12-25']);
+    for (const k of ['seats', 'combo', 'checkout']) {
+      assert.deepStrictEqual([q(u[k]).get('showtime'), q(u[k]).get('seats'), JSON.parse(q(u[k]).get('types')), JSON.parse(q(u[k]).get('combos'))], ['st1', 'F6,F7', { F6: 'STUDENT' }, { solo: 2 }]);
+    }
+  });
+
+  await test('Giao diện (Đợt C): trailer lấy từ dữ liệu phim, mỗi món bắp nước một hình riêng, ảnh thật của Quản lý được giữ', async () => {
+    const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+    const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+    const C = require('../catalog'), DB = require('../lib/catalog-db');
+    const withTrailer = Object.entries(C.MOVIES).find(([, m]) => m.trailer);
+    assert.ok(withTrailer, 'catalog.js phải có trailer mặc định');
+    assert.strictEqual(DB.publicMovie({ id: withTrailer[0], title: 'A' }).trailer, withTrailer[1].trailer);
+    assert.strictEqual(DB.publicMovie({ id: withTrailer[0], title: 'A', trailer: 'https://youtu.be/abcdefghijk' }).trailer, 'https://youtu.be/abcdefghijk', 'link Quản lý nhập phải thắng');
+
+    const combos = Object.entries(C.COMBOS), imgs = combos.map(([, c]) => c.img);
+    assert.strictEqual(new Set(imgs).size, combos.length, 'hai món không được dùng chung một hình');
+    for (const i of imgs) assert.ok(fs.existsSync(path.join(root, i)), 'thiếu tệp ' + i);
+
+    // Trang chủ và trang phim không còn đọc các tệp cũ đã xóa
+    for (const f of fs.readdirSync(root).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f))) {
+      const src = read(f);
+      for (const m of src.matchAll(/["'(]\/?(js\/[\w.-]+\.js)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), f + ' gọi tệp không có: ' + m[1]);
+    }
+  });
+
+  await test('Giao diện (Đợt D): đơn chờ thanh toán không nằm chung với đơn đã hủy; hóa đơn chỉ hiện tiến trình hoàn tiền thật', async () => {
+    const read = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+    const src = read('js/account.js');
+    const body = src.slice(src.indexOf('const ST = {') >= 0 ? src.indexOf('const ST = {') : 0);
+    assert.match(body, /PENDING:\s*\{ group: 'pending'/, 'đơn chờ thanh toán phải có nhóm riêng');
+    assert.ok(!/PENDING:\s*\{ group: 'cancelled'/.test(body));
+    const inv = read('invoice.html') + read('js/invoice.js');
+    assert.ok(!/BƯỚC \d\/\d|Phòng chiếu 01/.test(inv), 'hóa đơn không được có dữ liệu mẫu');
+    assert.ok(inv.includes('o.refund.steps'), 'tiến trình hoàn tiền phải lấy từ đơn');
+  });
+
+  await test('Giao diện (Đợt E): đếm tới giờ chiếu, lọc theo buổi, giá trên ô suất chỉ khi khác nhau, thẻ phim một nút mua', async () => {
+    const Pay = require('../pay-client');
+    const at = (min) => new Date(Date.now() + min * 60000 - 500).toISOString();
+    assert.strictEqual(Pay.untilText(at(-5)), '', 'đã qua giờ chiếu thì không đếm');
+    assert.strictEqual(Pay.untilText(at(45)), 'Còn 45 phút nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(120)), 'Còn 2 giờ nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(135)), 'Còn 2 giờ 15 phút nữa chiếu');
+    assert.strictEqual(Pay.untilText(at(5 * 1440)), 'Còn 5 ngày nữa chiếu');
+    assert.deepStrictEqual(['08:00', '11:59', '12:00', '17:59', '18:00', '23:30', '00:15'].map(Pay.partOfDay), ['Sáng', 'Sáng', 'Chiều', 'Chiều', 'Tối', 'Tối', 'Tối']);
+    const st = (id, standard) => ({ id, time: '09:30', seats_free: 50, prices: { standard } });
+    assert.ok(!Pay.slots([st('a', 45000), st('b', 45000)]).includes('<em>'), 'cùng giá thì giá chỉ ghi một lần ở tiêu đề nhóm');
+    assert.strictEqual((Pay.slots([st('a', 45000), st('b', 55000)]).match(/<em>/g) || []).length, 2, 'khác giá thì từng ô ghi giá');
+    const card = Pay.movieCard({ key: 'x', title: 'X', age: 'P', poster: 'p.webp', trailer: 'https://youtu.be/abcdefghijk', genre: 'Hài', duration_min: 90 });
+    assert.strictEqual((card.match(/class="btn/g) || []).length, 1, 'thẻ phim chỉ có một nút lớn');
+    assert.ok(card.indexOf('ma-trailer') < card.indexOf('<h3'), 'nút trailer nằm trên poster');
+  });
 
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;

@@ -46,6 +46,33 @@ function dataOnValues(s, inJs) {
   }
   return out;
 }
+// ---- Giao diện thống nhất (Đợt A): trang khách lấy màu, cỡ chữ, bo góc từ biến trong css/prototype-theme.css ----
+// Ngoài phạm vi: admin (bộ biến riêng), 404/offline (phải hiện được khi không tải được CSS chung), support.js (thư viện sinh sẵn).
+const STYLE_SKIP = /^(admin|404|offline|support|sw)\b|^js\/(admin|offline)/;
+const RAW_STYLE = [
+  [/(?:color|background|background-color|border[\w-]*|outline[\w-]*|box-shadow|fill|stroke)\s*:\s*[^;"'{}<>]*#[0-9a-f]{3,8}\b/gi, 'mã màu viết thẳng, dùng biến màu'],
+  [/font-size\s*:\s*[\d.]+(?:px|r?em)/gi, 'cỡ chữ viết thẳng, dùng --fs-*'],
+  [/font\s*:\s*[^;"'{}<>]*(?<![\/\d.])\d+(?:\.\d+)?px(?=[\s/])/gi, 'cỡ chữ viết thẳng trong font, dùng --fs-*'],
+  [/border-radius\s*:\s*[^;"'{}<>]*\b(?:[5-9]|\d{2,})(?:\.\d+)?px/gi, 'bo góc viết thẳng, dùng --radius-*'],
+];
+function staticStyle() {
+  const errs = [];
+  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f), 'css/prototype-theme.css');
+  for (const f of files) {
+    if (STYLE_SKIP.test(f) || !/\.(html|js|css)$/.test(f)) continue;
+    let s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    if (f.endsWith('.css')) s = s.replace(/:root\s*\{[^}]*\}/, (m) => m.replace(/[^\n]/g, ' ')); // nơi khai báo biến
+    for (const [re, why] of RAW_STYLE) for (const m of s.matchAll(re)) {
+      const line = s.split('\n')[lineOf(s, m.index) - 1];
+      if (f === 'site-chrome.js' && /VNPAY|MOMO/.test(line)) continue; // màu nhãn hiệu của ví và cổng thanh toán
+      errs.push(`${f}:${lineOf(s, m.index)}: ${why}: ${m[0].trim().slice(0, 70)}`);
+    }
+  }
+  return errs;
+}
+// Chữ kỹ thuật không được hiện cho khách (bảng giả lập và thanh chuyển trang của nhóm thì bỏ qua)
+const TECH_WORDS = 'webhook|polling|final check|sandbox|endpoint|payload|scanlist|refund api|pg_status|tầng [12]\\b';
+const DEV_PANELS = '#quick-dock-widget, #sandbox-details, #verify-sandbox, .sandbox-box, script, style, noscript, template';
 const pageScripts = (html) => [...html.matchAll(/<script\b[^>]*\bsrc="\/?([^"]+)"/g)].map(m => m[1]).filter(src => !/^https?:/.test(src));
 function staticCsp() {
   const errs = [];
@@ -106,6 +133,9 @@ async function startServer() {
   const csp = staticCsp();
   if (csp.errs.length) { csp.errs.forEach(e => console.log('✗ CSP', e)); console.log(`✗ ${csp.errs.length} chỗ vi phạm CSP trong mã nguồn`); process.exit(1); }
   console.log('✓ CSP: không còn script inline / on*= / javascript: trong mã nguồn; mọi data-on-* đọc được');
+  const style = staticStyle();
+  if (style.length) { style.slice(0, 30).forEach(e => console.log('✗ Giao diện', e)); console.log(`✗ ${style.length} chỗ không dùng biến giao diện chung`); process.exit(1); }
+  console.log('✓ Giao diện: trang khách dùng chung biến màu, cỡ chữ, bo góc');
   const chrome = findChrome();
   if (!chrome) { console.log('Bỏ qua kiểm thử giao diện: không tìm thấy Chrome/Edge (đặt CHROME_PATH).'); return; }
   const puppeteer = require('puppeteer-core');
@@ -157,6 +187,15 @@ async function startServer() {
             return out;
           }, need));
           if (errs.length) errs.slice(0, 6).forEach((e, i) => fails.push(`${label} ${file}: lỗi JS – ${e}${i === 5 && errs.length > 6 ? ` (+${errs.length - 6} lỗi khác)` : ''}`));
+          if (label === 'desktop' && !file.startsWith('admin')) {
+            const word = await page.evaluate((sel, words) => {
+              const b = document.body.cloneNode(true);
+              b.querySelectorAll(sel).forEach(e => e.remove());
+              const m = new RegExp('.{0,30}(' + words + ').{0,30}', 'i').exec(b.textContent.replace(/\s+/g, ' '));
+              return m && m[0];
+            }, DEV_PANELS, TECH_WORDS);
+            if (word) fails.push(`${file}: còn chữ kỹ thuật trên trang khách – "${word}"`);
+          }
           if (label === 'mobile') {
             // So với clientWidth (khung nhìn cố định theo meta viewport), KHÔNG dùng innerWidth: giả lập điện thoại tự thu nhỏ
             // trang cho vừa nội dung nên innerWidth giãn theo phần tràn và che mất lỗi (vd. .sr-only absolute thoát khung cuộn)

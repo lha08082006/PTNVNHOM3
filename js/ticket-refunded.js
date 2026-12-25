@@ -33,7 +33,7 @@ const isTraiBuonNguoi = (orderCode === 'BC2610208819') || (movieKey === 'trai-bu
 const movieObj = (window.Pay && Pay.getMovie) ? Pay.getMovie(movieKey) : null;
 let movieTitle = isTraiBuonNguoi ? 'Trại Buôn Người: Vùng Cấm Biên Giới' : ((movieObj && (movieObj.shortTitle || movieObj.title)) || 'Quỷ Ăn Tạng 4');
 let poster = isTraiBuonNguoi ? 'images/official-poster-trai-buon-nguoi-final-142318-150926-62.webp' : ((movieObj && movieObj.poster) || 'images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp');
-let movieAge = isTraiBuonNguoi ? 'T18' : 'C18';
+let movieAge = (movieObj && movieObj.age) || '';
 let movieGenre = isTraiBuonNguoi ? 'Tâm Lý, Tội Phạm · 118 phút · 2D phụ đề' : 'Kinh Dị, Giật Gân · 110 phút · 2D phụ đề';
 let actualCinema = isTraiBuonNguoi ? 'Beta Thanh Xuân (HN) · Phòng 02' : (`${cinema} · Phòng 01`);
 let actualShowtime = isTraiBuonNguoi ? '20/10/2026 · 21:00' : (`${date} · ${time}`);
@@ -85,7 +85,7 @@ const transCode = 'FT' + orderCode.slice(-8) + Math.floor(1000 + Math.random() *
 
 // Gán dữ liệu vào HTML
 document.getElementById('order-code-display').textContent = orderCode;
-document.getElementById('movie-title').innerHTML = `${movieTitle} <span id="movie-age-badge" style="background: #d14400; color: white; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; vertical-align: middle; margin-left: 4px;">${movieAge}</span>`;
+document.getElementById('movie-title').innerHTML = `${movieTitle} ${Pay.ageBadge(movieAge)}`;
 document.getElementById('movie-meta').textContent = movieGenre;
 document.getElementById('movie-poster').src = poster;
 document.getElementById('cinema-room').textContent = actualCinema;

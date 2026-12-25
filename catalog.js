@@ -7,71 +7,110 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   if (typeof window !== 'undefined') root.BetaCatalog = C;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
+  // trailer, director, cast, synopsis: thông tin mặc định của phim có sẵn; Quản lý nhập nội dung khác ở admin > Danh mục > Phim thì nội dung đó được dùng (lib/catalog-db.js)
   const MOVIES = {
     'an-mang-karaoke': {
       title: 'ÁN MẠNG KARAOKE', shortTitle: 'Án Mạng Karaoke', age: 'T16',
       meta: 'Trinh thám, Hài hước, Bí ẩn · 96 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/an-mang-karaoke-kc-30-10-2026-kt-chuan-114723-300926-76.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=aV4qtcKmkQo',
+      director: 'Hoàng Lê', cast: 'Đoàn Thiên Ân, Vân Dung, Đại Nghĩa',
+      synopsis: 'Chuyến nghỉ dưỡng ở homestay biệt lập trên núi thành ác mộng khi bà Thủy, người mê hát karaoke, bị sát hại ngay đêm đầu tiên. Mọi người trên núi đều thành nghi phạm, và mỗi lời khai lại làm lộ thêm một mâu thuẫn giữa những người có mặt.'
     },
     'linh-gioi-dai-chien': {
       title: 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ', shortTitle: 'Linh Giới Đại Chiến', age: 'T18',
       meta: 'Hành động, Giả tưởng, Thần thoại · 128 phút · Tiếng Trung - Phụ đề Tiếng Việt',
       poster: 'images/400x633-145627-230926-40.jpg',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=mJ2pu6FazEA',synopsis: 'Qua nhiều thế hệ, gia tộc Chung Quỳ gìn giữ hòa bình giữa loài người và yêu quái. Rồi một người trong gia tộc được thợ săn yêu huyền thoại cứu sống và đưa đi.'
     },
     'quy-an-tang-4': {
       title: 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI', shortTitle: 'Quỷ Ăn Tạng 4', age: 'T18',
       meta: 'Kinh dị, Bí ẩn, Giật gân · 115 phút · Tiếng Thái - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=7eRbgbj_AfM',
+      director: 'Narit Yuvaboon, Thanadet Pradit, Chalit Krileadmongkon', cast: 'Nadech Kugimiya, Bow Maylada Susri, Ongart Cheamcharoenpornkul',
+      synopsis: 'Thập niên 1960, người lính trẻ Yak cùng đội cứu hộ tiến vào rừng cấm Khao Khwang tìm một tiểu đội mất tích. Thứ chờ họ là Hổ Tinh, sinh vật biết giả giọng và mạo danh đồng đội, khiến cả đội quay sang nghi ngờ lẫn nhau.'
     },
     'trai-buon-nguoi': {
       title: 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI', shortTitle: 'Trại Buôn Người', age: 'T16',
       meta: 'Tâm lý, Tội phạm, Gay cấn · 118 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/media_images_2026_09_15_official-poster-trai-buon-nguoi-final-142318-150926-62.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=TUzx32ejTlY',
+      director: 'Toni Dương Bảo Anh', cast: 'Steven Nguyễn, Trầm Minh Hoàng, Huỳnh Minh Kiên',
+      synopsis: 'Đi cứu em gái bị lừa bán ở vùng biên giới, Ny cùng người bạn thân Báu cũng rơi vào một sào huyệt lừa đảo khép kín. Họ phải cùng những nạn nhân khác tìm cách chống trả và trốn thoát.'
     },
     'blue-lock': {
       title: 'BLUE LOCK: THE MOVIE - EPISODE NAGI', shortTitle: 'Blue Lock: Episode Nagi', age: 'P',
       meta: 'Hoạt hình, Thể thao, Anime · 95 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-blue-lock-170502-280926-25.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=8VMMDfAYi34',
+      cast: 'Nobunaga Shimazaki, Yūma Uchida, Kazuki Ura',
+      synopsis: 'Nagi thờ ơ với mọi thứ trừ trò chơi điện tử, cho đến khi Mikage rủ vào đội bóng và nhận ra tài năng hiếm có của cậu. Cả hai được gọi vào Blue Lock, nơi các tiền đạo đánh cược tương lai để trở thành người giỏi nhất.'
     },
     'ut-lan-2': {
       title: 'ÚT LAN 2', shortTitle: 'Út Lan 2', age: 'T16',
       meta: 'Tâm lý, Tình cảm, Hài kịch · 114 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/ul2-main-dam-hoi-digital-094550-140926-42.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=TpwGd81RSKk',
+      director: 'Trần Trọng Dần', cast: 'Phương Nam, Kiều Oanh, Kim Phương',
+      synopsis: 'Sau khi con rắn hai đầu xuất hiện, một ngôi làng ven sông liên tiếp có người chết bí ẩn. Những bí mật bị chôn vùi dần lộ ra, gắn với tục luyện máu rắn và nghi thức Hà Bá đón dâu của miền sông nước Nam Bộ.'
     },
     'suzume': {
-      title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Suzume No Tojimari', age: 'P',
+      title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
       meta: 'Hoạt hình, Giả tưởng, Anime · 121 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=EWLo2IF_NPU',
+      director: 'Makoto Shinkai', cast: 'Nanoka Hara, Hokuto Matsumura, Eri Fukatsu',
+      synopsis: 'Cô nữ sinh 17 tuổi Suzume gặp chàng trai lạ Souta và cùng cậu đi khắp Nhật Bản để đóng những cánh cửa ở nơi bỏ hoang, ngăn một thế lực siêu nhiên khổng lồ gây ra động đất.'
     },
     'ca-voi-nuot-chung': {
       title: 'CÁ VOI NUỐT CHỬNG', shortTitle: 'Cá Voi Nuốt Chửng', age: 'T13',
       meta: 'Sinh tồn, Hành động, Viễn tưởng · 98 phút · Tiếng Anh - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_21_ca-voi-nuot-chung-091717-210926-56.webp',
-      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=ZyGPPlhPI8M',
+      cast: 'Austin Abrams, Josh Brolin, Elisabeth Shue',
+      synopsis: 'Sau khi cha qua đời, Jay Gardiner lặn xuống vùng biển ngoài khơi California để tìm hài cốt của ông, rồi bị một con cá voi nuốt chửng và phải tìm cách sống sót.'
     },
     'me-min': {
       title: 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI', shortTitle: 'Mẹ Mìn', age: 'T18',
       meta: 'Kinh dị, Tâm lý, Giật gân · 105 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/me-min-teaser-poster-dkkc-23102026-132757-170926-76.webp',
-      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ'
+      format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
+      trailer: 'https://www.youtube.com/watch?v=mTylSVV6zSo',
+      director: 'Jack Carry On (Trịnh Tài Việt)', cast: 'Minh Hằng, Rima Thanh Vy, Khương Lê, Nhật Kim Anh',
+      synopsis: 'Mẹ Mìn có thể ban điều ước, nhưng mỗi điều ước là một giao kèo có giá phải trả. Zoe, cô gái mồ côi khao khát nổi tiếng, và Hiếu, chàng trai nợ nần chồng chất, cùng tìm đến để đổi đời.'
     },
     'shaun-the-sheep': {
       title: 'SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH', shortTitle: 'Shaun The Sheep', age: 'P',
       meta: 'Hoạt hình, Phiêu lưu, Hài hước · 86 phút · Không thoại - Bản quyền Aardman',
       poster: 'images/media_images_2026_10_05_161026-shaun-the-sheep-152403-051026-14.webp',
-      format: '2D Lồng Tiếng', badge: '2D LỒNG TIẾNG'
+      format: '2D Lồng Tiếng', badge: '2D LỒNG TIẾNG',
+      cast: 'Justin Fletcher, John Sparkes, Kate Harbour',
+      synopsis: 'Đàn cừu đang háo hức chuẩn bị Halloween thì bác chủ trang trại lỡ tay phá hỏng cả vườn bí ngô. Shaun phải tìm cách cứu lấy ngày hội, còn trang trại thì sắp có một vị khách quái lạ.'
     }
   };
   // Mã phim cũ còn nằm trong các liên kết đã chia sẻ -> trỏ về phim tương ứng
   const MOVIE_ALIASES = { 'dia-dao': 'linh-gioi-dai-chien', 'co-dau-hao-mon': 'ut-lan-2' };
   for (const [alias, key] of Object.entries(MOVIE_ALIASES)) MOVIES[alias] = MOVIES[key];
+
+  // Tên ngắn chỉ dùng khi đúng là bản rút gọn của tên đầy đủ (các từ có mặt trong tên đầy đủ, đúng thứ tự).
+  // "Suzume No Tojimari" không rút từ "KHÓA CHẶT CỬA NÀO SUZUME" -> trả tên đầy đủ, để một phim chỉ có một tên trên web.
+  const titleWords = (s) => String(s || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  function shortTitleOf(title, short) {
+    const full = titleWords(title);
+    let i = 0;
+    const fits = short && titleWords(short).every(w => { const at = full.indexOf(w, i); if (at < 0) return false; i = at + 1; return true; });
+    if (fits) return short;
+    return title !== String(title).toUpperCase() ? title : String(title).toLowerCase().replace(/(^|[\s(\[-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+  }
 
   const CINEMAS = [
     'Beta Thanh Xuân', 'Beta Trần Quang Khải', 'Beta Giải Phóng', 'Beta Mỹ Đình',
@@ -154,12 +193,16 @@
 
   // Combo bắp nước: tên, mô tả, ảnh dùng chung cho trang Combo, Thanh toán, Giá vé và máy chủ
   const COMBOS = {
-    solo:    { name: 'Combo Solo', price: 69000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combo.webp', badge: 'Tiết kiệm' },
-    couple:  { name: 'Combo Couple', price: 89000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combosieucu-1702x621-115549-081026-63.webp', badge: 'Bán chạy nhất' },
-    party:   { name: 'Combo Party Gold', price: 129000, desc: '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', img: 'images/combo.webp' },
-    family:  { name: 'Combo Siêu Nhóm (Family)', price: 139000, desc: '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', img: 'images/combosieucu-1702x621-115549-081026-63.webp' },
-    sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combo.webp' }
+    solo:    { name: 'Combo Solo', price: 69000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combos/combo-solo.svg', badge: 'Tiết kiệm' },
+    couple:  { name: 'Combo Couple', price: 89000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combos/combo-couple.svg', badge: 'Bán chạy nhất' },
+    party:   { name: 'Combo Party Gold', price: 129000, desc: '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', img: 'images/combos/combo-party.svg' },
+    family:  { name: 'Combo Siêu Nhóm (Family)', price: 139000, desc: '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', img: 'images/combos/combo-family.svg' },
+    sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combos/combo-sausage.svg' }
   };
+  // Ảnh dùng chung cũ còn lưu trong database: thay bằng hình riêng của từng món; Quản lý tải ảnh thật lên thì dùng ảnh đó
+  const OLD_COMBO_IMG = ['images/combo.webp', 'images/combosieucu-1702x621-115549-081026-63.webp'];
+  const COMBO_IMG = Object.fromEntries(Object.entries(COMBOS).map(([k, c]) => [k, c.img]));
+  const comboImg = (k, img) => (!img || OLD_COMBO_IMG.includes(img) ? COMBO_IMG[k] || 'images/combos/combo-solo.svg' : img);
   const MAX_COMBO_QTY = 10;
   // Đợt 12: Quản lý sửa combo trong admin (bảng combos). COMBOS chỉ gồm món đang bán; COMBO_ALL giữ cả món đã ngừng bán
   // để đơn cũ vẫn hiện đúng tên. Hai đối tượng được thay nội dung tại chỗ (mọi nơi đang giữ tham chiếu đều thấy bản mới).
@@ -168,7 +211,7 @@
     if (!Array.isArray(rows) || !rows.length) return;
     for (const k of Object.keys(COMBOS)) delete COMBOS[k];
     for (const r of rows) {
-      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: r.img || r.image || 'images/combo.webp', ...(r.badge ? { badge: r.badge } : {}) };
+      const c = { name: r.name, price: Number(r.price), desc: r.desc || r.description || '', img: comboImg(r.id, r.img || r.image), ...(r.badge ? { badge: r.badge } : {}) };
       COMBO_ALL[r.id] = c;
       if (r.active !== false) COMBOS[r.id] = c;
     }
@@ -312,5 +355,5 @@
     return MOVIES[k] || null;
   }
 
-  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie };
+  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie, shortTitleOf };
 });

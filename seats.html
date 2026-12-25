@@ -6,442 +6,196 @@
   <script src="lang.js"></script>
   <title>Đặt Ghế Xem Phim - Beta Cinemas</title>
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#061a33">
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   
   <style>
-    :root {
-      --a: #c53030;
-      --bg-dark: #f8fafc;
-      --card-dark: #ffffff;
-      --border-dark: #e2e8f0;
-      --text-light: #0f172a;
-      --text-muted: #64748b;
-      --status-warning: #b45309;
-      --status-live: #047857;
-    }
+    /* Phòng chiếu nền sáng, ghế là khối màu đặc: xanh nhạt thường, xanh đậm VIP, hồng ghế đôi, cam là ghế của khách */
+    .seats-main { padding-top: 20px; padding-bottom: 20px; }
 
-    body {
-      margin: 0;
-      background: var(--bg-dark);
-      color: var(--text-light);
-      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-      padding-bottom: 70px;
-    }
+    /* Khung cuộn ngang của sơ đồ. Cỡ ghế đổi theo một biến --seat; bấm "Phóng to sơ đồ" thì ghế 44 px và kéo ngang để xem */
+    .seat-plan-scroll { --seat: 36px; --gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 10px 8px 8px; }
+    .seat-map { display: flex; flex-direction: column; align-items: center; width: max-content; min-width: min(100%, 320px); margin: 0 auto; }
+    @media (max-width: 768px) { .seat-plan-scroll { --seat: 28px; --gap: 4px; } }
+    @media (max-width: 374px) { .seat-plan-scroll { --seat: 26px; } }
+    @media (max-width: 344px) { .seat-plan-scroll { --seat: 24px; --gap: 3px; } }
+    .seat-plan-scroll.zoom { --seat: 44px; --gap: 6px; }
 
-    * {
-      box-sizing: border-box;
-    }
+    .screen-curve { width: 100%; height: 26px; border-top: 9px solid var(--beta-ink); border-radius: 50% / 100% 100% 0 0; }
+    .screen-name { margin: -8px 0 18px; color: var(--beta-ink); font: 700 var(--fs-sm)/1.2 var(--font-display); }
+    #seat-rows { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    /* Giữ chỗ khi sơ đồ đang tải (tránh xô lệch): cao bằng sơ đồ chuẩn 8 hàng */
+    #seat-rows:has(> p) { justify-content: center; min-height: calc(var(--seat) * 8 + 42px); }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    h1, h2, h3, p {
-      margin: 0;
-    }
-
-    .b, .o, input, select {
-      font: inherit;
-      min-height: 44px;
-      border-radius: 8px;
-      padding: 0 16px;
-    }
-
-    .b {
-      border: 0;
-      background: #d63a1c;
-      color: #ffffff;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.2s, transform 0.15s;
-    }
-    .b:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(255, 90, 60, 0.35);
-    }
-    .b.disabled {
-      opacity: 0.5;
-      pointer-events: none;
-      cursor: not-allowed;
-    }
-
-    .o {
-      border: 1.5px solid var(--border-dark);
-      background: #ffffff;
-      color: var(--text-light);
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s, border-color 0.2s;
-    }
-    .o:hover {
-      border-color: #cbd5e1;
-      background: #f1f5f9;
-    }
-
-    input, select {
-      border: 1.5px solid var(--border-dark);
-      background: #ffffff;
-      color: var(--text-light);
-      outline: none;
-    }
-    input:focus, select:focus {
-      border-color: var(--a);
-      box-shadow: 0 0 0 3px rgba(255, 90, 60, 0.15);
-    }
-
-    .c {
-      background: var(--card-dark);
-      border: 1px solid var(--border-dark);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 4px 15px rgba(0, 81, 152, 0.05);
-    }
-
-    .m {
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    .g {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    /* Seat Row System */
-    .r {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .r u {
-      width: 24px;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-align: center;
-    }
+    .r { display: flex; align-items: center; gap: var(--gap); }
+    .r u { width: 18px; color: var(--slate-700); font: 700 var(--fs-md)/1 var(--font-display); text-align: center; text-decoration: none; }
+    .r b { width: 14px; }
+    @media (max-width: 768px) { .seat-plan-scroll:not(.zoom) .r u:last-child { display: none; } }
     .r i {
-      width: 30px;
-      height: 28px;
-      border-radius: 7px 7px 3px 3px;
-      background: #ffffff;
-      box-shadow: inset 0 0 0 1.5px #64748b;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-style: normal;
-      font-size: 10px;
-      color: #334155;
-      font-weight: 700;
-      user-select: none;
+      display: inline-flex; align-items: center; justify-content: center; position: relative;
+      width: var(--seat); height: var(--seat); border-radius: var(--radius-seat); box-shadow: inset 0 -5px 0 rgba(4, 32, 61, 0.14);
+      background: var(--seat-std); color: var(--beta-ink);
+      font-size: var(--fs-xs); font-style: normal; font-weight: 600; transition: transform 0.12s var(--ease-out); cursor: pointer; user-select: none;
     }
-    .r i:hover:not(.x):not(.h):not(.k) {
-      transform: scale(1.18);
-      z-index: 10;
-      background: #e0f2fe;
-      box-shadow: inset 0 0 0 2px #005198;
-    }
-    .r i:focus-visible {
-      outline: 3px solid #005198;
-      outline-offset: 2px;
-      z-index: 11;
+    .zoom .r i { font-size: var(--fs-md); }
+    .r.v i { background: var(--seat-vip); color: var(--white); }
+    .r.d i { width: calc(var(--seat) * 2 + var(--gap)); background: var(--seat-double); color: var(--white); }
+    @media (hover: hover) { .r i:hover:not(.x):not(.h) { transform: translateY(-2px); } }
+    .r i:focus-visible { z-index: 2; }
+
+    /* Trạng thái ghế: không chỉ khác màu mà khác cả dấu (số trắng viền trắng, dấu ×, gạch chéo) */
+    .r i.s { background: var(--beta-orange); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--beta-orange); color: var(--white); font-weight: 800; }
+    .r i.x { background: var(--seat-sold); box-shadow: none; color: var(--slate-600); font-size: 0; cursor: not-allowed; }
+    .r i.x::after { content: '×'; font-size: var(--fs-md); font-weight: 600; }
+    .r i.h { background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px); box-shadow: none; color: var(--slate-900); cursor: not-allowed; }
+
+    .seat-legends { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 12px; }
+    .seat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; list-style: none; color: var(--slate-700); font-size: var(--fs-xs); }
+    @media (max-width: 640px) { .seat-legends { flex-direction: column; margin: 12px -12px 0; } .seat-legend { gap: 8px 10px; } }
+    .seat-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .seat-legend em { color: var(--slate-900); font-style: normal; font-weight: 700; }
+    .q { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: var(--radius-seat); color: var(--slate-600); font-size: var(--fs-sm); line-height: 1; }
+
+    /* Trên sơ đồ: số ghế, loại ghế, chọn giúp */
+    .seat-tools { display: flex; justify-content: center; }
+    #auto-pick { display: flex; align-items: flex-end; gap: 10px; }
+    #auto-pick label span { display: block; margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 600; }
+    .seat-tools select { width: auto; border-color: transparent; }
+    #auto-pick .btn { min-height: 48px; }
+    #ap-count { min-width: 104px; }
+    #ap-type { min-width: 132px; }
+    #ap-msg { min-height: 1.5em; margin: 10px 0 4px; font-size: var(--fs-sm); line-height: 1.5; text-align: center; }
+    #ap-msg.warn { color: var(--color-warning); font-weight: 700; }
+    #ap-msg.ok { color: var(--color-success); font-weight: 700; }
+    #btn-zoom { display: flex; background: var(--white); margin: 12px auto 0; }
+    @media (min-width: 769px) { #btn-zoom { display: none; } }
+    @media (max-width: 480px) {
+      #auto-pick { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 8px; width: 100%; }
+      #auto-pick select, #auto-pick .btn { width: 100%; min-width: 0; padding-left: 10px; padding-right: 10px; }
     }
 
-    /* VIP row outline */
-    .r.v i {
-      box-shadow: 0 0 0 2px #f59e0b;
-      background: #fef3c7;
-      color: #b45309;
-      font-weight: 700;
-    }
-    .r.v i:hover:not(.x):not(.h):not(.k) {
-      background: #fde68a;
-    }
+    /* Rê chuột: các ghế sẽ được chọn cùng lúc */
+    .r i.p:not(.s) { box-shadow: 0 0 0 2px var(--beta-orange); }
+    @media (prefers-reduced-motion: no-preference) { .r i.s { animation: seat-in 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
+    @keyframes seat-in { from { transform: scale(0.86); } }
 
-    /* Sweetbox double seat row */
-    .r.d i {
-      width: 68px;
-      background: #fce7f3;
-      color: #9d174d;
-      box-shadow: 0 0 0 1.5px #f472b6;
-      font-weight: 700;
-    }
+    /* Góc nhìn từ ghế: máy tính nằm cạnh sơ đồ, điện thoại nằm dưới sơ đồ */
+    .seat-stage { position: relative; }
+    .seat-view { overflow: hidden; border-radius: var(--radius-md); background: var(--white); }
+    .seat-view svg { display: block; width: 100%; }
+    .seat-view figcaption { display: grid; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.45; }
+    .seat-view b { color: var(--slate-900); }
+    .seat-view small { color: var(--slate-600); font-size: var(--fs-xs); }
+    @media (min-width: 1180px) { .seat-view { position: absolute; top: 24px; right: 0; width: 236px; } }
+    @media (max-width: 1179px) { .seat-view:not([hidden]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; max-width: 420px; margin: 12px auto 0; } }
 
-    /* Seat States */
-    i.s {
-      background: #d63a1c !important;
-      color: #ffffff !important;
-      font-weight: 800;
-      box-shadow: 0 4px 12px rgba(255, 90, 60, 0.45) !important;
-    }
-    i.x {
-      background: #cbd5e1 !important;
-      color: #64748b !important;
-      box-shadow: none !important;
-      cursor: not-allowed !important;
-    }
-    i.h {
-      background: repeating-linear-gradient(45deg, #fef3c7 0 3px, #e2e8f0 3px 6px) !important;
-      color: #b45309 !important;
-      cursor: not-allowed !important;
-    }
-    i.k {
-      background: transparent !important;
-      opacity: 0 !important;
-      cursor: default !important;
-      pointer-events: none;
-    }
-
-    .seat-legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 20px; font-size: 13.5px; font-weight: 600; color: #334155; }
-    .seat-legend span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .seat-legend em { font-style: normal; font-weight: 800; color: #0f172a; }
-    .seat-legend .sep { width: 1px; height: 22px; background: #cbd5e1; }
-    @media (max-width: 640px) { .seat-legend { gap: 8px 14px; font-size: 12.5px; justify-content: flex-start; } .seat-legend .sep { flex-basis: 100%; height: 0; } }
-    .q {
-      display: block;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      flex-shrink: 0;
-    }
-
-    .st {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .st.active {
-      color: #005198;
-    }
-    .st b {
-      display: flex;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      background: #e2e8f0;
-      color: #475569;
-    }
-    .st.active b {
-      background: #d63a1c;
-      color: #ffffff;
-      font-weight: 800;
-    }
-    .st.completed b {
-      background: var(--status-live);
-      color: #ffffff;
-      font-weight: 800;
-    }
-
-    /* Screen Curve */
-    .screen-curve {
-      width: 560px;
-      max-width: 90%;
-      height: 14px;
-      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-      background: linear-gradient(#005198, #cbd5e1);
-      box-shadow: 0 8px 24px rgba(0, 81, 152, 0.15);
-    }
-
-    @media (max-width: 768px) {
-      .seats-main-wrap {
-        padding: 20px 16px !important;
-      }
-      .seat-plan-scroll {
-        padding: 20px 10px !important;
-      }
-      .r i {
-        width: 24px;
-        height: 24px;
-        font-size: 9px;
-      }
-      .r.d i {
-        width: 52px;
-      }
-    }
-
-    /* Điện thoại: sơ đồ vừa khung (thấy cả chữ hàng ghế), thanh tóm tắt gọn để không che ghế */
-    @media (max-width: 420px) {
-      .seat-plan-scroll { padding: 16px 4px !important; }
-      .r { gap: 4px !important; }
-      .r i { width: 22px; height: 22px; font-size: 8.5px; border-radius: 5px 5px 2px 2px; }
-      .r.d i { width: 48px; }
-      .r u { width: 14px !important; min-width: 14px !important; font-size: 11px !important; }
-      .seat-summary-bar { padding: 10px 12px !important; gap: 8px !important; bottom: 8px !important; }
-      .seat-summary-bar > div { width: 100%; }
-      .seat-summary-bar p { font-size: 13px !important; margin: 0 !important; }
-      /* Tên phim một dòng (cắt "…"): thanh tổng tiền giữ nguyên chiều cao khi tên thật thay chữ mẫu (tránh xô lệch – CLS) */
-      .seat-summary-bar #checkout-movie-title { font-size: 13.5px !important; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .seat-summary-bar .sum-sep { display: none; }
-      .seat-summary-bar #checkout-total-price { font-size: 15px !important; }
-      .seat-summary-bar #checkout-meta-detail, .seat-summary-bar .seat-hold-hint { display: none; }
-      .seat-summary-bar #btn-next-checkout { width: 100%; min-height: 42px !important; justify-content: center; }
-    }
-    /* Giữ chỗ khi sơ đồ ghế đang tải (tránh xô lệch – CLS): cao xấp xỉ sơ đồ chuẩn 8 hàng; hai ô "Chọn giúp tôi"
-       rộng sẵn bằng lúc đã có lựa chọn để hàng nút không đổi số dòng */
-    #seat-rows:has(> p.m) { min-height: 232px; justify-content: center; }
-    @media (min-width: 700px) { #seat-rows:has(> p.m) { min-height: 248px; } }
-    @media (min-width: 1100px) { #seat-rows:has(> p.m) { min-height: 280px; } }
-    #ap-count { min-width: 77px; }
-    #ap-type { min-width: 118px; }
+    .seat-notes { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 8px auto 0; }
+    #age-warn { padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-warning-soft); color: var(--color-warning); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
+    #ticket-type-panel { color: var(--slate-900); }
+    #tt-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .seat-foot .wide-only { display: none; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body>
+<body class="flow">
+  <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+  <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
+  <header class="flow-head">
+    <div class="container flow-bar">
+      <a class="flow-back" id="flow-back" href="booking.html" aria-label="Quay lại chọn suất" title="Quay lại chọn suất"><i class="ph-caret-left" aria-hidden="true"></i></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-white-official.png" alt="Beta Cinemas"></a>
+      <div class="flow-name">
+        <h1><span class="sr-only">Chọn ghế: </span><span id="flow-title">Đang tải suất chiếu…</span></h1>
+        <p id="flow-sub">&nbsp;</p>
       </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
+      <span id="flow-age" class="badge" hidden></span>
+      <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
-  </div>
-
-  <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
-  <header class="header-main-official">
-    <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
-        <select id="cinema-select" aria-label="Chọn rạp" class="cinema-select-official">
-          <option value="">Đang tải rạp…</option>
-        </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
-      </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
-    </div>
+    <ol class="container flow-steps" aria-label="Các bước đặt vé">
+      <li class="done"><a href="booking.html">Suất</a></li>
+      <li class="now" aria-current="step"><span>Ghế</span></li>
+      <li><span>Bắp nước</span></li>
+      <li><span>Thanh toán</span></li>
+    </ol>
   </header>
 
-  <div class="seats-main-wrap" role="main" id="main-content" style="max-width: 1360px; margin: 0 auto; padding: 32px 48px; display: flex; flex-direction: column; gap: 24px;">
+  <main id="main-content" class="container flow-main seats-main">
 
-    <h1 class="sr-only">Chọn ghế</h1>
-    <!-- Thanh Sub-bar: Nút Quay lại & Thông tin suất chiếu -->
-    <div class="c" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 20px;">
-      <a href="booking.html" id="btn-back-link" class="o" style="height: 38px; min-height: 38px; padding: 0 18px; border-radius: 8px; font-size: 14px; gap: 6px;">
-        ← Quay lại
-      </a>
-      <p id="subbar-info" style="font-weight: 600; font-size: 15px; color: var(--text-light);">
-        <span id="subbar-cinema">Beta Thanh Xuân</span> · <span id="subbar-date">Hôm nay</span> · <span id="subbar-time" style="color: var(--status-warning);">12:15</span>
-      </p>
-      <div style="font-size: 13px; color: var(--status-warning); display: flex; align-items: center; gap: 6px;">
-        <span><i class="ph-hourglass-medium" aria-hidden="true"></i></span> Giữ ghế: <strong id="countdown-timer" style="font-family: monospace; font-size: 15px; color: var(--text-light);">10:00</strong> <span style="color: var(--text-muted, #94a3b8);">(bắt đầu khi thanh toán)</span>
+    <!-- Đợt E: hỏi số ghế trước, bấm một ghế là chọn đủ các ghế liền nhau; hoặc để web chọn ghế đẹp nhất còn trống (Đợt 5) -->
+    <div class="seat-tools">
+      <div id="auto-pick" role="group" aria-label="Số ghế và loại ghế">
+        <label><span>Bạn cần</span><select class="form-input" id="ap-count" aria-label="Số ghế"></select></label>
+        <label><span>Loại ghế</span><select class="form-input" id="ap-type" aria-label="Loại ghế"></select></label>
+        <button type="button" class="btn btn-secondary" id="ap-go">Chọn giúp tôi</button>
       </div>
     </div>
+    <p id="ap-msg" role="status">Bấm một ghế trên sơ đồ để tự chọn, hoặc để Beta chọn ghế đẹp nhất còn trống.</p>
 
-    <!-- Sơ Đồ Khán Phòng & Ghế Ngồi (Auditorium Seat Map) -->
-    <div class="seat-plan-scroll" role="group" aria-label="Sơ đồ ghế, hàng A đến H. Dùng phím Tab để di chuyển, Enter hoặc Space để chọn ghế" style="display: flex; flex-direction: column; gap: 8px; align-items: center; background: #ffffff; padding: 36px 24px 28px; border-radius: 16px; border: 1px solid var(--border-dark); overflow-x: auto; width: 100%; box-shadow: 0 4px 20px rgba(0, 81, 152, 0.05);">
-      
-      <!-- Màn hình chiếu cong -->
-      <div class="screen-curve"></div>
-      <p class="m" style="margin-bottom: 20px; font-size: 12px; letter-spacing: 3px; font-weight: 800; color: #005198;">MÀN HÌNH</p>
-
-      <!-- Hàng ghế vẽ theo sơ đồ phòng của suất chiếu (Đợt 3) -->
-      <div id="seat-rows" style="display: flex; flex-direction: column; gap: 8px; align-items: center;"><p class="m">Đang tải sơ đồ ghế…</p></div>
-
-    </div>
-
-    <!-- Đợt 5: chọn giúp ghế đẹp nhất còn trống (liền nhau, gần giữa phòng, hàng 2/3 phía sau) -->
-    <div id="auto-pick" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 14px;">
-      <span style="font-weight: 700;">Chọn giúp tôi</span>
-      <select id="ap-count" aria-label="Số ghế" style="height: 38px; border-radius: 8px; border: 1.5px solid var(--border-dark, #cbd5e1); padding: 0 8px;"></select>
-      <select id="ap-type" aria-label="Loại ghế" style="height: 38px; border-radius: 8px; border: 1.5px solid var(--border-dark, #cbd5e1); padding: 0 8px;"></select>
-      <button type="button" class="o" id="ap-go" style="min-height: 38px; padding: 0 14px;">Chọn ghế đẹp nhất</button>
-      <span id="ap-msg" role="status" style="font-size: 13px; color: #b45309;"></span>
-    </div>
-
-    <!-- Chú giải: loại ghế kèm giá (ghế còn trống) + trạng thái -->
-    <div class="seat-legend" role="list" aria-label="Chú giải sơ đồ ghế">
-      <span role="listitem"><b class="q" style="background: #fff; box-shadow: inset 0 0 0 1.5px #64748b;"></b> Ghế thường <em id="lg-standard">45.000đ</em></span>
-      <span role="listitem"><b class="q" style="background: #fef3c7; box-shadow: 0 0 0 2px #f59e0b;"></b> Ghế VIP <em id="lg-vip">50.000đ</em></span>
-      <span role="listitem"><b class="q" style="background: #fce7f3; box-shadow: 0 0 0 1.5px #f472b6; width: 32px;"></b> Ghế đôi <em id="lg-sweetbox">100.000đ</em></span>
-      <span class="sep" aria-hidden="true"></span>
-      <span role="listitem"><b class="q" style="background: #d63a1c;"></b> Ghế đang chọn</span>
-      <span role="listitem"><b class="q" style="background: #cbd5e1;"></b> Ghế đã bán</span>
-      <span role="listitem"><b class="q" style="background: repeating-linear-gradient(45deg, #fef3c7 0 3px, #e2e8f0 3px 6px);"></b> Người khác đang giữ</span>
-    </div>
-
-    <p id="age-warn" role="note" hidden style="margin: 0; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #f59e0b; background: #fffbeb; color: #78350f; font-size: 14px; font-weight: 600; line-height: 1.5;"></p>
-
-    <!-- Chọn loại vé: trực tuyến chỉ có Người lớn và HSSV đã xác minh thẻ -->
-    <section class="c" id="ticket-type-panel" hidden aria-labelledby="tt-title" style="display: flex; flex-direction: column; gap: 10px;">
-      <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline;">
-        <h3 id="tt-title" style="font-size: 16px; font-weight: 800; margin: 0;">Loại vé</h3>
-        <span class="m" style="font-size: 12.5px;" id="tt-hint">Mặc định tất cả là vé Người lớn. Ghế đôi Sweetbox không áp dụng vé ưu đãi.</span>
-      </div>
-      <div id="tt-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;"></div>
-      <p class="m" id="tt-note" style="font-size: 13px; margin: 0; line-height: 1.5;"></p>
-      <p class="m" id="tt-price-note" style="font-size: 12.5px; margin: 0;"></p>
-    </section>
-
-    <!-- Khối Tóm Tắt & Tiếp Tục Thanh Toán (Sticky Bottom Bar) -->
-    <div class="c seat-summary-bar" style="position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; z-index: 1000; box-shadow: 0 10px 30px rgba(0, 81, 152, 0.12); border: 1.5px solid #cbd5e1; background: #ffffff;">
-      <div>
-        <p style="font-size: 15px; margin-bottom: 2px;">
-          <b id="checkout-movie-title" style="color: var(--text-light); font-size: 16px;">LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ</b><span class="sum-sep"> · </span>Ghế: <span id="checkout-selected-seats" aria-live="polite" style="color: var(--a); font-weight: 800;">D5, D6</span> · Tạm tính: <strong id="checkout-total-price" style="color: var(--status-warning); font-size: 18px;">90,000đ</strong>
-        </p>
-        <p class="m" id="checkout-meta-detail" style="font-size: 12.5px;">
-          Vui lòng chọn ghế trên sơ đồ khán phòng
-        </p>
-      </div>
-
-      <div style="text-align: right;">
-        <a id="btn-next-checkout" href="checkout.html" class="b" style="min-height: 46px; padding: 0 28px; border-radius: 8px; font-size: 15px; text-decoration: none; gap: 6px;">
-          Tiếp tục thanh toán →
-        </a>
-        <p class="m seat-hold-hint" data-hold style="font-size: 12px; margin-top: 4px; color: var(--text-muted);">
-          Ghế được giữ 10 phút khi bạn bấm thanh toán
-        </p>
+    <!-- Sơ đồ ghế vẽ theo phòng của suất chiếu (Đợt 3) -->
+    <div class="seat-stage">
+    <div class="seat-plan-scroll" id="seat-plan" role="group" aria-label="Sơ đồ ghế. Dùng phím Tab để di chuyển, Enter hoặc Space để chọn ghế">
+      <div class="seat-map">
+        <div class="screen-curve" aria-hidden="true"></div>
+        <p class="screen-name">Màn hình</p>
+        <div id="seat-rows"><p>Đang tải sơ đồ ghế…</p></div>
       </div>
     </div>
+    <!-- Góc nhìn mô phỏng từ ghế vừa chọn, tính từ vị trí hàng và cột (js/seats.js: drawView) -->
+    <figure class="seat-view" id="seat-view" hidden>
+      <svg viewBox="0 0 240 135" aria-hidden="true" id="sv-pic"></svg>
+      <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
+    </figure>
+    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
+    </div>
 
+    <!-- Chú giải: loại ghế kèm giá, rồi trạng thái -->
+    <div class="seat-legends">
+    <ul class="seat-legend" aria-label="Loại ghế và giá">
+      <li><b class="q" style="background: var(--seat-std);"></b> Thường <em id="lg-standard">45.000 đ</em></li>
+      <li><b class="q" style="background: var(--seat-vip);"></b> VIP <em id="lg-vip">50.000 đ</em></li>
+      <li><b class="q" style="width: 26px; background: var(--seat-double);"></b> Đôi <em id="lg-sweetbox">100.000 đ</em></li>
+    </ul>
+    <ul class="seat-legend" aria-label="Trạng thái ghế">
+      <li><b class="q" style="background: var(--beta-orange); "></b> Đang chọn</li>
+      <li><b class="q" style="background: var(--seat-sold);" aria-hidden="true">×</b> Đã bán</li>
+      <li><b class="q" style="background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px);"></b> Có người giữ</li>
+    </ul>
+    </div>
+
+
+    <div class="seat-notes">
+      <p id="age-warn" role="note" hidden></p>
+
+      <!-- Chọn loại vé: trực tuyến chỉ có Người lớn và HSSV đã xác minh thẻ -->
+      <section class="card card-stack" id="ticket-type-panel" hidden aria-labelledby="tt-title" tabindex="-1">
+        <div>
+          <h2 id="tt-title">Loại vé</h2>
+          <p class="m" style="font-size: var(--fs-xs);" id="tt-hint">Mặc định tất cả là vé Người lớn. Ghế đôi Sweetbox không áp dụng vé ưu đãi.</p>
+        </div>
+        <div id="tt-list"></div>
+        <p class="m" id="tt-note"></p>
+        <p class="m" id="tt-price-note" style="font-size: var(--fs-xs);"></p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Thanh đáy: ghế đã chọn, tạm tính, đi tiếp -->
+  <div class="flow-foot seat-foot">
+    <div class="container">
+      <div class="flow-foot-info">
+        <p><span id="seat-word" hidden>Ghế</span> <span id="checkout-selected-seats" aria-live="polite">Chưa chọn ghế</span></p>
+        <p class="m"><span id="checkout-meta-detail">Vui lòng chọn ghế trên sơ đồ khán phòng</span> <button type="button" class="link" id="btn-types" hidden data-on-click="showTypes()">Đổi loại vé</button></p>
+        <p class="m wide-only" data-hold style="font-size: var(--fs-xs);">Ghế được giữ 10 phút khi bạn bấm thanh toán</p>
+      </div>
+      <strong class="flow-total" id="checkout-total-price">0 đ</strong>
+      <a id="btn-next-checkout" class="btn btn-primary btn-lg" aria-disabled="true">Tiếp tục</a>
+    </div>
   </div>
 
     <!-- FLOATING QUICK SWITCHER (Nút góc thu gọn / mở rộng giống Chatbot) -->

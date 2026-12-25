@@ -8,23 +8,25 @@
   <title>Không tìm thấy trang - Beta Cinemas</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="images/icon-ticket.png">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Phudu:wght@800&display=swap" rel="stylesheet">
   <style>
-    :root { --navy: #005198; --orange: #c94200; --text: #0f172a; --muted: #64748b; --bg: #f1f5f9; --card: #ffffff; }
-    @media (prefers-color-scheme: dark) { :root { --text: #e2e8f0; --muted: #94a3b8; --bg: #0b1220; --card: #111a2e; } }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--text); font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { box-sizing: border-box; max-width: 480px; width: 100%; text-align: center; background: var(--card); border-radius: 18px; padding: 40px 28px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
-    .code { font-size: 64px; font-weight: 900; color: var(--navy); line-height: 1; letter-spacing: -2px; }
-    h1 { font-size: 20px; margin: 14px 0 8px; }
-    p { color: var(--muted); margin: 0 0 24px; line-height: 1.6; }
-    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-    a { display: inline-block; padding: 11px 18px; border-radius: 10px; font-weight: 700; text-decoration: none; }
-    .primary { background: var(--navy); color: #fff; }
-    .ghost { border: 1.5px solid var(--navy); color: var(--navy); }
-    @media (prefers-color-scheme: dark) { .ghost { color: #7cb6f0; border-color: #7cb6f0; } }
+    /* Trang này đứng riêng, không tải CSS chung: đường dẫn sai có thể nằm ở thư mục con */
+    * { box-sizing: border-box; margin: 0; }
+    body { position: relative; display: grid; align-items: center; min-height: 100vh; overflow: hidden; padding: 40px 24px; background: #005198; color: #fff; font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body::after { content: ""; position: absolute; right: 0; bottom: 0; width: 40vw; max-width: 520px; aspect-ratio: 29 / 25; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 290 250'%3E%3Ccircle cx='82' cy='74' r='50' fill='%23f58233'/%3E%3Crect x='76' y='122' width='112' height='112' rx='4' transform='rotate(-14 132 178)' fill='%23f6a0b4'/%3E%3Cpath d='m176 38 98 34-74 72z' fill='%238cc63f'/%3E%3C/svg%3E") center / contain no-repeat; }
+    main { position: relative; z-index: 1; width: 100%; max-width: 1140px; margin: 0 auto; }
+    .code { font: 800 clamp(120px, 26vw, 300px)/.85 Phudu, "Be Vietnam Pro", sans-serif; }
+    h1 { margin: 24px 0 10px; text-wrap: balance; font: 800 clamp(26px, 4vw, 40px)/1.1 Phudu, "Be Vietnam Pro", sans-serif; }
+    p { max-width: 52ch; margin-bottom: 28px; line-height: 1.6; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    a { display: inline-block; padding: 14px 24px; border-radius: 4px; font-weight: 700; text-decoration: none; }
+    .primary { background: #fff; color: #005198; }
+    .ghost { background: #003e78; color: #fff; }
+    @media (max-width: 640px) { body { align-items: start; padding-top: 96px; } body::after { width: 62vw; } }
+    :root { --radius-full: 99px; --fs-xs: 12px; --font-main: 'Be Vietnam Pro', system-ui, sans-serif; --white: #fff; --beta-navy: #005198; } /* biến mà nút đổi ngôn ngữ (lang.js) cần */
   
     /* Accessibility: focus bàn phím rõ ràng + tôn trọng giảm chuyển động */
-    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid #005198 !important; outline-offset: 2px !important; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid #ffb703 !important; outline-offset: 2px !important; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
   </style>
 </head>

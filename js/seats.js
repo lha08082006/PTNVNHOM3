@@ -1,20 +1,4 @@
 // js/seats.js - mã của seats.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
-// Danh mục tên phim
-const MOVIE_NAMES = {
-  'linh-gioi-dai-chien': 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ',
-  'dia-dao': 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ',
-  'quy-an-tang-4': 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI',
-  'trai-buon-nguoi': 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI',
-  'blue-lock': 'BLUE LOCK: THE MOVIE - EPISODE NAGI',
-  'an-mang-karaoke': 'ÁN MẠNG KARAOKE',
-  'ut-lan-2': 'ÚT LAN 2',
-  'co-dau-hao-mon': 'ÚT LAN 2',
-  'suzume': 'KHÓA CHẶT CỬA NÀO SUZUME',
-  'ca-voi-nuot-chung': 'CÁ VOI NUỐT CHỬNG',
-  'me-min': 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI',
-  'shaun-the-sheep': 'SHAUN THE SHEEP: PHIÊU LƯU NGOÀI HÀNH TINH'
-};
-
 // Danh sách ghế đang được chọn
 let selectedSeats = [];
 // Giá ghế theo suất chiếu (database); mặc định giá trong catalog.js
@@ -35,8 +19,8 @@ function renderGrid() {
       const id = x.type === 'sweetbox' ? x.r + (2 * k - 1) + '-' + x.r + (2 * k) : x.r + k;
       h += (x.off || []).includes(k)
         ? '<i class="off" aria-hidden="true" style="visibility: hidden;"></i>'
-        : '<i data-id="' + esc(id) + '" data-type="' + x.type + '" data-price="' + (PRICES[x.type] || 0) + '">' + esc(x.type === 'sweetbox' ? id : k) + '</i>';
-      if ((x.gaps || []).includes(k)) h += '<b style="width: 24px;"></b>';
+        : '<i data-id="' + esc(id) + '" data-type="' + x.type + '" data-price="' + (PRICES[x.type] || 0) + '">' + esc(x.type === 'sweetbox' ? x.r + (2 * k - 1) + '-' + 2 * k : k) + '</i>';
+      if ((x.gaps || []).includes(k)) h += '<b></b>';
     }
     return h + '<u>' + esc(x.r) + '</u></div>';
   }).join('');
@@ -45,52 +29,34 @@ function renderGrid() {
   bindSeats();
 }
 
-let currentMovieKey = 'linh-gioi-dai-chien';
-let currentCinema = 'Beta Thanh Xuân';
-let currentDate = (window.Pay && Pay.getTodayTag) ? Pay.getTodayTag() : 'Hôm nay';
-let currentTime = '12:15';
+const COMBOS = Pay.combosFromUrl(); // quay lại từ bước bắp nước: giữ món đã chọn
 
-// Đọc URL query params
-function initParams() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('movie')) currentMovieKey = params.get('movie');
-  if (params.get('cinema')) currentCinema = params.get('cinema');
-  if (params.get('date')) currentDate = params.get('date');
-  if (params.get('time')) currentTime = params.get('time');
-  // Quay lại từ bước combo: giữ nguyên các ghế khách đã chọn
-  (params.get('seats') || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).forEach(id => {
+// Ghế trong địa chỉ trang (quay lại từ bước sau) được chọn sẵn
+function restoreSeats() {
+  (new URLSearchParams(location.search).get('seats') || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean).forEach(id => {
     const el = document.querySelector('.r i[data-id="' + id + '"]');
     if (el && sType(id) && !selectedSeats.some(x => x.id === id)) {
       el.classList.add('s');
       selectedSeats.push({ id, type: sType(id), price: seatPrice(id) });
     }
   });
-
-  const movieObj = (window.Pay && Pay.getMovie) ? Pay.getMovie(currentMovieKey) : null;
-  const movieTitle = movieObj ? (movieObj.shortTitle || movieObj.title) : (MOVIE_NAMES[currentMovieKey] || 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ');
-  document.getElementById('checkout-movie-title').textContent = movieTitle;
-  document.getElementById('subbar-cinema').textContent = currentCinema;
-  document.getElementById('subbar-date').textContent = currentDate;
-  document.getElementById('subbar-time').textContent = currentTime;
-
-  const backUrl = 'booking.html?movie=' + encodeURIComponent(currentMovieKey);
-  document.getElementById('btn-back-link').href = backUrl;
-
-  const selectEl = document.getElementById('cinema-select');
-  if (window.BetaChrome && BetaChrome.loadCinemas) {
-    BetaChrome.loadCinemas().then(list => {
-      if (!list || !list.length) return;
-      const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-      const curId = (typeof SHOWTIME === 'object' && SHOWTIME && SHOWTIME.cinema_id) || '';
-      selectEl.innerHTML = list.map(c => `<option value="${esc(c.id)}" ${(curId ? c.id === curId : c.name === currentCinema) ? 'selected' : ''}>${esc(c.name)}${c.city ? ' (' + esc(c.city) + ')' : ''}</option>`).join('');
-      selectEl.onchange = () => {
-        try { if (window.BetaRememberCinema) BetaRememberCinema(selectEl.value); } catch (e) { /* bỏ qua */ }
-        location.href = 'schedule.html?cinema=' + encodeURIComponent(selectEl.value);
-      };
-    }).catch(() => { /* giữ ô như cũ khi mất mạng */ });
-  }
-
   updateSummary();
+  if (selectedSeats.length) drawView(selectedSeats[0].id);
+}
+
+// Phóng to: ghế 44 px, kéo ngang để xem; đưa ghế đang chọn (hoặc giữa phòng) vào giữa khung
+function toggleZoom() {
+  const box = document.getElementById('seat-plan');
+  const on = box.classList.toggle('zoom');
+  document.querySelector('#btn-zoom span').textContent = on ? 'Thu nhỏ sơ đồ' : 'Phóng to sơ đồ';
+  const s = box.querySelector('.r i.s');
+  box.scrollLeft = s ? s.offsetLeft - (box.clientWidth - s.offsetWidth) / 2 : (box.scrollWidth - box.clientWidth) / 2;
+}
+
+function showTypes() {
+  const panel = document.getElementById('ticket-type-panel');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  panel.focus({ preventScroll: true });
 }
 
 // Accessibility: ghế là nút bấm được bằng bàn phím, đọc được trạng thái
@@ -105,6 +71,61 @@ function syncSeatA11y(el) {
   if (unavailable) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
 }
 const seatObserver = new MutationObserver(list => list.forEach(m => syncSeatA11y(m.target)));
+const seatEl = (id) => document.querySelector('.r i[data-id="' + id + '"]');
+const seatFree = (id) => { const el = seatEl(id); return !!el && !['x', 'h', 'k'].some(c => el.classList.contains(c)); };
+const seatIdOf = (row, k) => row.type === 'sweetbox' ? row.r + (2 * k - 1) + '-' + row.r + (2 * k) : row.r + k;
+function seatSpot(id) {
+  for (let ri = 0; ri < LAYOUT.rows.length; ri++) for (let k = 1; k <= LAYOUT.rows[ri].n; k++) if (seatIdOf(LAYOUT.rows[ri], k) === id) return { row: LAYOUT.rows[ri], ri, k };
+  return null;
+}
+// Còn phải chọn mấy ghế nữa theo ô "Bạn cần" (ghế đôi: hai người một cặp). Đã đủ thì mỗi lần bấm thêm một ghế như thường
+function seatsLeft(type) {
+  const pair = document.getElementById('ap-type').value === 'sweetbox', n = Number(document.getElementById('ap-count').value) || 1;
+  const people = pair ? n * 2 : n;
+  const have = selectedSeats.reduce((a, s) => a + (s.type === 'sweetbox' ? 2 : 1), 0);
+  const left = Math.max(1, type === 'sweetbox' ? Math.ceil((people - have) / 2) : people - have);
+  return Math.min(left, BetaCatalog.MAX_SEATS - selectedSeats.length);
+}
+// Dãy ghế trống liền nhau chứa ghế vừa bấm (không vượt lối đi): đi từ ghế đó sang phải, thiếu thì lấy thêm bên trái
+function seatRun(id, need) {
+  const at = seatSpot(id);
+  if (!at || need < 2) return [id];
+  const { row, k } = at, gap = (n) => (row.gaps || []).includes(n);
+  const ok = (n) => n >= 1 && n <= row.n && !(row.off || []).includes(n) && seatFree(seatIdOf(row, n)) && !selectedSeats.some(s => s.id === seatIdOf(row, n));
+  let from = k, to = k;
+  while (to - from + 1 < need && !gap(to) && ok(to + 1)) to++;
+  while (to - from + 1 < need && !gap(from - 1) && ok(from - 1)) from--;
+  return Array.from({ length: to - from + 1 }, (_, i) => seatIdOf(row, from + i));
+}
+const clearHint = () => document.querySelectorAll('.r i.p').forEach(el => el.classList.remove('p'));
+
+// Góc nhìn mô phỏng: đặt mắt ở vị trí ghế, chiếu bốn góc màn hình lên khung hình. Khoảng cách lấy theo thứ tự hàng, không phải số đo thật của phòng
+function drawView(id) {
+  const fig = document.getElementById('seat-view'), at = id && seatSpot(id);
+  fig.hidden = !at;
+  if (!at) return;
+  const last = Math.max(1, LAYOUT.rows.length - 1), deep = at.ri / last;
+  const side = ((at.k - 0.5) / at.row.n - 0.5) * 2;           // -1 trái ngoài cùng, 0 giữa, 1 phải ngoài cùng
+  const ex = side * 0.5, ez = 0.8 + deep * 1.05, ey = -0.08;   // đơn vị: bề ngang màn hình
+  const yaw = Math.atan2(-ex, ez), f = 150;
+  const raw = [[-0.5, 0.21], [0.5, 0.21], [0.5, -0.21], [-0.5, -0.21]].map(([x, y]) => {
+    const dx = x - ex, X = dx * Math.cos(yaw) - ez * Math.sin(yaw), Z = ez * Math.cos(yaw) + dx * Math.sin(yaw);
+    return [(X / Z) * f, -((y - ey) / Z) * f];
+  });
+  // Đưa màn hình vào giữa khung, mép trên cách khung một khoảng
+  const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+  const mx = 120 - (Math.min(...xs) + Math.max(...xs)) / 2, my = 10 + deep * 12 - Math.min(...ys);
+  const pts = raw.map(([x, y]) => [x + mx, y + my]), quad = pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+  const low = Math.max(pts[2][1], pts[3][1]);
+  let heads = '';
+  for (let r = 0; r < Math.min(3, at.ri); r++) {              // hàng ghế phía trước: càng gần càng to
+    const y = 112 + r * 12, w = 17 + r * 7;
+    for (let x = 120 - side * 14 - w * 9; x < 250; x += w * 1.25) heads += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="40" rx="' + (w * 0.3).toFixed(1) + '" fill="var(--beta-navy-dark)" stroke="var(--beta-ink)"/>';
+  }
+  document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--beta-navy-dark)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
+  document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
+  document.getElementById('sv-text').textContent = (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình') + (Math.abs(side) < 0.35 ? ', chính giữa' : side < 0 ? ', lệch trái' : ', lệch phải');
+}
 function bindSeats() {
 document.querySelectorAll('.r i[data-id]').forEach(seat => {
   seat.setAttribute('role', 'button');
@@ -118,27 +139,38 @@ document.querySelectorAll('.r i[data-id]').forEach(seat => {
 
 // Gắn sự kiện click chọn ghế
 document.querySelectorAll('.r i[data-id]').forEach(seat => {
+  // Rê chuột hoặc đi bằng phím Tab: tô trước các ghế sẽ được chọn cùng lúc
+  const hint = () => { clearHint(); if (!seat.classList.contains('s') && seatFree(seat.dataset.id) && selectedSeats.length < BetaCatalog.MAX_SEATS) seatRun(seat.dataset.id, seatsLeft(sType(seat.dataset.id))).forEach(x => seatEl(x).classList.add('p')); };
+  if (matchMedia('(hover: hover)').matches) { seat.addEventListener('mouseenter', hint); seat.addEventListener('mouseleave', clearHint); }
   seat.addEventListener('click', function() {
     if (this.classList.contains('x') || this.classList.contains('h') || this.classList.contains('k')) {
       return;
     }
 
-    const id = this.dataset.id;
-    const type = sType(id);
-    const price = seatPrice(id);
-
+    const id = this.dataset.id, msg = document.getElementById('ap-msg');
     const existsIndex = selectedSeats.findIndex(s => s.id === id);
     if (existsIndex > -1) {
       selectedSeats.splice(existsIndex, 1);
       this.classList.remove('s');
+      drawView(selectedSeats.length ? selectedSeats[selectedSeats.length - 1].id : '');
     } else {
       if (selectedSeats.length >= BetaCatalog.MAX_SEATS) {
         alert('Mỗi đơn đặt tối đa ' + BetaCatalog.MAX_SEATS + ' ghế.');
         return;
       }
-      selectedSeats.push({ id, type, price });
-      this.classList.add('s');
+      const need = seatsLeft(sType(id)), ids = seatRun(id, need);
+      ids.forEach(x => {
+        const el = seatEl(x);
+        if (!el || selectedSeats.some(s => s.id === x)) return;
+        selectedSeats.push({ id: x, type: sType(x), price: seatPrice(x) });
+        el.classList.add('s');
+      });
+      // Hàng không đủ ghế liền nhau: nói rõ còn thiếu mấy ghế để khách bấm tiếp ở chỗ khác
+      msg.className = ids.length < need ? 'warn' : '';
+      msg.textContent = ids.length < need ? 'Chỗ này còn ' + ids.length + ' ghế liền nhau. Bấm thêm để chọn ' + (need - ids.length) + ' ghế nữa.' : '';
+      drawView(id);
     }
+    clearHint();
 
     updateSummary();
   });
@@ -186,16 +218,16 @@ function renderTypes() {
   document.getElementById('tt-list').innerHTML = Object.entries(TYPES).map(([code, t]) => {
     const n = code === 'ADULT' ? adults : (typeCounts[code] || 0);
     const canAdd = code !== 'ADULT' && adults > 0 && !(code === 'STUDENT' && n >= 1);
-    return `<div style="border: 1.5px solid ${n ? 'var(--a, #005198)' : 'var(--border-dark, #cbd5e1)'}; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
+    return `<div style="border: 1.5px solid ${n ? 'var(--beta-orange)' : 'var(--slate-200)'}; border-radius: var(--radius-sm); padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
           <div style="min-width: 0;">
-            <b style="font-size: 14px;">${esc(t.label)}</b>${t.off ? ` <span style="color: #15803d; font-weight: 800; font-size: 12.5px;">−${Pay.vnd(t.off)}</span>` : ''}
-            ${t.note ? `<div class="m" style="font-size: 12px; line-height: 1.4;">${esc(t.note)}</div>` : ''}
+            <b style="font-size: var(--fs-sm);">${esc(t.label)}</b>${t.off ? ` <span style="color: var(--color-success); font-weight: 800; font-size: var(--fs-xs);">−${Pay.vnd(t.off)}</span>` : ''}
+            ${t.note ? `<div class="m" style="font-size: var(--fs-xs); line-height: 1.4;">${esc(t.note)}</div>` : ''}
           </div>
-          ${code === 'ADULT' ? `<b style="font-size: 16px; min-width: 24px; text-align: center;" aria-label="Số vé người lớn">${n}</b>` : `
+          ${code === 'ADULT' ? `<b style="font-size: var(--fs-md); min-width: 24px; text-align: center;" aria-label="Số vé người lớn">${n}</b>` : `
           <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <button type="button" class="o" style="min-width: 34px; min-height: 34px; padding: 0;" aria-label="Bớt vé ${esc(t.label)}" data-on-click="changeType('${code}', -1)" ${n ? '' : 'disabled'}>−</button>
+            <button type="button" class="qty-btn" aria-label="Bớt vé ${esc(t.label)}" data-on-click="changeType('${code}', -1)" ${n ? '' : 'disabled'}>−</button>
             <b style="min-width: 20px; text-align: center;" aria-live="polite">${n}</b>
-            <button type="button" class="o" style="min-width: 34px; min-height: 34px; padding: 0;" aria-label="Thêm vé ${esc(t.label)}" data-on-click="changeType('${code}', 1)" ${canAdd ? '' : 'disabled'}>+</button>
+            <button type="button" class="qty-btn" aria-label="Thêm vé ${esc(t.label)}" data-on-click="changeType('${code}', 1)" ${canAdd ? '' : 'disabled'}>+</button>
           </div>`}
         </div>`;
   }).join('');
@@ -215,31 +247,28 @@ function updateSummary() {
   const seatsDisplay = document.getElementById('checkout-selected-seats');
   const totalDisplay = document.getElementById('checkout-total-price');
   const metaDisplay = document.getElementById('checkout-meta-detail');
-  const btnNext = document.getElementById('btn-next-step') || document.getElementById('btn-next-checkout');
-
-  if (selectedSeats.length === 0) {
+  const btnNext = document.getElementById('btn-next-checkout');
+  const count = selectedSeats.length;
+  const panel = document.getElementById('ticket-type-panel');
+  document.getElementById('seat-word').hidden = !count;
+  document.getElementById('btn-types').hidden = panel.hidden;
+  if (!count) {
     seatsDisplay.textContent = 'Chưa chọn ghế';
-    totalDisplay.textContent = '0đ';
+    totalDisplay.textContent = Pay.vnd(0);
     metaDisplay.textContent = 'Vui lòng chọn ghế trên sơ đồ khán phòng';
-    btnNext.classList.add('disabled'); btnNext.setAttribute('aria-disabled', 'true');
+    btnNext.setAttribute('aria-disabled', 'true');
     btnNext.removeAttribute('href');
-  } else {
-    const seatIds = selectedSeats.map(s => s.id).join(', ');
-    // Tạm tính theo đúng công thức máy chủ (giá ghế của suất + giảm theo loại vé)
-    let total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
-    try { total = BetaCatalog.quote({ seats: seatIds, prices: PRICES, ticket_types: typeCounts, types: TYPES, layout: LAYOUT }).seat_total; } catch (e) {}
-    seatsDisplay.textContent = seatIds;
-    totalDisplay.textContent = new Intl.NumberFormat('vi-VN').format(total) + 'đ';
-
-    const count = selectedSeats.length;
-    metaDisplay.textContent = ((SHOWTIME && SHOWTIME.room) || 'Phòng chiếu') + ' · ' + count + ' Ghế (' + new Intl.NumberFormat('vi-VN').format(total) + 'đ)';
-    btnNext.classList.remove('disabled'); btnNext.removeAttribute('aria-disabled');
-
-    // Chuyển tiếp mượt mà sang bước 3: Chọn bắp nước (combo.html)
-    const comboUrl = 'combo.html?showtime=' + encodeURIComponent(SHOWTIME ? SHOWTIME.id : '') + '&seats=' + encodeURIComponent(seatIds) +
-      (specialCount() ? '&types=' + encodeURIComponent(JSON.stringify(typeCounts)) : '');
-    btnNext.href = comboUrl;
+    return;
   }
+  const seatIds = selectedSeats.map(s => s.id).join(', ');
+  // Tạm tính theo đúng công thức máy chủ (giá ghế của suất + giảm theo loại vé)
+  let total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
+  try { total = BetaCatalog.quote({ seats: seatIds, prices: PRICES, ticket_types: typeCounts, types: TYPES, layout: LAYOUT }).seat_total; } catch (e) {}
+  seatsDisplay.textContent = seatIds;
+  totalDisplay.textContent = Pay.vnd(total);
+  metaDisplay.textContent = [count + ' ghế'].concat(Object.entries(typeCounts).map(([k, n]) => ((TYPES[k] || {}).label || k) + ': ' + n)).join(' · ');
+  btnNext.removeAttribute('aria-disabled');
+  btnNext.href = Pay.flowUrls(SHOWTIME, { seats: seatIds, types: typeCounts, combos: COMBOS }).combo;
 }
 
 // Đánh dấu ghế đang có người giữ / đã bán theo dữ liệu thật của suất chiếu (NFR-05)
@@ -252,20 +281,24 @@ function setupAutoPick() {
   typeSel.innerHTML = types.map(t => '<option value="' + t + '"' + (t === 'vip' ? ' selected' : '') + '>' + label[t] + '</option>').join('');
   const fillCount = () => {
     const max = typeSel.value === 'sweetbox' ? Math.floor(BetaCatalog.MAX_SEATS / 2) : BetaCatalog.MAX_SEATS;
-    const cur = Number(countSel.value) || 2;
+    const cur = Number(countSel.value) || 1;
     countSel.innerHTML = Array.from({ length: max }, (_, i) => '<option value="' + (i + 1) + '"' + (i + 1 === Math.min(cur, max) ? ' selected' : '') + '>' + (i + 1) + (typeSel.value === 'sweetbox' ? ' cặp' : ' ghế') + '</option>').join('');
   };
   typeSel.onchange = fillCount;
   fillCount();
+  // Quay lại từ bước sau: ô số ghế theo số ghế đã chọn
+  const back = (new URLSearchParams(location.search).get('seats') || '').split(',').filter(Boolean).length;
+  if (back > 1) countSel.value = String(Math.min(back, BetaCatalog.MAX_SEATS));
   document.getElementById('ap-go').onclick = () => {
     const want = Number(countSel.value), type = typeSel.value, msg = document.getElementById('ap-msg');
     msg.textContent = '';
-    const free = (id) => { const el = document.querySelector('.r i[data-id="' + id + '"]'); return el && !el.classList.contains('x') && !el.classList.contains('h') && !el.classList.contains('k'); };
+    msg.className = '';
+    const free = seatFree;
     const target = (LAYOUT.rows.length - 1) * 0.6;
     let best = null;
     LAYOUT.rows.forEach((x, ri) => {
       if (x.type !== type) return;
-      const idOf = (k) => x.type === 'sweetbox' ? x.r + (2 * k - 1) + '-' + x.r + (2 * k) : x.r + k;
+      const idOf = (k) => seatIdOf(x, k);
       let run = [];
       const flush = () => {
         for (let s = 0; s + want <= run.length; s++) {
@@ -282,12 +315,15 @@ function setupAutoPick() {
       }
       flush();
     });
-    if (!best) { msg.textContent = 'Không còn ' + want + ' ' + (type === 'sweetbox' ? 'cặp ghế đôi' : 'ghế') + ' liền nhau loại này. Thử ít ghế hơn hoặc loại khác.'; return; }
-    selectedSeats.slice().forEach(s => { const el = document.querySelector('.r i[data-id="' + s.id + '"]'); if (el) el.click(); });
-    best.ids.forEach(id => { const el = document.querySelector('.r i[data-id="' + id + '"]'); if (el) el.click(); });
+    if (!best) { msg.className = 'warn'; msg.textContent = 'Không còn ' + want + ' ' + (type === 'sweetbox' ? 'cặp ghế đôi' : 'ghế') + ' liền nhau loại này. Thử ít ghế hơn hoặc loại khác.'; return; }
+    selectedSeats.forEach(s => { const el = seatEl(s.id); if (el) el.classList.remove('s'); });
+    selectedSeats = best.ids.map(id => ({ id, type: sType(id), price: seatPrice(id) }));
+    best.ids.forEach(id => seatEl(id).classList.add('s'));
+    updateSummary();
+    drawView(best.ids[Math.floor((want - 1) / 2)]);
     const first = document.querySelector('.r i[data-id="' + best.ids[0] + '"]');
     if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-    msg.style.color = '#15803d';
+    msg.className = 'ok';
     msg.textContent = 'Đã chọn ' + best.ids.join(', ');
   };
 }
@@ -296,7 +332,7 @@ async function markTakenSeats() {
   if (!window.Pay || !Pay.getTakenSeats) return;
   if (!SHOWTIME) return;
   const key = SHOWTIME.id;
-  const taken = await Pay.getTakenSeats(key);
+  const taken = await Pay.getTakenSeats(key), lost = [];
   taken.forEach(t => {
     const el = document.querySelector('.r i[data-id="' + t.seat + '"]');
     if (!el || el.classList.contains('x') || el.classList.contains('h')) return;
@@ -304,35 +340,36 @@ async function markTakenSeats() {
     el.classList.add(t.status === 'SOLD' ? 'x' : 'h');
     el.title = t.status === 'SOLD' ? 'Đã bán' : 'Đang có người giữ';
     const k = selectedSeats.findIndex(s => s.id === t.seat);
-    if (k > -1) selectedSeats.splice(k, 1);
+    if (k > -1) { selectedSeats.splice(k, 1); lost.push(t.seat); }
   });
+  if (lost.length) {
+    const msg = document.getElementById('ap-msg');
+    msg.className = 'warn';
+    msg.textContent = 'Ghế ' + lost.join(', ') + ' vừa có người khác giữ hoặc đã bán. Vui lòng chọn ghế khác.';
+  }
   if (taken.length) updateSummary();
 }
 
 // Trang ghế luôn gắn với một suất chiếu thật: seats.html?showtime=<id>
 (async function init() {
   const id = new URLSearchParams(location.search).get('showtime');
-  SHOWTIME = await Pay.getShowtime(id);
-  if (!SHOWTIME || !SHOWTIME.active) {
-    alert('Suất chiếu không tồn tại hoặc đã ngừng bán. Vui lòng chọn lại suất chiếu.');
-    location.replace('schedule.html');
-    return;
-  }
-  currentMovieKey = SHOWTIME.movie_key;
-  currentCinema = SHOWTIME.cinema;
-  { const cs = document.getElementById('cinema-select'); if (cs && SHOWTIME.cinema_id && [...cs.options].some(o => o.value === SHOWTIME.cinema_id)) cs.value = SHOWTIME.cinema_id; }
-  currentDate = SHOWTIME.date_label;
-  currentTime = SHOWTIME.time;
+  SHOWTIME = await Pay.requireShowtime(id);
+  if (!SHOWTIME) return;
+  const mv = Pay.getMovie(SHOWTIME.movie_key), back = Pay.flowUrls(SHOWTIME).booking;
+  Pay.flowHead({
+    title: mv.shortTitle || mv.title, age: mv.age, back, steps: [back],
+    sub: [SHOWTIME.cinema, SHOWTIME.room, SHOWTIME.date_label, SHOWTIME.time].filter(Boolean).join(' · ')
+  });
   PRICES = SHOWTIME.prices;
   if (SHOWTIME.layout) LAYOUT = SHOWTIME.layout;
   const pr = await Pay.pricing();
   if (pr && pr.ticket_types) TYPES = pr.ticket_types;
   await pickOnlineTypes();
   renderAgeWarn();
-  ['standard', 'vip', 'sweetbox'].forEach(t => { const el = document.getElementById('lg-' + t); if (el) el.textContent = Pay.vnd(PRICES[t]).replace(' ', ''); });
+  ['standard', 'vip', 'sweetbox'].forEach(t => { const el = document.getElementById('lg-' + t); if (el) el.textContent = Pay.vnd(PRICES[t]); });
   renderGrid();
   setupAutoPick();
-  initParams();
+  restoreSeats();
   markTakenSeats();
 })();
 setInterval(markTakenSeats, 15000);

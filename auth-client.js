@@ -128,11 +128,8 @@
       const u = BetaAuth.token() ? BetaAuth.cachedUser() : null;
       document.querySelectorAll('.top-auth-links').forEach(el => {
         el.innerHTML = u
-          ? `<span style="color: #005198;">Xin chào, <a href="account.html" style="color: inherit;"><strong>${esc(u.full_name)}</strong></a></span>
-             <span>|</span><a href="#" data-auth-logout>Đăng xuất</a>
-             <span>|</span><a href="betabot.html">Hỗ trợ CSKH</a>`
-          : `<a href="auth.html#login">Đăng nhập</a><span>|</span><a href="auth.html#register">Đăng ký</a>
-             <span>|</span><a href="betabot.html">Hỗ trợ CSKH</a>`;
+          ? `<a href="account.html" title="${esc(u.full_name)}"><i class="ph-user" aria-hidden="true"></i><span class="sr-only">Tài khoản</span><strong>${esc(String(u.full_name || '').trim().split(/\s+/).slice(-2).join(' '))}</strong></a><button type="button" data-auth-logout aria-label="Đăng xuất" title="Đăng xuất"><i class="ph-sign-out" aria-hidden="true"></i></button>`
+          : '<a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a>';
       });
       document.querySelectorAll('[data-auth-logout]').forEach(a => { a.onclick = (e) => { e.preventDefault(); BetaAuth.logout(); }; });
       document.querySelectorAll('[data-user]').forEach(el => {

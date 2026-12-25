@@ -16,368 +16,50 @@
   <!-- Fonts chuẩn nhận diện Beta Cinemas -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    body {
-      background-color: #ffffff;
-      color: #1e293b;
-      font-family: 'Be Vietnam Pro', sans-serif;
-    }
-
-    /* Topbar chuẩn web chính thức Beta Cinemas */
-    .top-header-official {
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 6px 0;
-      font-size: 13px;
-      color: #64748b;
-    }
-    .top-header-inner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .top-auth-links {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 600;
-    }
-    .top-auth-links a {
-      color: #334155;
-    }
-    .top-auth-links a:hover {
-      color: #005198;
-    }
-
-    /* Header chuẩn Beta Cinemas */
-    .header-main-official {
-      background: white;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-    }
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 75px;
-      gap: 20px;
-    }
-    .official-logo {
-      height: 50px;
-      display: block;
-    }
-    
-    .cinema-select-official {
-      appearance: none;
-      -webkit-appearance: none;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 30px;
-      padding: 8px 36px 8px 18px;
-      font-family: 'Be Vietnam Pro', sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      color: #334155;
-      background: #ffffff;
-      cursor: pointer;
-      outline: none;
-      min-width: 210px;
-      transition: all 0.2s;
-    }
-    .cinema-select-official:hover {
-      border-color: #005198;
-    }
-
-    .main-menu-official {
-      display: flex;
-      align-items: center;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      gap: 22px;
-    }
-    .menu-link-official {
-      font-family: 'Montserrat', sans-serif;
-      font-weight: 800;
-      font-size: 13.5px;
-      color: #334155;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-      transition: color 0.2s;
-      white-space: nowrap;
-      padding: 8px 0;
-      position: relative;
-    }
-    .menu-link-official:hover {
-      color: #03599d;
-    }
-    .menu-link-official.active {
-      color: #03599d;
-    }
-    .menu-link-official.active::after {
-      content: '';
-      position: absolute;
-      bottom: -18px;
-      left: 0;
-      width: 100%;
-      height: 3px;
-      background: #03599d;
-    }
-
-    /* Thanh chọn ngày (Date Bar) chuẩn y hệt ảnh người dùng gửi */
-    .sch-date-bar-official {
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 14px 0 0;
-      margin-bottom: 20px;
-    }
-    .date-row-official {
-      display: flex;
-      align-items: flex-end;
-      gap: 30px;
-      overflow-x: auto;
-      min-height: 52px;   /* giữ chỗ trước khi JS vẽ dải ngày (không đẩy danh sách suất xuống) */
-    }
-    #sch-tools { min-height: 38px; }
-    #sch-list { min-height: 60vh; }
-    .date-item-official {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 3px;
-      cursor: pointer;
-      padding-bottom: 12px;
-      position: relative;
-      user-select: none;
-      white-space: nowrap;
-    }
-    .date-item-official .d-number {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 38px;
-      font-weight: 900;
-      line-height: 1;
-      color: #0f172a;
-    }
-    .date-item-official .d-sub {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-    /* Active State: Màu xanh dương và có gạch chân xanh dày */
-    .date-item-official.active .d-number {
-      color: #03599d;
-    }
-    .date-item-official.active .d-sub {
-      color: #03599d;
-    }
-    .date-item-official.active::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 3.5px;
-      background: #03599d;
-    }
-
-    /* Chú giải suất chiếu muộn chuẩn */
-    .sch-legend-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 26px;
-      font-size: 13.5px;
-      color: #334155;
-    }
-    .legend-box-late {
-      width: 20px;
-      height: 18px;
-      background: #b9d5f3;
-      border-radius: 3px;
-      display: inline-block;
-    }
-
-    /* Bố cục từng phim (Schedule Movie Card) chuẩn y hệt ảnh */
-    .sch-movie-row {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 32px;
-      margin-bottom: 45px;
-      padding-bottom: 40px;
-      border-bottom: 1px solid #f1f5f9;
-      align-items: flex-start;
-    }
-    .sch-poster-box {
-      position: relative;
-      width: 100%;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.12);
-      background: #000;
-    }
-    .sch-poster-box img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    .age-badge-corner {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      background: #eab308;
-      color: #1f2937;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 14px;
-      font-weight: 900;
-      padding: 4px 10px;
-      border-radius: 6px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    }
-    .age-badge-corner.red {
-      background: #dc2626;
-    }
-    .age-badge-corner.green {
-      background: #16a34a;
-    }
-
-    /* Cột thông tin phim bên phải */
-    .sch-movie-details {
-      display: flex;
-      flex-direction: column;
-    }
-    .sch-movie-title {
-      font-family: 'Be Vietnam Pro', 'Montserrat', sans-serif;
-      font-size: 32px;
-      font-weight: 800;
-      color: #03599d;
-      margin: 0 0 10px 0;
-      line-height: 1.25;
-    }
-    .sch-movie-meta-tags {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      font-size: 14px;
-      color: #64748b;
-      margin-bottom: 22px;
-    }
-    .sch-movie-meta-tags span {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .sch-format-title {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 14.5px;
-      font-weight: 800;
-      color: #1e293b;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 14px;
-    }
-
-    /* Lưới các ô suất chiếu (Showtime Slots) */
-    .sch-slots-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 10px;
-      max-width: 850px;
-    }
-    .sch-slot-card {
-      background: #ebeef2;
-      border-radius: 4px;
-      padding: 8px 4px 6px;
-      text-align: center;
-      cursor: pointer;
-      text-decoration: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      transition: all 0.15s ease;
-      border: 1px solid transparent;
-      user-select: none;
-    }
-    .sch-slot-card:hover {
-      background: #dbe4f0;
-      border-color: #03599d;
-      transform: translateY(-2px);
-    }
-    .sch-slot-time {
-      font-family: 'Be Vietnam Pro', sans-serif;
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      line-height: 1.2;
-    }
-    .sch-slot-end { font-size: 11.5px; color: #475569; font-weight: 600; margin-top: 2px; line-height: 1.2; white-space: nowrap; }
-    .sch-slot-card .sch-slot-seats { white-space: nowrap; }
-    .sch-slot-seats.low { color: #b91c1c; }
-    .sch-format-title .from { font-weight: 600; color: #475569; text-transform: none; margin-left: 6px; }
-    /* Dải ngày: nút mũi tên khi còn ngày bị khuất */
-    .dbar-wrap { position: relative; }
-    .dbar-nav { position: absolute; top: 0; bottom: 4px; width: 44px; border: 0; cursor: pointer; z-index: 2; font-size: 22px; color: #03599d; display: none; align-items: center; justify-content: center; }
-    .dbar-nav.prev { left: 0; background: linear-gradient(90deg, #fff 55%, rgba(255,255,255,0)); justify-content: flex-start; }
-    .dbar-nav.next { right: 0; background: linear-gradient(270deg, #fff 55%, rgba(255,255,255,0)); justify-content: flex-end; }
-    .dbar-nav.show { display: flex; }
-    .date-row-official { scrollbar-width: none; scroll-behavior: smooth; }
-    .date-row-official::-webkit-scrollbar { display: none; }
+    /* Lịch chiếu: mảng xanh có tên trang và dải ngày như tờ lịch; mỗi phim một hàng rộng, cuống vé bên phải */
+    .sch { min-height: 90vh; padding-bottom: 72px; }
+    .sch-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 32px 0 20px; }
+    .sch-head h1 { padding: 0; font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+    #sch-cinema { min-height: 1.6em; font-size: var(--fs-md); }
+    .sch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #near-msg:empty { display: none; }
+    .sch-days { position: sticky; top: 72px; z-index: 900; margin: 0; padding: 4px 0 20px; }
+    .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 22px 0 6px; }
+    .sch-list { min-height: 60vh; }
+    .sch-none, .sch-list > p { padding: 56px 0; }
+    .sch-none p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
+    #sch-count { order: 3; margin-left: auto; }
+    .sch-card { display: grid; grid-template-columns: 128px 300px minmax(0, 1fr); gap: 0 28px; padding: 24px 0; border-top: 1px solid var(--slate-200); }
+    .sch-card:first-child { border-top: 0; }
+    .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 400 / 600; }
+    .sch-poster img { width: 100%; height: 100%; object-fit: cover; }
+    .sch-poster .badge { position: absolute; top: 0; left: 0; padding: 5px 8px; border-radius: 0 0 var(--radius-sm) 0; }
+    .sch-card h2 { font: 800 var(--fs-xl)/1.12 var(--font-display); color: var(--slate-900); }
+    .sch-card h2 a:hover { color: var(--beta-navy); }
+    .sch-meta { margin-top: 8px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
+    .sch-times > .slots + .slot-kind { margin-top: 18px; }
+    .sch-note { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--slate-200); }
+    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-card { grid-template-columns: 110px minmax(0, 1fr); gap: 0 20px; } .sch-poster { grid-row: 1 / span 2; } .sch-card > div:nth-child(2) { margin-bottom: 14px; } }
     @media (max-width: 640px) {
-      .date-row-official { gap: 18px !important; }
-      .date-item-official .d-number { font-size: 28px !important; }
-      .date-item-official .d-sub { font-size: 12px !important; }
-    }
-    .sch-slot-date {
-      font-size: 12px;
-      font-weight: 600;
-      color: #475569;
-      margin-top: 2px;
-      line-height: 1;
-    }
-    .sch-slot-seats {
-      font-size: 12px;
-      color: #000000;
-      font-weight: 600;
-      margin-top: 5px;
-      line-height: 1;
-    }
-
-    /* Suất chiếu muộn sau 22h00 */
-    .sch-slot-card.late {
-      background: #b9d5f3;
-    }
-    .sch-slot-card.late:hover {
-      background: #a2c6ed;
-      border-color: #03599d;
-    }
-
-    @media (max-width: 900px) {
-      .sch-movie-row {
-        grid-template-columns: 200px minmax(0, 1fr);
-        gap: 20px;
-      }
-    }
-    /* Điện thoại: poster nhỏ bên trái, thông tin + suất chiếu bên phải */
-    @media (max-width: 640px) {
-      .sch-movie-row {
-        grid-template-columns: 96px minmax(0, 1fr);
-        gap: 14px;
-        margin-bottom: 24px;
-        padding-bottom: 22px;
-      }
-      .sch-poster-box { border-radius: 8px; }
-      .age-badge-corner { top: 6px; left: 6px; font-size: 12px; padding: 2px 6px; }
-      .sch-movie-title { font-size: 19px; margin-bottom: 6px; }
-      .sch-movie-meta-tags { flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; margin-bottom: 12px; }
-      .sch-format-title { font-size: 12.5px; margin-bottom: 8px; }
-      .sch-slots-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+      .sch { padding-bottom: 40px; }
+      .sch-head { padding: 18px 0 12px; }
+      .sch-head h1 { font-size: var(--fs-2xl); }
+      .sch-days { padding: 4px 0 14px; }
+      .sch-days .day-row { margin-right: -20px; }
+      .sch-bar { margin-top: 14px; }
+      #part-chips { gap: 6px; }
+      #part-chips .chip { padding-right: 11px; padding-left: 11px; }
+      .sch-card { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 20px 0; }
+      .sch-card > div:nth-child(2) { margin: 0; }
+      .sch-poster { grid-row: 1; }
+      .sch-card h2 { font-size: var(--fs-lg); }
+      .sch-times { grid-column: 1 / -1; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -385,87 +67,55 @@
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: #005198; font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
-        <select aria-label="Chọn rạp" class="cinema-select-official" id="schedule-cinema-select" data-on-change="changeCinema(this.value)">
-          <option>Đang tải rạp...</option>
-        </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #005198; font-size: 11px;">▼</span>
-      </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
         <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official active" aria-current="page">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official active" aria-current="page">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
         </ul>
       </nav>
+      <div class="hdr-cinema">
+        <select aria-label="Chọn rạp" class="cinema-select-official" id="schedule-cinema-select" data-on-change="changeCinema(this.value)">
+          <option>Đang tải rạp…</option>
+        </select>
+      </div>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
-  <!-- Thanh Chọn Ngày Chiếu (Date Bar Chuẩn Y Hệt Ảnh Chụp Của Beta Cinemas) -->
-  <section class="sch-date-bar-official">
-    <div class="container">
-      <div class="dbar-wrap">
-        <button type="button" class="dbar-nav prev" aria-label="Xem các ngày trước" data-on-click="scrollDates(-1)"><i class="ph-caret-left" aria-hidden="true"></i></button>
-        <div class="date-row-official" id="official-date-bar" tabindex="0" role="group" aria-label="Chọn ngày xem phim (cuộn ngang)">
-        </div>
-        <button type="button" class="dbar-nav next" aria-label="Xem các ngày sau" data-on-click="scrollDates(1)"><i class="ph-caret-right" aria-hidden="true"></i></button>
+  <main id="main-content" class="container sch">
+    <div class="sch-head page-band">
+      <div>
+        <h1>Lịch chiếu</h1>
+        <p class="m" id="sch-cinema"></p>
+      </div>
+      <div class="sch-tools">
+        <span id="near-msg" class="m" aria-live="polite"></span>
+        <button type="button" id="btn-near" class="btn btn-sm" data-on-click="findNearest()"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
+        <button type="button" id="btn-fav" class="btn btn-sm btn-heart" data-on-click="toggleFavorite()" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
       </div>
     </div>
-  </section>
-
-  <!-- Khung Chứa Nội Dung Lịch Chiếu Chính -->
-  <main id="main-content" class="container" style="padding-top: 10px; padding-bottom: 60px;">
-    <h1 class="sr-only">Lịch chiếu phim</h1>
-    
-    <!-- Chú Giải Suất Chiếu Muộn Từ 22h00 -->
-    <div class="sch-legend-row">
-      <span class="legend-box-late"></span>
-      <span>Suất chiếu muộn từ 22h00</span>
+    <div class="sch-days page-band"><div class="day-row" id="sch-days" role="group" aria-label="Chọn ngày xem phim"></div></div>
+    <div class="sch-bar">
+      <p class="m" id="sch-count" role="status"></p>
+      <div class="chip-row" id="part-chips" role="group" aria-label="Lọc theo buổi"></div>
+      <div class="chip-row" id="fmt-chips" role="group" aria-label="Lọc theo định dạng"></div>
     </div>
-
-    <!-- Đặt vé nhanh: rạp yêu thích, rạp gần nhất, lọc định dạng -->
-    <div id="sch-tools" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 14px;">
-      <button type="button" id="btn-fav" class="btn btn-outline btn-sm" data-on-click="toggleFavorite()" aria-pressed="false">☆ Lưu rạp yêu thích</button>
-      <button type="button" id="btn-near" class="btn btn-outline btn-sm" data-on-click="findNearest()"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
-      <span id="near-msg" class="m" style="font-size: 12.5px;" aria-live="polite"></span>
-      <span id="fmt-chips" role="group" aria-label="Lọc theo định dạng" style="display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto;"></span>
-    </div>
-    <div id="sch-list"></div>
-    <p class="m" style="font-size: 12.5px; margin-top: 10px;">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
-
+    <div class="sch-list" id="sch-list"><div class="skel skel-rows" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
+    <p class="m sch-note">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->
@@ -482,15 +132,12 @@
                    style="height: 48px;">
             </a>
           </div>
-          <p style="font-size: 13px; color: #e0f2fe; line-height: 1.8; margin-bottom: 16px;">
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
             <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
             Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
-          <div>
-            <img loading="lazy" decoding="async" src="images/dathongbao.webp" alt="Đã Thông Báo Bộ Công Thương" style="height: 38px;">
-          </div>
         </div>
 
         <!-- Cột 2: Cụm Rạp Beta -->
@@ -520,16 +167,16 @@
         <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
           <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: 13px; color: #e0f2fe; margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
           <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;">Youtube</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
+            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
           </div>
 
           <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
           <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: #005198; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 800;">VietQR / SePay</span>
+            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
           </div>
         </div>
 
@@ -538,7 +185,7 @@
       <div class="footer-official-bottom">
         <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
         <div>
-          <a href="support.html" style="color: #ffd166; font-weight: 600;">Trung tâm trợ giúp 24/7</a>
+          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
         </div>
       </div>
     </div>
