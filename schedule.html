@@ -33,7 +33,8 @@
     .sch-days { position: sticky; top: 72px; z-index: 900; margin: -1px 0 0; padding: 4px 0 20px; }
     .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 24px 0 18px; }
     .sch-list { min-height: 60vh; }
-    .sch-none, .sch-list > p { padding: 56px 0; }
+    .sch-none, .sch-list > p { padding: 32px 0 56px; text-align: center; }
+    main:has(.sch-none) #sch-count { display: none; }
     .sch-none p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     #sch-count { order: 3; margin-left: auto; }
     /* Hai thẻ một hàng: ngày ít suất vẫn kín trang */
@@ -41,11 +42,11 @@
     .sch-card { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 0 22px; padding: 16px; border-radius: var(--radius-lg); background: var(--tile); }
     .sch-info { display: flex; min-width: 0; flex-direction: column; padding: 6px 4px 0 0; }
     .sch-syn { display: -webkit-box; overflow: hidden; margin-top: 10px; font-size: var(--fs-sm); line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    @media (min-width: 641px) { .few .sch-syn { -webkit-line-clamp: 6; } }   /* ít suất: để giới thiệu dài hơn cho kín thẻ */
     .sch-times { margin-top: auto; padding-top: 16px; }
     .sch-times .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .sch-times .slot { --stub: var(--white); --cut: 70px; }
-    .sch-times .slot > * { padding-left: 12px; }
-    .sch-times .slot > b { padding: 0; }
+    .sch-times .slot { --stub: var(--white); }
+    @media (min-width: 641px) { .sch-times .slot { --cut: 70px; } .sch-times .slot > :not(b) { padding-left: 12px; } }
     .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-md); background: var(--slate-200); aspect-ratio: 400 / 600; }
     .sch-poster img { width: 100%; height: 100%; object-fit: cover; }
     .sch-poster .badge { position: absolute; top: 12px; left: 12px; padding: 5px 10px; }
@@ -72,13 +73,9 @@
       .sch-poster .badge { top: 8px; left: 8px; }
       .sch-syn { margin-top: 8px; line-height: 1.55; -webkit-line-clamp: 3; }
       .sch-times { grid-column: 1 / -1; margin: 0; padding: 0 2px 4px; }
-      .sch-times .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .sch-times .slot { --cut: 76px; min-height: 64px; }
-      .sch-times .slot > b { font-size: var(--fs-lg); }
-      .sch-times .slot :is(small, span) { font-size: var(--fs-xs); }
+      .sch-note { display: none; }
       .sch-card h2 { font-size: var(--fs-lg); }
     }
-    @media (max-width: 380px) { .sch-times .slots { grid-template-columns: minmax(0, 1fr); } }
   </style>
   <script src="js/actions.js"></script>
 </head>

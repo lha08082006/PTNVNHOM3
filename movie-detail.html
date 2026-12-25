@@ -76,20 +76,16 @@
     .md-book .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 132px; min-height: 92px; color: var(--white); }
     .md-book .slot > * { padding-left: 18px; }
     .md-book .slot > b { padding: 0; font-size: var(--fs-2xl); }
-    .md-book .slot :is(small, span, em) { color: var(--white); font-size: var(--fs-md); }
-    .md-book .slot em { font-weight: 700; }
+    .md-book .slot :is(small, span) { color: var(--white); font-size: var(--fs-md); }
     .md-book .slot.off { opacity: 0.75; }
     .md-book a.slot:hover { --stub: var(--white); color: var(--beta-navy); }
     .md-book a.slot:hover > * { color: var(--beta-navy); }
     .md-note { margin-top: 18px; }
     #md-slots .m a { text-decoration: underline; text-underline-offset: 4px; }
     /* Chưa có suất, không thấy phim, mất mạng: bỏ các ô trống */
-    .md-card:is(.noshow, .none) .md-book { min-height: 0; }
-    .md-card:is(.noshow, .none) #md-slots { min-height: 0; }
-    .md-card:is(.noshow, .none) :is(.md-top > div, #md-date, #md-book-btn), .md-card.none :is(.md-poster, .md-tags, #md-pills, #md-book-title) { display: none; }
-    .md-card.none { display: block; padding: 40px 32px; }
-    main:has(.md-card.none) .md-main { display: none; }
-    .md-card.none .md-book { margin-top: 0; padding-top: 0; border-top: 0; }
+    .md-card.noshow .md-book { min-height: 0; }
+    .md-card.noshow #md-slots { min-height: 0; }
+    .md-card.noshow :is(.md-top > div, #md-date, #md-book-btn) { display: none; }
     /* Máy bật giảm trong suốt hoặc trình duyệt cũ: nền đặc */
     @media (prefers-reduced-transparency: reduce) { .glass::before, .glass.liquid::before { background: var(--beta-ink); -webkit-backdrop-filter: none; backdrop-filter: none; } }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass::before { background: rgba(4, 32, 61, 0.86); } }

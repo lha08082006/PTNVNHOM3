@@ -7,7 +7,11 @@
   let VDEF = null, HAVE = 0;
 
   const LOGGED = BetaAuth.isLoggedIn();
+  // Giữ chỗ bằng danh mục có sẵn trong lúc chờ, để trang không nhảy khi danh sách thật về
+  $('items').innerHTML = Object.entries(C.COMBOS).map(([k, c]) => Pay.comboCard(k, c, 0)).join('');
+  $('items').inert = true;
   await Pay.combos(); // combo đang bán và giá trị điểm hiện hành
+  $('items').inert = false;
   // Đặt lại từ đơn cũ: ?combos={"solo":2}
   try {
     const pre = JSON.parse(new URLSearchParams(location.search).get('combos') || '{}');

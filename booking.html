@@ -72,13 +72,8 @@
       .bk-shows { margin-top: 14px; padding: 18px 16px; }
       .bk-cinema { flex: 1 0 100%; }
       .bk-body:has(.bk-next:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
-      .bk-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .bk-shows .slot { --cut: 70px; }
-      .bk-shows .slot > span { padding: 0 0 0 9px; font-size: var(--fs-xs); }
-      .bk-shows .slot > b { font-size: var(--fs-lg); }
       .bk-next .btn { width: 100%; }
     }
-    @media (max-width: 380px) { .bk-shows .slots { grid-template-columns: minmax(0, 1fr); } }
   </style>
   <script src="js/actions.js"></script>
 </head>

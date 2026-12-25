@@ -93,6 +93,9 @@
 /* Global Reset & Base */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Trang ngắn hơn màn hình: phần dư dưới chân trang tiếp màu chân trang, không hở mảng trắng */
+html:has(.footer-official) { background: var(--beta-navy-dark); }
+
 body {
   font-family: var(--font-main);
   background-color: var(--white);
@@ -291,6 +294,10 @@ button, input, select, textarea { font-family: inherit; }
 /* Khối nội dung */
 .card { padding: 20px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
 .card-stack { display: flex; flex-direction: column; gap: 16px; }
+.empty-page { padding-top: 64px; padding-bottom: 8px; text-align: center; }
+.empty-page h1 { margin-bottom: 8px; color: var(--slate-900); font: 700 var(--fs-2xl)/1.2 var(--font-display); }
+.empty-act { margin-top: 20px; }
+.empty-films { margin-top: 40px; padding-bottom: 56px; }
 
 /* Chữ phụ */
 .m { color: var(--slate-600); font-size: var(--fs-sm); }
@@ -382,7 +389,7 @@ h1, h2, h3 { text-wrap: balance; }
   position: relative; isolation: isolate; display: grid; grid-template-columns: var(--cut) minmax(0, 1fr); align-content: center; align-items: center; min-height: 60px; padding: 6px 0;
   border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-900); line-height: 1.4; text-align: left;
 }
-/* Ô chỉ có giờ và số ghế (Pay.slots(danh sách, true, true)): hai chữ to ngang nhau, không ghi giá hay giờ hết */
+/* Ô chỉ có giờ và số ghế (Pay.slots(danh sách, true)): hai chữ to ngang nhau, không ghi giờ kết thúc */
 .slot.lite { --cut: 104px; min-height: 68px; }
 .slot.lite > b { font-size: var(--fs-xl); }
 .slot.lite > span { font-size: var(--fs-sm); font-weight: 600; }
@@ -395,12 +402,16 @@ h1, h2, h3 { text-wrap: balance; }
 .slot > * { grid-column: 2; padding-left: 14px; }
 .slot > b { grid-area: auto; position: absolute; inset: 0 auto 0 0; display: grid; width: var(--cut); padding: 0; place-items: center; font: 700 var(--fs-lg)/1 var(--font-display); }
 .slot small, .slot > span { overflow: hidden; padding-right: 8px; text-overflow: ellipsis; color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.slot em { color: var(--beta-navy); font-size: var(--fs-xs); font-style: normal; font-weight: 700; }
 button.slot { font-family: var(--font-main); cursor: pointer; }
 a.slot:hover, button.slot:not([aria-pressed="true"]):hover { --stub: var(--beta-navy); color: var(--white); }
 a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(--white); }
 .slot[aria-pressed="true"] { --stub: var(--beta-orange); color: var(--white); }
-.slot[aria-pressed="true"] :is(small, span, em) { color: var(--white); }
+.slot[aria-pressed="true"] :is(small, span) { color: var(--white); }
+/* Chỗ hẹp: giờ nằm trên, số ghế nằm dưới. Đặt lớp stack ở khung chứa các ô */
+.stack .slot { --cut: -20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 56px; padding: 4px 6px; text-align: center; }
+.stack .slot > * { padding: 0; font-size: var(--fs-xs); font-weight: 400; }
+.stack .slot > b { position: static; display: block; width: auto; font-size: var(--fs-lg); font-weight: 700; }
+.stack .slot::after { display: none; }
 .slot.low > span { color: var(--color-danger); font-weight: 700; }
 .slot.off { --stub: var(--slate-100); color: var(--slate-600); }
 .slot.off b { text-decoration: line-through; }
@@ -411,11 +422,17 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
   .slot { --cut: 70px; }
   .slot > * { padding-right: 2px; padding-left: 9px; }
   .slot small, .slot > span { padding-right: 0; }
+  /* Lớp m-stack: điện thoại xếp ba ô một hàng, mỗi ô chỉ có giờ chiếu và số ghế */
+  .m-stack { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+  .m-stack .slot { --cut: -20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 60px; padding: 4px; text-align: center; }
+  .m-stack .slot > * { padding: 0; font-size: var(--fs-xs); font-weight: 400; }
+  .m-stack .slot > b { position: static; display: block; width: auto; font-size: var(--fs-lg); font-weight: 700; }
+  .m-stack .slot::after, .m-stack .slot small { display: none; }
 }
 
 /* Khung trang nội dung: tên trang nằm trên mảng xanh liền với đầu trang, nội dung trên nền trắng */
 .page { padding-top: 0; padding-bottom: 72px; }
-.page-title, .page-lead, .page-band { background: var(--beta-navy); box-shadow: 0 0 0 100vmax var(--beta-navy); clip-path: inset(-1px -100vmax 0); color: var(--white); }
+.page-title, .page-lead, .page-band { background: var(--beta-navy); border-image: linear-gradient(var(--beta-navy), var(--beta-navy)) fill 0 / 0 / 1px 100vmax; clip-path: inset(-1px -100vmax 0); color: var(--white); }
 /* Mép dưới mảng xanh bo tròn: phần tử cuối của mảng tự cắt góc ở đúng mép màn hình */
 .page-title:where(:not(:has(+ .page-lead:not([hidden])))), .page-lead, .page-band { clip-path: inset(-1px calc(50% - 50vw) 0 round 0 0 var(--radius-lg) var(--radius-lg)); }
 .page-title { padding: 32px 0 36px; font: 700 var(--fs-3xl)/1.2 var(--font-display); letter-spacing: -0.02em; }
@@ -424,7 +441,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .page-lead::after { content: ''; display: block; max-width: 75ch; }
 .page-title:not(:has(+ .page-lead:not([hidden]))) { margin-bottom: 32px; }
 .page-band { margin-bottom: 32px; padding-bottom: 36px; }
-.page-band :is(.page-title, .page-lead) { margin: 0; box-shadow: none; clip-path: none; }
+.page-band :is(.page-title, .page-lead) { margin: 0; border-image: none; clip-path: none; }
 .page-band .page-lead { padding-bottom: 0; }
 /* Nút, ô lọc, dải ngày đặt trên mảng xanh */
 .page-band .m { color: var(--white); }
@@ -492,12 +509,13 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 /* Điện thoại: mỗi món một hàng ngang, hình bên trái */
 @media (max-width: 640px) {
   .combo-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .combo-card { flex-direction: row; align-items: center; gap: 14px; padding: 12px; }
-  .combo-img { flex: none; width: 108px; height: 116px; border-radius: var(--radius-sm); }
-  .combo-body { min-height: 116px; padding: 0; }
+  .combo-card { flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; }
+  .combo-img { flex: none; width: 96px; height: 104px; border-radius: var(--radius-sm); }
+  .combo-body { min-height: 104px; padding: 0; }
   .combo-body .m { font-size: var(--fs-xs); }
-  .combo-buy { gap: 4px 6px; padding-top: 4px; }
-  .combo-qty { gap: 4px; }
+  .combo-buy { gap: 2px 6px; padding-top: 2px; }
+  .combo-qty { gap: 0; }
+  .combo-qty b { min-width: 24px; }
 }
 
 /* Thẻ tin / ưu đãi (Pay.postCard()): ảnh ngang hay vuông đều hiện trọn vẹn, chữ trong ảnh không bị cắt */
@@ -840,6 +858,7 @@ body.drawer-open .site-drawer-backdrop { opacity: 1; visibility: visible; }
   .tabbar i { font-size: var(--fs-xl); }
   .tabbar a[aria-current] { background: var(--beta-navy); color: var(--white); font-weight: 700; }
   body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body.has-tabbar:has(> .footer-official, > footer) { background-image: linear-gradient(var(--beta-navy-dark), var(--beta-navy-dark)); background-position: bottom; background-size: 100% 80px; background-repeat: no-repeat; }
   body.has-tabbar .betabot-fab { bottom: calc(72px + env(safe-area-inset-bottom)); }
   body.has-tabbar .quick-dock-widget { bottom: 132px !important; }
   html:has(body.has-tabbar) { scroll-padding-bottom: 80px; }
@@ -1076,7 +1095,8 @@ body.flow .quick-dock-widget { bottom: 190px !important; }
   .flow-head .lang-toggle { grid-column: 4; grid-row: 1 / span 2; align-self: center; }
   .flow-clock { min-width: calc(2.9em + 16px); padding: 7px 8px; }
   .flow-bar { min-height: 60px; }
-  .flow-steps { padding-right: 8px; padding-left: 8px; }
+  .flow-steps { gap: 6px; padding-right: 8px; padding-left: 8px; }
+  .flow-steps li > * { padding-right: 0; padding-left: 0; white-space: nowrap; }
   .flow-name h1, .flow-clock { font-size: var(--fs-md); }
   .flow-total { font-size: var(--fs-xl); }
   .flow-main { padding-top: 16px; }
@@ -1087,6 +1107,6 @@ body.flow .quick-dock-widget { bottom: 190px !important; }
 @media (max-width: 374px) {
   .flow-bar { grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 0 8px; }
   .flow-steps { gap: 2px; }
-  .flow-steps li > * { padding: 6px 0; font-size: var(--fs-xs); white-space: nowrap; }
+  .flow-steps li > * { font-size: var(--fs-xs); }
   .flow-pay .btn-lg { padding-right: 14px; padding-left: 14px; }
 }

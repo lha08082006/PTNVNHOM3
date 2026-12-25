@@ -83,4 +83,4 @@ window.triggerSim = triggerSim;
 if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && params.get('sandbox') !== '1') document.getElementById('verify-sandbox').remove();
 
 if (order) Pay.watch(order, render, 3000);
-else document.getElementById('verify-state').textContent = 'Thiếu mã đơn hàng';
+else Pay.missingOrder();

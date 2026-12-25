@@ -49,7 +49,7 @@ const Pay = {
     return dates;
   },
 
-  vnd: (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + ' đ',
+  vnd: (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + '\u00a0đ',
 
   // Phát hiện endpoint API khả dụng:
   // Nếu đang mở trên Live Server (port 5500, 5501...) hoặc file://
@@ -358,20 +358,17 @@ const Pay = {
   // Buổi chiếu theo giờ bắt đầu, dùng cho hàng lọc của trang Lịch chiếu
   partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
-  // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
-  // lite: ô chỉ ghi giờ chiếu và số ghế trống (trang Chọn suất, lha yêu cầu 25/12/2026); giá từng loại ghế xem ở bước Ghế
-  slots(list, lite) {
-    const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
-    return list.map((s) => Pay.slot(s, !lite && p.size > 1, lite)).join("");
-  },
-  slot(st, showPrice, lite) {
+  // Ô không ghi giá (lha yêu cầu 25/12/2026): đầu nhóm đã có "vé từ ...", giá từng loại ghế xem ở bước Ghế
+  // lite: bỏ cả giờ kết thúc, chỉ còn giờ chiếu và số ghế trống (Chọn suất, chi tiết rạp, lịch hôm nay ở trang chủ)
+  slots(list, lite) { return list.map((s) => Pay.slot(s, lite)).join(""); },
+  slot(st, lite) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const time = `<b>${e(st.time)}</b>${st.end_time && !lite ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
     if (st.seats_free <= 0) return `<span class="slot off${lite ? " lite" : ""}">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
     const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
     const cls = `class="slot${low ? " low" : ""}${lite ? " lite" : ""}" title="${e(tip)}"`;
-    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
+    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>`;
     return `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
@@ -581,8 +578,17 @@ const Pay = {
     el.dataset.code = o.code;
     el.hidden = false;
   },
+  // Cả trang không có nội dung để hiện (phim, rạp không tồn tại): lời báo, nút đi tiếp và hàng phim đang chiếu
+  emptyPage(title, text, actions) {
+    const main = document.querySelector("main");
+    main.classList.remove("container");
+    main.innerHTML = '<div class="container empty-page"><h1>' + title + '</h1><p>' + text + '</p><p class="empty-act">' + actions + '</p></div>' +
+      '<section class="container empty-films" hidden><div class="sec-head"><h2>Phim đang chiếu</h2></div><div class="movie-grid"></div></section>';
+    Pay.filmStrip(document.querySelector(".empty-films"), 5);
+  },
   // Trang mở từ một đơn cụ thể mà đường dẫn thiếu mã đơn: mời tra cứu, không hiện số liệu mẫu
   missingOrder(title = "Thiếu mã đơn hàng", text = "Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.") {
+    document.querySelectorAll(".flow-clock").forEach((el) => el.remove());
     document.querySelector("main").innerHTML = '<section class="card card-stack" style="max-width: 520px; margin: 24px auto; text-align: center;"><h2>' + title + '</h2><p class="m">' + text + '</p>' +
       '<p style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></p></section>';
   }

@@ -234,8 +234,8 @@ async function report() {
 }
 
 function showSearch(msg) {
-  root.innerHTML = `<div class="card od-empty">
-        <h1 style="font-size: var(--fs-lg);">${esc(msg)}</h1>
+  root.innerHTML = `<div class="card od-empty od-find">
+        <h1 style="color: var(--slate-900); font-size: var(--fs-lg);">${esc(msg)}</h1>
         <div class="od-search"><input class="form-input" aria-label="Mã đơn hàng" id="od-code" placeholder="BCxxxxxxxxxx" value="${esc(code)}"><button class="btn btn-primary" data-on-click="goToOrderCode()">Tra cứu</button></div>
       </div>`;
 }

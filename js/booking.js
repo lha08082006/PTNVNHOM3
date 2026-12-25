@@ -52,7 +52,7 @@ async function loadShowtimes() {
     if (!r.showtimes.length) { box.innerHTML = '<p class="m">Rạp chưa có suất chiếu phim này trong ngày đã chọn. Vui lòng chọn ngày hoặc rạp khác.</p>'; return; }
     const byFormat = {};
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots">${Pay.slots(list, true)}</div></div>`).join('');
+    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots m-stack">${Pay.slots(list, true)}</div></div>`).join('');
   } catch (e) {
     box.innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được suất chiếu (${esc(e.message)}).</p>`;
   }

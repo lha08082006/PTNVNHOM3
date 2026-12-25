@@ -193,7 +193,7 @@ async function triggerSimulation(scenario, extra = {}) {
 window.triggerSimulation = triggerSimulation;
 
 if (!orderCode) {
-  setRadar('<i class=ph-warning aria-hidden=true></i> <span>Thiếu mã đơn hàng. Vui lòng đặt vé lại từ bước chọn ghế.</span>', 'var(--color-danger-soft)', 'var(--color-danger)');
+  Pay.missingOrder();
 } else {
   Pay.watch(orderCode, render, 3000);
   loadAltPay();

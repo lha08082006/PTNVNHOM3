@@ -87,7 +87,6 @@
     .tl-hours { height: 26px; color: var(--slate-600); font: 600 var(--fs-sm)/1 var(--font-display); }
     .tl-hours div, .tl-lane { position: relative; }
     .tl-hours span { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); }
-    .tl-hours span:first-child { transform: none; }
     .tl-row { align-items: center; min-height: 96px; border-top: 1px solid var(--slate-200); }
     .tl-film { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; align-items: center; padding-right: 20px; }
     .tl-film img { grid-row: 1 / span 2; width: 52px; height: 76px; border-radius: var(--radius-xs); object-fit: cover; }
@@ -95,9 +94,9 @@
     .tl-film:hover b { color: var(--beta-navy); }
     .tl-film small { align-self: start; margin-top: 3px; font-size: var(--fs-xs); }
     .tl-lane { height: calc(var(--n) * 60px); background: repeating-linear-gradient(90deg, var(--slate-200) 0 1px, transparent 1px calc(100% / var(--h))); }
-    .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: min(var(--x) * 100%, 100% - 148px); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
+    .tl .slot { position: absolute; top: calc(var(--l) * 60px + 4px); left: min(var(--x) * 100%, 100% - 84px); width: calc(var(--w) * 100%); min-width: 84px; height: 52px; min-height: 0; }
     .tl .slot b { font-size: calc(var(--fs-md) + 2px); }
-    .tl .slot > :not(b) { padding-left: 11px; }
+    .tl-all { display: flex; margin: 20px auto 0; }
     .tl-now { position: absolute; top: 22px; bottom: 0; left: calc(276px + var(--x) * (100% - 276px)); z-index: 1; width: 3px; background: var(--beta-orange); pointer-events: none; }
     .tl-now span { position: absolute; top: -20px; left: 0; padding: 4px 7px; border-radius: var(--radius-full) var(--radius-full) var(--radius-full) 0; background: var(--beta-orange); color: var(--white); font: 700 var(--fs-xs)/1 var(--font-main); white-space: nowrap; }
     .tl-none { padding: 32px 0; border-top: 1px solid var(--slate-200); }
@@ -136,6 +135,7 @@
     .genre-head button:hover { background: var(--slate-100); }
     .genre-panel .chip small { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; }
     .genre-back { position: fixed; inset: 0; z-index: 9100; background: rgba(4, 32, 61, 0.55); }
+    .mv-all { display: flex; margin: 32px auto 0; }
     .movie-empty { padding: 48px 0; }
     .movie-empty p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
 
@@ -162,7 +162,7 @@
       .today-head { margin-bottom: 14px; }
       .today-head h2 { font-size: var(--fs-xl); }
       .today-head > a { display: none; }
-      .tl-board, .tl.wait .tl-hours { display: none; }
+      .tl-board, .tl-all, .tl.wait .tl-hours { display: none; }
       .tl.wait .tl-row { min-height: 76px; background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 100% 56px no-repeat; }
       .home-movies { padding-top: 48px; padding-bottom: 48px; }
     }
@@ -363,6 +363,7 @@
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=shaun-the-sheep">Đặt trước</a></div>
     </article>
       </div>
+      <button type="button" class="btn mv-all" id="mv-all" data-on-click="allMovies()" hidden></button>
       <div class="movie-empty" id="movie-empty" role="status" hidden></div>
     </section>
 

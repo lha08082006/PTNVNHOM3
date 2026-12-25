@@ -31,7 +31,7 @@ const BADGES = {
 
 function showError(msg) {
   const main = document.querySelector('main');
-  main.innerHTML = `<div class="card" style="max-width: 560px; margin: 32px auto; text-align: center;">
+  main.innerHTML = `<div class="card" style="width: min(560px, 100% - 40px); margin: 32px auto; text-align: center;">
         <h1 style="font-size: var(--fs-lg);">Không mở được hóa đơn</h1>
         <p class="m" style="margin: 6px 0 16px;">${esc(msg)}</p>
         <a href="account.html" class="btn btn-primary">Về đơn hàng của tôi</a>

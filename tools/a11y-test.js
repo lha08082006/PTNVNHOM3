@@ -51,7 +51,7 @@ async function startServer() {
     await p.goto(srv.url + '/home.html', { waitUntil: 'networkidle2' });
     ctx = await p.evaluate(async () => {
       const j = (u, o) => fetch(u, o).then(r => r.json());
-      const reg = await j('/api/auth?action=register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ full_name: 'Khach A11y', email: 'a11y@x.vn', phone: '0908000111', password: 'matkhau123', accept_terms: true }) });
+      const reg = await j('/api/auth?action=register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ full_name: 'Khach A11y', email: 'a11y@x.vn', phone: '0908000111', password: 'Matkhau2026', accept_terms: true }) });
       localStorage.setItem('BETA_AUTH_TOKEN', reg.token); localStorage.setItem('BETA_AUTH_USER', JSON.stringify(reg.user));
       const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + reg.token };
       const sts = (await j('/api/catalog?action=showtimes&days=7')).showtimes; const st = sts[sts.length - 1];
