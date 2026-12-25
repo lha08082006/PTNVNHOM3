@@ -63,7 +63,7 @@ async function timeline() {
     return `<li><a href="seats.html?showtime=${encodeURIComponent(s.id)}"><img src="${hEsc(m.poster)}" alt="" width="40" height="58" loading="lazy"><b>${hEsc(m.title)}</b><small${low ? ' class="low"' : ''}><span>${hEsc(s.time)}${s.end_time ? ' → ' + hEsc(s.end_time) : ''}</span>, <span>${low ? 'chỉ còn' : 'còn'} ${s.seats_free} ghế</span></small></a></li>`;
   }).join('')}</ul></li>`; }).join('');
   box.innerHTML = `<div class="tl-board" style="--h:${h}"><div class="tl-hours" aria-hidden="true"><i></i><div>${hours}</div></div>${rows}${line}</div>
-    <div class="tl-list"><ul>${phone}</ul>${n > 6 && /hidden/.test(phone) ? `<button type="button" class="btn tl-more" data-on-click="moreShows()">Xem cả ${n} suất hôm nay</button>` : ''}</div>`;
+    <div class="tl-list"><ul>${phone}</ul>${n > 6 && /hidden/.test(phone) ? `<button type="button" class="btn tl-more" data-on-click="moreShows()">Xem cả ${n} suất</button>` : ''}</div>`;
 }
 function moreShows() {
   document.querySelectorAll('#timeline .tl-hour[hidden]').forEach((x) => { x.hidden = false; });

@@ -9,15 +9,15 @@ let ORDERS = [];
 
 // Nhóm bộ lọc theo trạng thái thật của đơn
 const STATUS_STYLE = {
-  PENDING:          { group: 'pending',    bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', bar: 'var(--color-warning-line)', icon: '<i class=ph-hourglass-medium aria-hidden=true></i>' },
-  EXPIRED:          { group: 'unrefunded', bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', bar: 'var(--color-warning-line)', icon: '<i class=ph-magnifying-glass aria-hidden=true></i>' },
-  CONFIRMED:        { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', bar: 'var(--color-success)', icon: '<i class=ph-check aria-hidden=true></i>' },
-  CONFIRMED_LATE:   { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', bar: 'var(--color-success)', icon: '<i class=ph-check aria-hidden=true></i>' },
-  REFUND_REQUESTED: { group: 'unrefunded', bg: 'var(--beta-blue-soft)', fg: 'var(--beta-navy)', bd: 'var(--beta-blue-line)', bar: 'var(--beta-navy)', icon: '<i class=ph-money-wavy aria-hidden=true></i>' },
-  MANUAL_REVIEW:    { group: 'unrefunded', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', bd: 'var(--color-danger-line)', bar: 'var(--color-danger)', icon: '<i class=ph-note-pencil aria-hidden=true></i>' },
-  REFUNDED:         { group: 'refunded',   bg: 'var(--beta-blue-soft)', fg: 'var(--beta-navy)', bd: 'var(--beta-blue-line)', bar: 'var(--beta-navy)', icon: '<i class=ph-check aria-hidden=true></i>' },
-  CANCELLED:        { group: 'cancelled',  bg: 'var(--slate-100)', fg: 'var(--slate-600)', bd: 'var(--slate-300)', bar: 'var(--slate-600)', icon: '<i class=ph-x aria-hidden=true></i>' },
-  FAILED:           { group: 'cancelled',  bg: 'var(--slate-100)', fg: 'var(--slate-600)', bd: 'var(--slate-300)', bar: 'var(--slate-600)', icon: '<i class=ph-x aria-hidden=true></i>' }
+  PENDING:          { group: 'pending',    bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', icon: '<i class=ph-hourglass-medium aria-hidden=true></i>' },
+  EXPIRED:          { group: 'unrefunded', bg: 'var(--color-warning-soft)', fg: 'var(--color-warning)', bd: 'var(--color-warning-line)', icon: '<i class=ph-magnifying-glass aria-hidden=true></i>' },
+  CONFIRMED:        { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', icon: '<i class=ph-check aria-hidden=true></i>' },
+  CONFIRMED_LATE:   { group: 'upcoming',   bg: 'var(--color-success-soft)', fg: 'var(--color-success)', bd: 'var(--color-success-line)', icon: '<i class=ph-check aria-hidden=true></i>' },
+  REFUND_REQUESTED: { group: 'unrefunded', bg: 'var(--beta-blue-soft)', fg: 'var(--beta-navy)', bd: 'var(--beta-blue-line)', icon: '<i class=ph-money-wavy aria-hidden=true></i>' },
+  MANUAL_REVIEW:    { group: 'unrefunded', bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)', bd: 'var(--color-danger-line)', icon: '<i class=ph-note-pencil aria-hidden=true></i>' },
+  REFUNDED:         { group: 'refunded',   bg: 'var(--beta-blue-soft)', fg: 'var(--beta-navy)', bd: 'var(--beta-blue-line)', icon: '<i class=ph-check aria-hidden=true></i>' },
+  CANCELLED:        { group: 'cancelled',  bg: 'var(--slate-100)', fg: 'var(--slate-600)', bd: 'var(--slate-300)', icon: '<i class=ph-x aria-hidden=true></i>' },
+  FAILED:           { group: 'cancelled',  bg: 'var(--slate-100)', fg: 'var(--slate-600)', bd: 'var(--slate-300)', icon: '<i class=ph-x aria-hidden=true></i>' }
 };
 
 function groupOf(o) {
@@ -68,16 +68,16 @@ function orderCard(o) {
   const card = document.createElement('article');
   card.className = 'order-history-item';
   card.dataset.code = o.code;
-  card.style.borderLeftColor = st.bar;
   const seats = (o.seats || []).join(', '), acts = orderActions(o);
   card.innerHTML = `
         <img loading="lazy" decoding="async" class="order-item-poster" src="${esc(m.poster)}" alt="" data-fallback="images/400x633-145627-230926-40.jpg">
-        <div>
+        <div class="oi-main">
           <div class="oi-top"><span class="badge" style="background: ${st.bg}; color: ${st.fg}; border: 1px solid ${st.bd};">${esc(o.status_label)}</span><span class="oi-code">${esc(o.code)}</span></div>
           <h3><a href="order.html?code=${encodeURIComponent(o.code)}">${esc(m.title)}</a></h3>
+          ${o.kind === 'FNB' ? '' : `<div class="oi-when"><b>${esc(o.show_time)}</b> <span>${esc(o.show_date)}</span></div>`}
           <div class="oi-meta">
             ${o.status_sublabel ? `<div>${esc(o.status_sublabel)}</div>` : ''}
-            <div>${o.kind === 'FNB' ? '<span>Nhận tại quầy trong 30 ngày</span>' : `<b>${esc(o.show_time)} ${esc(o.show_date)}</b>`} · <span>${esc(o.cinema)}</span></div>
+            <div>${o.kind === 'FNB' ? '<span>Nhận tại quầy trong 30 ngày</span>'  + ' · ' : ''}<span>${esc(o.cinema)}</span></div>
             <div>${seats ? `<span>Ghế</span> <b>${esc(seats)}</b> · ` : ''}<b>${Pay.vnd(o.total)}</b>${Number(o.paid_amount) && Number(o.paid_amount) !== Number(o.total) ? ` · <span>đã nhận</span> <b>${Pay.vnd(o.paid_amount)}</b>` : ''}${o.points_used ? ` · <span>dùng</span> <b>${o.points_used.toLocaleString('vi-VN')}</b> <span>điểm</span>` : ''}${o.points_earned ? ` · <span>tích</span> <b>${o.points_earned.toLocaleString('vi-VN')}</b> <span>điểm</span>` : ''}</div>
           </div>
           ${refundMini(o)}

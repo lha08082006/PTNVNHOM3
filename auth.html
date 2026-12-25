@@ -39,22 +39,20 @@
     }
 
 
-    .card-box {
-      background: var(--white);
-      border: 1px solid var(--slate-200);
-      border-radius: var(--radius-md);
-      padding: 32px;
-      width: 440px;
-      max-width: 100%;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    /* Mảng xanh cả trang: bên trái nói tài khoản dùng để làm gì, bên phải là biểu mẫu */
+    .au { position: relative; flex: 1; overflow: hidden; background: var(--beta-navy); }
+    .au-in { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 72px; align-items: center; min-height: 620px; padding-top: 48px; padding-bottom: 64px; }
+    .au-side { color: var(--white); }
+    .au-side .display { max-width: 12ch; font-size: calc(var(--fs-3xl) + var(--fs-md)); line-height: 1; }
+    .au-side ul { margin: 28px 0 0; padding: 0; list-style: none; font-size: var(--fs-md); line-height: 1.5; }
+    .au-side li { max-width: 46ch; padding: 12px 0; border-top: 1px solid var(--beta-blue-line); }
+    .card-box { display: flex; flex-direction: column; gap: 16px; width: 100%; padding: 32px; border-radius: var(--radius-md); background: var(--white); }
+    .card-box h1 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
 
-    @media (max-width: 640px) {
-      #main-content { padding: 18px 16px 32px !important; align-items: flex-start !important; }
-      .card-box { padding: 22px 18px; box-shadow: none; }
+    @media (max-width: 960px) {
+      .au-in { grid-template-columns: minmax(0, 480px); justify-content: center; gap: 0; min-height: 0; padding-top: 20px; padding-bottom: 32px; }
+      .au-side { display: none; }
+      .card-box { padding: 24px 18px; }
     }
 
     .text-muted {
@@ -124,14 +122,23 @@
   </header>
 
   <!-- Main Container -->
-  <main id="main-content" style="flex: 1; padding: 40px 20px 80px; display: flex; align-items: center; justify-content: center;">
+  <main id="main-content" class="au">
+    <div class="container au-in">
+    <aside class="au-side">
+      <p class="display">Một tài khoản cho mọi rạp Beta</p>
+      <ul>
+        <li>Vé và mã vào rạp nằm sẵn trong tài khoản</li>
+        <li>Tích điểm Beta Club, trừ thẳng vào đơn sau</li>
+        <li>Tự hủy vé trước giờ chiếu 45 phút</li>
+      </ul>
+    </aside>
     
     <!-- ========================================== -->
     <!-- FORM 1: ĐĂNG NHẬP (Auth.dc.html)           -->
     <!-- ========================================== -->
     <section class="card-box" id="view-login" aria-label="Đăng nhập">
       <div>
-        <h1 style="font-size: var(--fs-xl); font-weight: 800;">Đăng nhập</h1>
+        <h1>Đăng nhập</h1>
         <p class="text-muted" style="margin-top: 4px;">Chào mừng bạn quay lại Beta Cinemas</p>
       </div>
 
@@ -166,7 +173,7 @@
     <!-- ========================================== -->
     <section class="card-box" id="view-register" aria-label="Đăng ký" style="display: none;">
       <div>
-        <h1 style="font-size: var(--fs-xl); font-weight: 800;">Đăng ký</h1>
+        <h1>Đăng ký</h1>
         <p class="text-muted" style="margin-top: 4px;">Tạo tài khoản Beta Club để tích điểm và nhận ưu đãi</p>
       </div>
 
@@ -225,7 +232,7 @@
     <!-- FORM 3: QUÊN MẬT KHẨU -->
     <section class="card-box" id="view-forgot" aria-label="Quên mật khẩu" style="display: none;">
       <div>
-        <h1 style="font-size: var(--fs-xl); font-weight: 800;">Quên mật khẩu</h1>
+        <h1>Quên mật khẩu</h1>
         <p class="text-muted" style="margin-top: 4px;">Nhập email đã đăng ký, chúng tôi sẽ gửi mã 6 số để đặt lại mật khẩu.</p>
       </div>
       <label class="form-field">
@@ -250,6 +257,7 @@
       </p>
     </section>
 
+    </div>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->

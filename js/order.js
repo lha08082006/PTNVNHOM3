@@ -121,7 +121,7 @@ function render(o) {
   const history = (o.history || []).slice().reverse();
 
   root.innerHTML = `
-        <div class="card od-head">
+        <div class="page-band od-head">
           <img loading="lazy" decoding="async" src="${esc(m.poster)}" alt="">
           <div>
             <div class="m"><span>Mã đơn</span> <b style="font-family: monospace;">${esc(o.code)}</b></div>

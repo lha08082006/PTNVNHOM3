@@ -306,13 +306,13 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.bringToFront(); // tab nền không chạy requestAnimationFrame -> waitForFunction treo
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       await p.waitForFunction(() => document.querySelectorAll('#qb-movie option[value]:not([value=""])').length > 0, { timeout: 8000 });
-      // Đợt E: giờ chiếu trên thẻ phim theo rạp đang chọn, dẫn thẳng tới sơ đồ ghế; đổi rạp thì giờ và khung mua vé cùng đổi
-      await p.waitForSelector('.mc-times a[href^="seats.html?showtime="]', { timeout: 8000 });
+      // Giờ chiếu hôm nay theo rạp đang chọn, dẫn thẳng tới sơ đồ ghế; đổi rạp thì giờ và khung mua vé cùng đổi
+      await p.waitForSelector('#timeline a[href^="seats.html?showtime="]', { timeout: 8000 });
       const other = await p.$$eval('#mv-cinema option', os => os.map(o => o.value).find(v => v !== document.getElementById('mv-cinema').value));
       await p.select('#mv-cinema', other);
-      await p.waitForFunction((id) => document.getElementById('qb-cinema').value === id && !document.querySelector('.mc-times.wait') && document.querySelector('.mc-times a'), { timeout: 8000 }, other);
-      const own = await p.evaluate(async (id) => { const r = await (await fetch('/api/catalog?action=showtimes&days=7&cinema=' + id)).json(); const ids = new Set(r.showtimes.map(s => s.id)); return [...document.querySelectorAll('.mc-times a')].every(a => ids.has(new URL(a.href).searchParams.get('showtime'))); }, other);
-      expect(own, 'Giờ chiếu trên thẻ phim không thuộc rạp vừa chọn');
+      await p.waitForFunction((id) => document.getElementById('qb-cinema').value === id && !document.querySelector('#timeline.wait') && document.querySelector('#timeline a[href^="seats.html?showtime="]'), { timeout: 8000 }, other);
+      const own = await p.evaluate(async (id) => { const r = await (await fetch('/api/catalog?action=showtimes&days=7&cinema=' + id)).json(); const ids = new Set(r.showtimes.map(s => s.id)); return [...document.querySelectorAll('#timeline a[href^="seats.html?showtime="]')].every(a => ids.has(new URL(a.href).searchParams.get('showtime'))); }, other);
+      expect(own, 'Giờ chiếu trên trang chủ không thuộc rạp vừa chọn');
       await p.select('#qb-movie', 'suzume');
       const qbState = () => p.evaluate(() => ['qb-movie', 'qb-cinema', 'qb-date', 'qb-time'].map(id => { const e = document.getElementById(id); return id + '=' + e.value + (e.disabled ? '(khóa)' : '') + '[' + e.options.length + ': ' + (e.options[0] || {}).textContent + ']'; }).join(' '));
       await p.waitForFunction(() => !document.getElementById('qb-cinema').disabled && document.querySelectorAll('#qb-cinema option').length > 1, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' – ' + await qbState()); });

@@ -16,14 +16,14 @@
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Bốn loại yêu cầu: bấm để chọn, ô "Loại yêu cầu" trong biểu mẫu đổi theo */
-    .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .kind { display: flex; flex-direction: column; justify-content: flex-start; padding: 14px 16px; border: 1.5px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
-    .kind b { display: block; margin-bottom: 4px; color: var(--beta-navy); font-size: var(--fs-md); line-height: 1.35; }
+    .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .kind { display: flex; flex-direction: column; justify-content: flex-start; padding: 18px; border: 0; border-radius: var(--radius-md); background: var(--beta-blue-soft); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
+    .kind b { display: block; margin-bottom: 6px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.15 var(--font-display); }
     .kind span { color: var(--slate-600); }
-    .kind:hover { border-color: var(--beta-navy); }
-    .kind[aria-pressed="true"] { border-color: var(--beta-navy); background: var(--beta-blue-soft); box-shadow: inset 0 0 0 1px var(--beta-navy); }
-    .kind[aria-pressed="true"] span { color: var(--slate-700); }
-    .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+    .kind:hover { box-shadow: inset 0 0 0 2px var(--beta-navy); }
+    .kind[aria-pressed="true"] { background: var(--beta-navy); }
+    .kind[aria-pressed="true"] :is(b, span) { color: var(--white); }
+    .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 64px; align-items: start; }
     .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 16px; margin-top: 12px; }
     label.f { display: flex; flex-direction: column; gap: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
     .msg { margin: 10px 0 0; font-size: var(--fs-sm); }
@@ -33,7 +33,7 @@
     @media (max-width: 640px) {
       .kinds { gap: 8px; }
       .kind { padding: 12px; }
-      .kind b { margin: 0; font-size: var(--fs-sm); }
+      .kind b { margin: 0; font-size: var(--fs-md); }
       .kind span { display: none; }
       #ev-submit { width: 100%; }
     }

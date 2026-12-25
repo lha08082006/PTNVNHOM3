@@ -16,15 +16,13 @@
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Mua bắp nước (Đợt C giao diện) */
-    .bn-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 24px; align-items: start; padding-top: 28px; padding-bottom: 56px; }
-    .bn-wrap h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
-    .bn-lead { max-width: 70ch; margin-top: 4px; }
-    .bn-wrap .combo-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); min-height: 420px; align-content: start; }
-    .bn-side { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 16px; }
-    .bn-side h2 { font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .bn-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 48px; align-items: start; }
+    .bn-wrap .combo-grid { min-height: 420px; margin: 0; align-content: start; }
+    .bn-side { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; border: 0; background: var(--beta-blue-soft); }
+    .bn-side h2 { font: 800 var(--fs-lg)/1.15 var(--font-display); }
     .bn-side label.f { display: block; margin-bottom: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
     .bn-code { display: flex; gap: 8px; }
-    .bn-code .btn { flex: none; }
+    .bn-code .btn { flex: none; background: var(--white); }
     .bn-puse { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); line-height: 1.45; cursor: pointer; }
     .bn-puse input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
     .bn-pset { display: flex; gap: 10px; align-items: center; margin-top: 8px; font-size: var(--fs-xs); }
@@ -34,17 +32,12 @@
     .bn-side .msg:empty { display: none; }
     .ln { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: var(--fs-sm); }
     .ln.sum { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--slate-200); align-items: baseline; font-weight: 700; }
-    .tot { font-size: var(--fs-xl); font-weight: 800; white-space: nowrap; }
+    .tot { color: var(--slate-900); font: 800 var(--fs-2xl)/1 var(--font-display); white-space: nowrap; }
     .bn-side .btn-lg { width: 100%; margin-top: 10px; }
     .bn-bar { display: none; }
     @media (max-width: 900px) {
       .bn-wrap { grid-template-columns: minmax(0, 1fr); }
       .bn-side { position: static; margin-top: 20px; scroll-margin-top: 78px; }
-    }
-    @media (max-width: 640px) {
-      .bn-wrap { padding-top: 18px; padding-bottom: 32px; }
-      .bn-wrap h1 { font-size: var(--fs-xl); }
-      .bn-wrap .combo-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 768px) {
       /* Đang chọn món: tổng tiền và nút xem đơn luôn thấy, nằm trên thanh điều hướng dưới */
@@ -95,10 +88,11 @@
     </div>
   </header>
 
-  <main class="container bn-wrap" id="main">
+  <main class="container page" id="main">
+    <h1 class="page-title">Mua bắp nước online</h1>
+    <p class="page-lead">Không cần mua kèm vé. Thanh toán VietQR, nhận mã QR và đưa cho nhân viên quầy để nhận món trong <b>30 ngày</b>. Đơn bắp nước cũng được tích điểm Beta Club.</p>
+    <div class="bn-wrap">
     <div>
-      <h1>Mua bắp nước online</h1>
-      <p class="m bn-lead">Không cần mua kèm vé. Thanh toán VietQR, nhận mã QR và đưa cho nhân viên quầy để nhận món trong <b>30 ngày</b>. Đơn bắp nước cũng được tích điểm Beta Club.</p>
       <div class="combo-grid" id="items"><p class="m">Đang tải…</p></div>
     </div>
     <aside class="card bn-side" id="bn-side" aria-labelledby="bn-title">
@@ -127,6 +121,7 @@
         <p class="msg m" id="bn-login-hint" hidden>Bạn cứ chọn món trước. Khi bấm thanh toán, web sẽ hỏi đăng nhập rồi đưa bạn quay lại với đúng các món đã chọn.</p>
       </div>
     </aside>
+    </div>
     <div class="bn-bar" id="bn-bar"><p class="m"><span id="bn-bar-n"></span><b id="bn-bar-t"></b></p><button type="button" class="btn btn-secondary" id="bn-bar-go">Xem đơn</button></div>
   </main>
 

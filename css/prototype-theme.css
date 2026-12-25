@@ -395,23 +395,27 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .slot-kind span { color: var(--slate-600); font-weight: 400; }
 @media (max-width: 640px) {
   .slots { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
-  .slot { --cut: 70px; }
-  .slot > * { padding-left: 11px; }
+  .slot { --cut: 68px; }
+  .slot > * { padding-right: 4px; padding-left: 9px; }
 }
 
 /* Khung trang nội dung: tên trang nằm trên mảng xanh liền với đầu trang, nội dung trên nền trắng */
 .page { padding-top: 0; padding-bottom: 72px; }
-.page-title, .page-lead, .page-band { background: var(--beta-navy); box-shadow: 0 0 0 100vmax var(--beta-navy); clip-path: inset(0 -100vmax); color: var(--white); }
+.page-title, .page-lead, .page-band { background: var(--beta-navy); box-shadow: 0 0 0 100vmax var(--beta-navy); clip-path: inset(-1px -100vmax 0); color: var(--white); }
 .page-title { padding: 32px 0 36px; font: 800 var(--fs-3xl)/1.05 var(--font-display); }
-.page-title:has(+ .page-lead) { padding-bottom: 10px; }
+.page-title:has(+ .page-lead:not([hidden])) { padding-bottom: 10px; }
 .page-lead { margin: 0 0 32px; padding: 0 0 36px; font-size: var(--fs-md); line-height: 1.6; }
 .page-lead::after { content: ''; display: block; max-width: 75ch; }
-.page-title:not(:has(+ .page-lead)) { margin-bottom: 32px; }
+.page-title:not(:has(+ .page-lead:not([hidden]))) { margin-bottom: 32px; }
 .page-band { margin-bottom: 32px; padding-bottom: 36px; }
 .page-band :is(.page-title, .page-lead) { margin: 0; box-shadow: none; clip-path: none; }
 .page-band .page-lead { padding-bottom: 0; }
 /* Nút, ô lọc, dải ngày đặt trên mảng xanh */
 .page-band .m { color: var(--white); }
+/* Đường quay lại, nằm trong mảng xanh phía trên tên trang */
+.crumb { padding-top: 14px; background: var(--beta-navy); box-shadow: 0 0 0 100vmax var(--beta-navy); clip-path: inset(0 -100vmax); }
+.crumb a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--white); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.crumb + .page-title { padding-top: 6px; }
 .page-band :is(.btn:not(.btn-primary), .chip) { background: var(--beta-navy-dark); color: var(--white); }
 .page-band :is(.btn:not(.btn-primary), .chip):hover { background: var(--beta-ink); }
 .page-band .chip[aria-pressed="true"] { background: var(--white); color: var(--beta-navy); }
@@ -421,6 +425,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .page-band .day-btn[aria-pressed="true"], .page-band .day-btn[aria-pressed="true"] span { background: var(--white); color: var(--beta-navy); }
 .page-band .btn-heart[aria-pressed="true"] i { color: var(--beta-gold); }
 .panel { padding: 28px 0; border-top: 1px solid var(--slate-200); }
+:is(.page-title, .page-lead) + .panel, .page-title + [hidden] + .panel { padding-top: 0; border-top: 0; }
 .panel > h2 { margin: 0 0 6px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
 .panel > h2 + .m { max-width: 80ch; margin-bottom: 14px; }
 
@@ -437,7 +442,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
   .page { padding-bottom: 40px; }
   .page-title { padding: 20px 0 24px; font-size: var(--fs-2xl); }
   .page-lead { margin-bottom: 20px; padding-bottom: 24px; font-size: var(--fs-sm); }
-  .page-title:not(:has(+ .page-lead)), .page-band { margin-bottom: 20px; }
+  .page-title:not(:has(+ .page-lead:not([hidden]))), .page-band { margin-bottom: 20px; }
   .page-band { padding-bottom: 20px; }
   .panel { padding: 22px 0; }
   .rtable, .rtable tbody { display: block; }
@@ -486,8 +491,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .post-card:hover h3 { color: var(--beta-navy); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .post-card p { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.55; }
 .post-card small { color: var(--slate-600); font-size: var(--fs-xs); }
-.post-tag { order: 2; color: var(--beta-orange); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; }
-.post-tag.NEWS, .post-tag.EVENT { color: var(--beta-navy); }
+.post-tag { order: 2; color: var(--beta-navy); font-size: var(--fs-xs); font-weight: 700; line-height: 1.5; }
 
 /* Khung xem trailer (js/trailer.js) */
 .trailer { width: min(960px, calc(100vw - 24px)); margin: auto; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-md); background: var(--beta-ink); color: var(--white); }

@@ -16,14 +16,13 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    .pl-wrap { display: grid; grid-template-columns: 230px minmax(0, 820px); gap: 0 32px; align-items: start; }
-    .pl-nav { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
-    .pl-nav a { padding: 11px 12px; border-radius: var(--radius-sm); color: var(--slate-700); text-decoration: none; font-size: var(--fs-sm); font-weight: 700; }
-    .pl-nav a:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
-    .pl-doc h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
-    .pl-doc .upd { margin: 4px 0 18px; color: var(--slate-600); font-size: var(--fs-sm); }
-    .pl-sec { padding: 22px 26px; margin-bottom: 16px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
-    .pl-sec h2 { margin: 0 0 10px; font: 800 var(--fs-lg)/1.35 var(--font-main); }
+    .pl-wrap { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 0 72px; align-items: start; }
+    .pl-nav { position: sticky; top: 88px; display: flex; flex-direction: column; }
+    .pl-nav a { display: flex; align-items: center; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--slate-200); color: var(--beta-navy); text-decoration: none; font-size: var(--fs-sm); font-weight: 700; }
+    .pl-nav a:hover { border-color: var(--beta-navy); }
+    .pl-sec { padding: 0 0 36px; }
+    .pl-sec + .pl-sec { padding-top: 32px; border-top: 1px solid var(--slate-200); }
+    .pl-sec h2 { margin: 0 0 14px; font: 800 calc(var(--fs-xl) + 4px)/1.12 var(--font-display); scroll-margin-top: 96px; }
     .pl-sec h3 { margin: 14px 0 4px; font: 800 var(--fs-md)/1.4 var(--font-main); }
     .pl-sec p, .pl-sec li { color: var(--slate-700); font-size: var(--fs-md); line-height: 1.7; }
     .pl-sec p { margin: 8px 0; }
@@ -37,12 +36,11 @@
     @media (max-width: 900px) {
       .pl-wrap { grid-template-columns: minmax(0, 1fr); }
       /* Mục lục thành hàng nút, xuống dòng khi chật */
-      .pl-nav { position: static; order: 0; flex-flow: row wrap; gap: 8px; padding: 0; margin-bottom: 16px; border: 0; background: none; }
-      .pl-nav a { padding: 9px 14px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-full); background: var(--white); }
+      .pl-nav { position: static; order: 0; flex-flow: row wrap; gap: 8px; margin-bottom: 24px; }
+      .pl-nav a { min-height: 40px; padding: 8px 14px; border: 0; border-radius: var(--radius-sm); background: var(--beta-blue-soft); }
     }
     @media (max-width: 640px) {
-      .pl-doc h1 { font-size: var(--fs-xl); }
-      .pl-sec { padding: 16px; }
+      .pl-sec { padding-bottom: 24px; }
       .pl-sec p, .pl-sec li { font-size: var(--fs-sm); }
       .pl-table th, .pl-table td { padding: 9px 8px; }
     }
@@ -88,7 +86,10 @@
     </div>
   </header>
 
-  <div class="container page pl-wrap">
+  <div class="container page">
+    <h1 class="page-title">Chính sách & Quy định</h1>
+    <p class="page-lead">Cập nhật: 24/12/2026</p>
+    <div class="pl-wrap">
     <nav class="pl-nav" aria-label="Mục lục chính sách">
       <a href="#dieu-khoan">Điều khoản sử dụng</a>
       <a href="#bao-mat">Chính sách bảo mật</a>
@@ -98,9 +99,6 @@
     </nav>
 
     <main class="pl-doc" id="main">
-      <h1>Chính sách & Quy định</h1>
-      <p class="upd">Cập nhật: 24/12/2026</p>
-
       <section class="pl-sec" id="dieu-khoan">
         <h2>1. Điều khoản sử dụng</h2>
         <ol>
@@ -189,6 +187,7 @@
         <p class="pl-note">Lỡ đóng trang? Vào <a href="account.html">Tài khoản → Lịch sử đơn</a> để xem lại trạng thái đơn và vé.</p>
       </section>
     </main>
+    </div>
   </div>
 
   <footer class="footer-official">

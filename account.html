@@ -16,29 +16,29 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Thẻ thành viên */
-    .member-virtual-card { padding: 22px 28px; border-radius: var(--radius-md); background: linear-gradient(120deg, var(--beta-navy-dark), var(--beta-navy)); color: var(--white); }
+    /* Thẻ thành viên: cả mảng xanh đầu trang là tấm thẻ, tên và ba con số viết kiểu biển hiệu */
+    .member-virtual-card { padding-top: 28px; }
     .member-card-head { display: flex; align-items: center; gap: 12px; }
-    .member-card-head img { height: 38px; }
-    .card-rank-badge { padding: 4px 12px; border-radius: var(--radius-full); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; }
-    .member-card-id { margin-left: auto; font-size: var(--fs-sm); opacity: 0.9; }
+    .card-rank-badge { padding: 5px 12px; border-radius: var(--radius-sm); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; }
+    .member-card-id { font-size: var(--fs-sm); }
     .member-card-id span { font-family: monospace; letter-spacing: 1px; }
-    .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 32px; flex-wrap: wrap; margin-top: 18px; }
-    .member-card-body h1 { font: 800 var(--fs-2xl)/1.25 var(--font-main); overflow-wrap: anywhere; }
-    .member-card-body p { font-size: var(--fs-sm); opacity: 0.9; }
-    .member-stats { display: flex; gap: 32px; margin: 0; }
-    .member-stats dt { font-size: var(--fs-xs); opacity: 0.9; }
-    .member-stats dd { margin: 0; font-size: var(--fs-lg); font-weight: 800; white-space: nowrap; }
+    .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; flex-wrap: wrap; margin-top: 12px; }
+    .member-card-body h1 { font: 800 var(--fs-3xl)/1.02 var(--font-display); overflow-wrap: anywhere; }
+    .member-card-body p { margin-top: 8px; font-size: var(--fs-sm); }
+    .member-stats { display: flex; gap: 44px; margin: 0; }
+    .member-stats dt { font-size: var(--fs-sm); }
+    .member-stats dd { margin: 0; font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; }
     #member-spend { color: var(--beta-gold); }
 
     /* Menu bên trái và khung nội dung */
-    .account-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; margin: 24px 0 56px; }
-    .account-sidebar { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
-    .account-nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-700); font: 700 var(--fs-sm)/1.35 var(--font-main); text-align: left; text-decoration: none; cursor: pointer; }
+    .account-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; margin: 0 0 72px; }
+    .account-sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; }
+    .account-nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--slate-200); background: none; color: var(--slate-700); font: 700 var(--fs-sm)/1.35 var(--font-main); text-align: left; text-decoration: none; cursor: pointer; }
     .account-nav-btn i { font-size: var(--fs-lg); }
-    .account-nav-btn:hover { background: var(--slate-100); color: var(--slate-900); }
-    .account-nav-btn.active { background: var(--beta-blue-soft); color: var(--beta-navy); }
-    .acc-h { margin: 0 0 14px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .account-nav-btn:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
+    .account-nav-btn.active { border-color: var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-navy); color: var(--white); }
+    .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+    .acc-box + .acc-box { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--slate-200); }
 
     /* Đơn hàng: hàng lọc, thẻ đơn */
     .orders-filter-container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
@@ -46,13 +46,17 @@
     .filter-search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--slate-600); pointer-events: none; }
     .filter-search-box .form-input { padding-left: 38px; }
     .filter-tab-count { margin-left: 4px; opacity: 0.8; }
-    .order-history-item { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--slate-200); border-left: 4px solid var(--slate-300); border-radius: var(--radius-md); background: var(--white); }
-    .order-history-item:hover { border-color: var(--beta-navy); }
-    .order-item-poster { grid-row: span 2; width: 76px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-100); }
-    .oi-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+    .order-history-item { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 20px; padding: 20px 0; border-top: 1px solid var(--slate-200); }
+    .order-item-poster { grid-row: span 2; width: 92px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-100); }
+    .oi-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-content: start; }
+    .oi-main > * { grid-column: 1; }
+    /* Giờ chiếu là thứ khách tìm trước tiên trong danh sách vé */
+    .oi-when { grid-column: 2; grid-row: 1 / span 3; color: var(--slate-600); font-size: var(--fs-sm); text-align: right; }
+    .oi-when b { display: block; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .oi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .oi-code { font-family: monospace; font-size: var(--fs-sm); color: var(--slate-600); }
     .oi-top .badge { white-space: normal; }
-    .order-history-item h3 { margin: 6px 0 2px; font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .order-history-item h3 { margin: 8px 0 4px; font: 800 var(--fs-xl)/1.12 var(--font-display); }
     .order-history-item h3 a { color: var(--slate-900); text-decoration: none; }
     /* Cả thẻ mở trang theo dõi đơn; các nút nằm trên lớp này */
     .order-history-item h3 a::after { content: ''; position: absolute; inset: 0; }
@@ -60,28 +64,30 @@
     .oi-meta { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.6; }
     .oi-meta b { color: var(--slate-900); }
     .oi-acts { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; width: fit-content; margin-top: 8px; }
-    .oi-refund { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); background: var(--slate-50); font-size: var(--fs-xs); color: var(--slate-600); }
+    .oi-refund { grid-column: 1 / -1; margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--slate-700); font-size: var(--fs-xs); }
     .oi-steps { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
     .oi-steps .done { color: var(--color-success); font-weight: 700; }
 
     @media (max-width: 900px) {
-      .account-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 16px; }
+      .account-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 40px; }
       /* Menu thành các ô có biểu tượng: thấy hết mục trong hai hàng, không phải cuộn */
-      .account-sidebar { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; }
-      .account-nav-btn { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 72px; padding: 10px 4px 8px; font-size: var(--fs-xs); text-align: center; }
+      .account-sidebar { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      .account-nav-btn { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 72px; padding: 10px 4px 8px; border: 0; border-radius: var(--radius-sm); background: var(--beta-blue-soft); font-size: var(--fs-xs); text-align: center; }
       .account-nav-btn i { font-size: var(--fs-xl); }
     }
     @media (max-width: 640px) {
-      .member-virtual-card { padding: 16px; }
-      .member-card-head img { height: 32px; }
+      .member-virtual-card { padding-top: 16px; }
       .member-card-head { flex-wrap: wrap; gap: 6px 10px; }
-      .member-card-body { margin-top: 12px; }
-      .member-card-body h1 { font-size: var(--fs-xl); }
+      .member-card-body h1 { font-size: var(--fs-2xl); }
       .member-stats { width: 100%; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); }
-      .member-stats dd { font-size: var(--fs-md); }
+      .member-stats dd { font-size: var(--fs-xl); }
       .filter-search-box { flex: 1 1 100%; }
-      .order-history-item { grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; padding: 12px; }
-      .order-item-poster { grid-row: auto; width: 64px; }
+      .order-history-item { grid-template-columns: 76px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; }
+      .oi-main { display: block; }
+      .order-history-item h3 { font-size: var(--fs-lg); }
+      .oi-when { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+      .oi-when b { font-size: var(--fs-xl); }
+      .order-item-poster { grid-row: auto; width: 76px; }
       .oi-acts { grid-column: 1 / -1; width: 100%; }
       .oi-acts .btn { flex: 1 1 auto; }
     }
@@ -140,12 +146,11 @@
   </header>
 
   <!-- Main Account Area -->
-  <main id="main-content" class="container" style="padding-top: 24px;">
+  <main id="main-content" class="container">
 
     <!-- Thẻ thành viên -->
-    <section class="member-virtual-card" aria-label="Thẻ thành viên Beta Club">
+    <section class="page-band member-virtual-card" aria-label="Thẻ thành viên Beta Club">
       <div class="member-card-head">
-        <img src="images/logo-white-official.png" alt="">
         <span class="card-rank-badge" id="member-tier">BETA CLUB</span>
         <div class="member-card-id"><span class="sr-only">Mã thẻ</span> <span id="member-card-id">----</span></div>
       </div>
@@ -225,11 +230,11 @@
 
       <!-- Panel: Phim của tôi (Đợt 5) – yêu thích & đã xem -->
       <div id="panel-movies" style="display: none;">
-        <div class="card" style="padding: 26px; margin-bottom: 18px;">
+        <div class="acc-box">
           <h2 class="acc-h">Phim yêu thích</h2>
           <div id="mv-favs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px;"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
-        <div class="card" style="padding: 26px;">
+        <div class="acc-box">
           <h2 class="acc-h">Phim đã xem</h2>
           <div id="mv-history"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
@@ -237,7 +242,7 @@
 
       <!-- Panel: Điểm Beta Club (Đợt 2) -->
       <div id="panel-points" style="display: none;">
-        <div class="card" style="padding: 26px;">
+        <div class="acc-box">
           <h2 class="acc-h">Điểm Beta Club</h2>
           <div id="pt-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px;"></div>
           <div id="pt-next" style="margin-bottom: 18px;"></div>
@@ -252,7 +257,7 @@
 
       <!-- Panel 2: Thông Tin Cá Nhân (Initially Hidden) -->
       <div id="panel-profile" style="display: none;">
-        <div class="card" style="padding: 30px;">
+        <div class="acc-box">
           <h3
             style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 20px;">
             Cập Nhật Thông Tin Cá Nhân
@@ -294,7 +299,7 @@
 
       <!-- Đợt 16: tài khoản ngân hàng nhận tiền hoàn (js/account-bank.js) -->
       <div id="panel-bank" style="display: none;">
-        <div class="card" style="padding: 26px; max-width: 640px;">
+        <div class="acc-box" style="max-width: 640px;">
           <h3 style="font-size: var(--fs-lg, 1.15em); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Tài khoản nhận hoàn tiền</h3>
           <p style="font-size: var(--fs-sm, 0.9em); color: var(--slate-600); line-height: 1.6; margin: 0 0 18px;">
             Khi đơn có lỗi, Beta Cinemas hoàn tiền về nơi bạn đã thanh toán. Nếu không hoàn về đó được, nhân viên chuyển khoản vào tài khoản bạn lưu ở đây, bạn không cần điền biểu mẫu.
@@ -343,7 +348,7 @@
 
       <!-- Đợt 6: quyền với dữ liệu cá nhân (NĐ 13/2023) – hiện cùng tab Thông tin cá nhân -->
       <div id="panel-privacy" style="display: none;">
-        <div class="card" style="padding: 26px; margin-top: 18px;">
+        <div class="acc-box">
           <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Dữ liệu cá nhân của bạn</h3>
           <p style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6; margin: 0 0 12px;">
             Bạn đã đồng ý <a href="policy.html#bao-mat">chính sách bảo mật</a> <span id="pv-terms"></span>. Bạn có quyền tải toàn bộ dữ liệu Beta Cinemas đang lưu về mình, hoặc xóa tài khoản.
@@ -359,7 +364,7 @@
 
       <!-- Panel 3: Đổi Mật Khẩu (Initially Hidden) -->
       <div id="panel-password" style="display: none;">
-        <div class="card" style="padding: 30px; max-width: 500px;">
+        <div class="acc-box" style="max-width: 500px;">
           <h3
             style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 20px;">
             Đổi Mật Khẩu Tài Khoản

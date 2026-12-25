@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/icons.css">
   <style>
     .hub-hero {
-      background: linear-gradient(135deg, var(--beta-navy-dark) 0%, var(--beta-navy) 60%, var(--beta-navy) 100%);
+      background: var(--beta-navy);
       color: white;
       padding: 60px 0 50px;
       text-align: center;
@@ -26,7 +26,7 @@
       border: 1px solid var(--beta-orange);
       color: var(--beta-orange-line);
       padding: 6px 16px;
-      border-radius: var(--radius-full);
+      border-radius: var(--radius-sm);
       font-size: var(--fs-xs);
       font-weight: 800;
       letter-spacing: 1px;
@@ -34,7 +34,7 @@
       margin-bottom: 20px;
     }
     .hub-title {
-      font-family: var(--font-main);
+      font-family: var(--font-display);
       font-size: var(--fs-3xl);
       font-weight: 800;
       line-height: 1.2;
@@ -53,7 +53,7 @@
       margin-bottom: 45px;
     }
     .category-title {
-      font-family: var(--font-main);
+      font-family: var(--font-display);
       font-size: var(--fs-lg);
       font-weight: 800;
       color: var(--beta-navy);
@@ -69,18 +69,14 @@
     .showcase-card {
       background: white;
       border-radius: var(--radius-md);
-      border: 1.5px solid var(--slate-200);
+      border: 1px solid var(--slate-200);
       padding: 24px;
-      box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
     }
     .showcase-card:hover {
-      transform: translateY(-5px);
       border-color: var(--beta-navy);
-      box-shadow: 0 16px 30px rgba(0, 81, 152, 0.12);
     }
     .card-icon-box {
       width: 48px;
@@ -95,7 +91,7 @@
       margin-bottom: 16px;
     }
     .card-title {
-      font-family: var(--font-main);
+      font-family: var(--font-display);
       font-size: var(--fs-md);
       font-weight: 800;
       color: var(--slate-900);

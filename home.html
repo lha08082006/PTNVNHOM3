@@ -114,7 +114,7 @@
     .tl-film:hover b { color: var(--beta-navy); }
     .tl-film small { align-self: start; margin-top: 3px; font-size: var(--fs-xs); }
     .tl-lane { height: calc(var(--n) * 60px); background: repeating-linear-gradient(90deg, var(--slate-200) 0 1px, transparent 1px calc(100% / var(--h))); }
-    .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: calc(var(--x) * 100%); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
+    .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: min(var(--x) * 100%, 100% - 148px); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
     .tl .slot b { font-size: var(--fs-lg); }
     .tl .slot > * { padding-left: 11px; }
     .tl-now { position: absolute; top: 22px; bottom: 0; left: calc(276px + var(--x) * (100% - 276px)); z-index: 1; width: 3px; background: var(--beta-orange); pointer-events: none; }

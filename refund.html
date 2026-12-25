@@ -13,7 +13,8 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    .rf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 20px; align-items: start; }
+    .rf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 64px; align-items: start; }
+    .rf-grid > .panel { padding-top: 0; border-top: 0; }
     .rf-side dl { margin-top: 6px; }
     .rf-side .m { font-size: var(--fs-sm); }
     .rf-steps { margin: 10px 0 0; padding-left: 20px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.7; }
@@ -78,7 +79,7 @@
 
   <!-- Khung Thân Chính Nền Trắng (Refund Form) -->
   <main id="main-content" class="container page">
-    <p style="margin-bottom: 8px;"><a href="order.html" id="btn-back-order" class="link">Đơn hàng của tôi</a></p>
+    <p class="crumb"><a href="order.html" id="btn-back-order"><i class="ph-caret-left" aria-hidden="true"></i>Đơn hàng của tôi</a></p>
     <h1 class="page-title">Nhận lại tiền</h1>
     <p class="page-lead" id="refund-lead"><span>Khai tài khoản nhận tiền và gửi ảnh biên lai để Beta Cinemas chuyển khoản cho bạn.</span> <span id="refund-lead-amount"></span></p>
 
