@@ -2984,6 +2984,28 @@ async function test(name, fn) {
     assert.ok(inv.includes('o.refund.steps'), 'tiến trình hoàn tiền phải lấy từ đơn');
   });
 
+  await test('Đợt 17: phim sắp chiếu tới ngày khởi chiếu thì thành đang chiếu (khi đã có nhãn tuổi); phim mới lên đầu; SQL khớp ảnh và thực đơn', async () => {
+    const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+    const C = require('../catalog'), DB = require('../lib/catalog-db'), Store = require('../lib/store');
+    const today = DB.vnToday(), st = (m) => DB.publicMovie({ id: 'x', title: 'A', age: 'P', status: 'SOON', ...m }).status;
+    assert.strictEqual(st({ release_date: today }), 'NOW');
+    assert.strictEqual(st({ release_date: DB.addDays(today, 1) }), 'SOON');
+    assert.strictEqual(st({ release_date: today, age: '' }), 'SOON', 'chưa có nhãn tuổi thì chưa mở bán như phim đang chiếu');
+    assert.strictEqual(st({ release_date: today, status: 'HIDDEN' }), 'HIDDEN');
+
+    const ids = ['t17-cu', 't17-moi', 't17-xa', 't17-gan'];
+    const row = (id, status, d) => ({ id, title: id, short_title: id, age: 'P', status, release_date: DB.addDays(today, d) });
+    for (const r of [row(ids[0], 'NOW', -9), row(ids[1], 'NOW', -1), row(ids[2], 'SOON', 9), row(ids[3], 'SOON', 2)]) await Store.insert('movies', r);
+    const keys = (await DB.movies()).map(m => m.key), at = (k) => keys.indexOf(k);
+    assert.ok(at('t17-moi') === 0 && at('t17-cu') === 1 && at('suzume') > 1 && at('t17-gan') > at('suzume') && at('t17-xa') === at('t17-gan') + 1, keys.join());
+    for (const id of ids) await Store.update('movies', { id }, { status: 'HIDDEN' });
+
+    // Tệp SQL trỏ tới ảnh có thật; món mới trùng tên, giá với catalog.js (dùng khi chạy thử)
+    const sql = fs.readFileSync(path.join(root, 'migrations/2026-12-25_dot-17-phim-va-bap-nuoc-moi.sql'), 'utf8');
+    for (const [f] of sql.matchAll(/images\/[\w/.-]+\.(webp|svg)/g)) assert.ok(fs.existsSync(path.join(root, f)), 'thiếu ảnh ' + f);
+    for (const [, id, name, price] of sql.matchAll(/^  \('([\w-]+)', '([^']+)', (\d+),/gm)) assert.ok(C.COMBO_ALL[id] && C.COMBO_ALL[id].name === name && C.COMBO_ALL[id].price === Number(price), 'lệch món ' + id);
+  });
+
   await test('Giao diện (Đợt E): đếm tới giờ chiếu, lọc theo buổi, giá trên ô suất chỉ khi khác nhau, thẻ phim một nút mua', async () => {
     const Pay = require('../pay-client');
     const at = (min) => new Date(Date.now() + min * 60000 - 500).toISOString();
