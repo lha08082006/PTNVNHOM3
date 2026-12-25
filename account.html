@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
@@ -19,15 +19,15 @@
     /* Thẻ thành viên: cả mảng xanh đầu trang là tấm thẻ, tên và ba con số viết kiểu biển hiệu */
     .member-virtual-card { padding-top: 28px; }
     .member-card-head { display: flex; align-items: center; gap: 12px; }
-    .card-rank-badge { padding: 5px 12px; border-radius: var(--radius-sm); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; }
+    .card-rank-badge { padding: 5px 12px; border-radius: var(--radius-sm); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
     .member-card-id { font-size: var(--fs-sm); }
-    .member-card-id span { font-family: monospace; letter-spacing: 1px; }
+    .member-card-id span { letter-spacing: 1px; }
     .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; flex-wrap: wrap; margin-top: 12px; }
-    .member-card-body h1 { font: 800 var(--fs-3xl)/1.02 var(--font-display); overflow-wrap: anywhere; }
+    .member-card-body h1 { font: 700 var(--fs-2xl)/1.2 var(--font-display); overflow-wrap: anywhere; }
     .member-card-body p { margin-top: 8px; font-size: var(--fs-sm); }
-    .member-stats { display: flex; gap: 44px; margin: 0; }
+    .member-stats { display: flex; align-items: flex-end; gap: 44px; margin: 0; }
     .member-stats dt { font-size: var(--fs-sm); }
-    .member-stats dd { margin: 0; font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; }
+    .member-stats dd { margin: 0; font: 700 var(--fs-xl)/1.2 var(--font-display); white-space: nowrap; }
     #member-spend { color: var(--beta-gold); }
 
     /* Menu bên trái và khung nội dung */
@@ -37,7 +37,7 @@
     .account-nav-btn i { font-size: var(--fs-lg); }
     .account-nav-btn:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
     .account-nav-btn.active { border-color: var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-navy); color: var(--white); }
-    .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+    .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .acc-box + .acc-box { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--slate-200); }
 
     /* Đơn hàng: hàng lọc, thẻ đơn */
@@ -52,11 +52,11 @@
     .oi-main > * { grid-column: 1; }
     /* Giờ chiếu là thứ khách tìm trước tiên trong danh sách vé */
     .oi-when { grid-column: 2; grid-row: 1 / span 3; color: var(--slate-600); font-size: var(--fs-sm); text-align: right; }
-    .oi-when b { display: block; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .oi-when b { display: block; color: var(--beta-navy); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .oi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-    .oi-code { font-family: monospace; font-size: var(--fs-sm); color: var(--slate-600); }
+    .oi-code { font-size: var(--fs-sm); color: var(--slate-600); }
     .oi-top .badge { white-space: normal; }
-    .order-history-item h3 { margin: 8px 0 4px; font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .order-history-item h3 { margin: 8px 0 4px; font: 700 var(--fs-lg)/1.3 var(--font-display); }
     .order-history-item h3 a { color: var(--slate-900); text-decoration: none; }
     /* Cả thẻ mở trang theo dõi đơn; các nút nằm trên lớp này */
     .order-history-item h3 a::after { content: ''; position: absolute; inset: 0; }
@@ -80,13 +80,14 @@
       .member-card-head { flex-wrap: wrap; gap: 6px 10px; }
       .member-card-body h1 { font-size: var(--fs-2xl); }
       .member-stats { width: 100%; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); }
-      .member-stats dd { font-size: var(--fs-xl); }
+      .member-stats dt { font-size: var(--fs-xs); }
+      .member-stats dd { font-size: var(--fs-lg); }
       .filter-search-box { flex: 1 1 100%; }
       .order-history-item { grid-template-columns: 76px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; }
       .oi-main { display: block; }
-      .order-history-item h3 { font-size: var(--fs-lg); }
+      .order-history-item h3 { font-size: var(--fs-md); }
       .oi-when { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
-      .oi-when b { font-size: var(--fs-xl); }
+      .oi-when b { font-size: var(--fs-lg); }
       .order-item-poster { grid-row: auto; width: 76px; }
       .oi-acts { grid-column: 1 / -1; width: 100%; }
       .oi-acts .btn { flex: 1 1 auto; }
@@ -220,7 +221,7 @@
         <div id="orders-list-wrapper">
           <div id="orders-loading" class="m" role="status"><div class="skel skel-lines"><span class="sr-only">Đang tải đơn hàng…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
           <div id="orders-empty-state" class="card" style="display: none; padding: 32px 20px; text-align: center;">
-            <h3 style="font-size: var(--fs-md); font-weight: 800;"></h3>
+            <h3 style="font-size: var(--fs-md); font-weight: 700;"></h3>
             <p class="m" style="margin: 4px 0 14px;"></p>
             <button type="button" class="btn btn-outline" id="orders-empty-all" data-on-click="showAllOrders()">Xem tất cả đơn</button>
             <a class="btn btn-primary" id="orders-empty-book" href="home.html" hidden>Chọn phim</a>
@@ -246,11 +247,11 @@
           <h2 class="acc-h">Điểm Beta Club</h2>
           <div id="pt-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px;"></div>
           <div id="pt-next" style="margin-bottom: 18px;"></div>
-          <details style="margin-bottom: 18px; font-size: var(--fs-sm); color: var(--slate-700);">
-            <summary style="cursor: pointer; font-weight: 700; color: var(--beta-navy);">Cách tích & dùng điểm</summary>
-            <div id="pt-rules" style="margin-top: 10px; line-height: 1.7;"></div>
+          <details class="fold" style="margin-bottom: 18px; font-size: var(--fs-sm); color: var(--slate-700);">
+            <summary>Cách tích & dùng điểm</summary>
+            <div id="pt-rules" style="line-height: 1.7;"></div>
           </details>
-          <h3 style="font-size: var(--fs-md); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Lịch sử điểm</h3>
+          <h3 style="font-size: var(--fs-md); font-weight: 700; color: var(--beta-navy); margin: 0 0 8px;">Lịch sử điểm</h3>
           <div id="pt-history" style="overflow-x: auto;"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
       </div>
@@ -259,7 +260,7 @@
       <div id="panel-profile" style="display: none;">
         <div class="acc-box">
           <h3
-            style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 20px;">
+            style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin-bottom: 20px;">
             Cập Nhật Thông Tin Cá Nhân
           </h3>
           <form id="profile-form" data-on-submit="event.preventDefault(); saveProfile();">
@@ -300,7 +301,7 @@
       <!-- Đợt 16: tài khoản ngân hàng nhận tiền hoàn (js/account-bank.js) -->
       <div id="panel-bank" style="display: none;">
         <div class="acc-box" style="max-width: 640px;">
-          <h3 style="font-size: var(--fs-lg, 1.15em); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Tài khoản nhận hoàn tiền</h3>
+          <h3 style="font-size: var(--fs-lg, 1.15em); font-weight: 700; color: var(--beta-navy); margin: 0 0 8px;">Tài khoản nhận hoàn tiền</h3>
           <p style="font-size: var(--fs-sm, 0.9em); color: var(--slate-600); line-height: 1.6; margin: 0 0 18px;">
             Khi đơn có lỗi, Beta Cinemas hoàn tiền về nơi bạn đã thanh toán. Nếu không hoàn về đó được, nhân viên chuyển khoản vào tài khoản bạn lưu ở đây, bạn không cần điền biểu mẫu.
           </p>
@@ -349,7 +350,7 @@
       <!-- Đợt 6: quyền với dữ liệu cá nhân (NĐ 13/2023) – hiện cùng tab Thông tin cá nhân -->
       <div id="panel-privacy" style="display: none;">
         <div class="acc-box">
-          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin: 0 0 8px;">Dữ liệu cá nhân của bạn</h3>
+          <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin: 0 0 8px;">Dữ liệu cá nhân của bạn</h3>
           <p style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6; margin: 0 0 12px;">
             Bạn đã đồng ý <a href="policy.html#bao-mat">chính sách bảo mật</a> <span id="pv-terms"></span>. Bạn có quyền tải toàn bộ dữ liệu Beta Cinemas đang lưu về mình, hoặc xóa tài khoản.
             Khi xóa, thông tin cá nhân, điểm Beta Club, đánh giá, phim yêu thích bị xóa; đơn hàng và hóa đơn được giữ lại ở dạng ẩn danh (không còn tên, email, SĐT) vì quy định lưu chứng từ kế toán.
@@ -366,7 +367,7 @@
       <div id="panel-password" style="display: none;">
         <div class="acc-box" style="max-width: 500px;">
           <h3
-            style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 800; color: var(--beta-navy); margin-bottom: 20px;">
+            style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin-bottom: 20px;">
             Đổi Mật Khẩu Tài Khoản
           </h3>
           <form id="password-form" data-on-submit="event.preventDefault(); savePassword();">
@@ -397,26 +398,19 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" alt="Beta Cinemas"
-                style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
@@ -428,13 +422,12 @@
           </ul>
         </div>
 
-        <!-- Cột 3: Quy Định & Điều Khoản -->
         <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
             <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
             <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
             <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
             <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
             <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
@@ -442,35 +435,18 @@
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi
-            vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span
-              style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span
-              style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span
-              style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span
-              style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR
-              / SePay</span>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
-
       </div>
 
       <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
+        <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>

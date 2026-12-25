@@ -190,10 +190,10 @@ function triggerQuickAction(action) {
         appendBotMessage(`
             <p>Thông tin vé xem phim gần nhất của bạn:</p>
             <div class="form-subcard" style="border-left: 4px solid var(--color-success);">
-              <div style="font-weight: 800; color: var(--beta-navy);">ĐƠN HÀNG #${o.code}</div>
+              <div style="font-weight: 700; color: var(--beta-navy);">ĐƠN HÀNG #${o.code}</div>
               <div style="font-size: var(--fs-sm);">Phim: <strong>${m.title}</strong></div>
               <div style="font-size: var(--fs-sm);">Ghế: <strong>${(o.seats || []).join(', ')}</strong> • Suất: <strong>${o.show_time} (${o.show_date})</strong></div>
-              <div style="font-size: var(--fs-sm); color: var(--beta-orange); font-weight: 800;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
+              <div style="font-size: var(--fs-sm); color: var(--beta-orange); font-weight: 700;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
               <a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-primary btn-sm" style="margin-top: 6px;">Xem Vé Điện Tử (Barcode) →</a>
             </div>`);
       } catch (e) {
@@ -211,7 +211,7 @@ function renderReconcileFlow() {
   const defaultTx = currentActiveOrder ? ('FT' + currentActiveOrder.code.replace(/\D/g, '').slice(-8)) : '';
 
   appendBotMessage(`
-        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:var(--beta-navy); font-family:monospace;">#${codeVal}</span>:</strong></p>
+        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:var(--beta-navy); ">#${codeVal}</span>:</strong></p>
         <div class="form-subcard" id="form-reconcile-box">
           <label class="chat-field">
             Mã giao dịch ngân hàng (Mã FT... / Mã tham chiếu / Ký hiệu chuẩn chi)
@@ -274,7 +274,7 @@ async function submitReconcile() {
                 </div>
                 <div style="display:flex; justify-content:space-between; font-size:var(--fs-sm); margin-bottom: 8px;">
                   <span style="color:var(--slate-600);">Mã GD ngân hàng:</span>
-                  <strong style="font-family:monospace;">${txid}</strong>
+                  <strong>${txid}</strong>
                 </div>
                 <a href="${res.ticket_url || 'ticket.html?order=' + res.code}" class="btn btn-success btn-sm" style="width: 100%;">
                   <i class=ph-ticket aria-hidden=true></i> Mở Vé Xem Phim Ngay →
@@ -375,8 +375,8 @@ async function renderRefundTracker(code) {
   appendBotMessage(`
         <strong style="font-size: var(--fs-md); color: var(--beta-navy);">TIẾN ĐỘ HOÀN TIỀN</strong>
         <div class="form-subcard" style="margin-top: 8px;">
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm);"><span style="color:var(--slate-600);">Đơn hàng:</span><strong style="color:var(--beta-navy); font-family:monospace;">#${escapeHtml(code)}</strong></div>
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Hồ sơ hoàn:</span><strong style="font-family:monospace;">${escapeHtml(r.code || '')}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm);"><span style="color:var(--slate-600);">Đơn hàng:</span><strong style="color:var(--beta-navy); ">#${escapeHtml(code)}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Hồ sơ hoàn:</span><strong>${escapeHtml(r.code || '')}</strong></div>
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Số tiền hoàn:</span><strong style="color:var(--beta-orange); font-size:var(--fs-md);">${vnd(r.amount)}</strong></div>
           ${r.reason_label ? `<div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Lý do:</span><strong style="text-align: right;">${escapeHtml(r.reason_label)}</strong></div>` : ''}
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Trạng thái:</span><strong style="text-align: right;">${r.counter_method && r.status !== 'DONE' ? 'Chờ bạn nhận lại tiền tại quầy' : escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
@@ -512,14 +512,14 @@ function renderOrderContextGreeting(order) {
           <div class="form-subcard" style="border-left: 4px solid var(--beta-navy); background: var(--slate-50); padding: 14px 16px; margin: 10px 0;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
               <div>
-                <span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-size: var(--fs-xs); font-weight: 800; padding: 3px 8px; border-radius: var(--radius-sm);">
+                <span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-size: var(--fs-xs); font-weight: 700; padding: 3px 8px; border-radius: var(--radius-sm);">
                   <i class=ph-hourglass-medium aria-hidden=true></i> ĐÃ TIẾP NHẬN BÁO CÁO - ĐANG XỬ LÝ HOÀN TIỀN
                 </span>
-                <h4 style="font-size: var(--fs-md); font-weight: 800; color: var(--slate-900); margin-top: 6px;">${order.movieTitle}</h4>
+                <h4 style="font-size: var(--fs-md); font-weight: 700; color: var(--slate-900); margin-top: 6px;">${order.movieTitle}</h4>
               </div>
               <div style="text-align: right;">
                 <div style="font-size: var(--fs-xs); color: var(--slate-600);">Mã đơn hàng:</div>
-                <strong style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-navy);">${order.code}</strong>
+                <strong style="font-size: var(--fs-md); color: var(--beta-navy);">${order.code}</strong>
               </div>
             </div>
 

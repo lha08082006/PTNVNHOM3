@@ -60,12 +60,12 @@ function refundBlock(r) {
         </div>` : '';
   return `
         <div style="margin-top: 6px;">
-          <div class="row"><span>Mã hồ sơ</span><strong style="font-family: monospace;">${esc(r.code)}</strong></div>
+          <div class="row"><span>Mã hồ sơ</span><strong>${esc(r.code)}</strong></div>
           <div class="row"><span>Số tiền hoàn</span><strong style="color: var(--beta-orange);">${Pay.vnd(r.amount)}</strong></div>
           <div class="row"><span>Lý do</span><span>${esc(r.reason_label)}</span></div>
           <div class="row"><span>Tình trạng</span><span>${r.counter_method ? (r.status === 'DONE' ? 'Đã hoàn tại quầy' : 'Chờ bạn nhận lại tiền tại quầy') : esc(REFUND_STATUS[r.status] || r.status) + (r.is_manual ? ' · hoàn thủ công' : ' · tự động')}</span></div>
           ${to ? `<div class="row"><span>Hoàn về</span><span>${esc(to.bank_name || '')} ${esc(to.acc_masked)}</span></div>` : ''}
-          ${r.refund_ref ? `<div class="row"><span>Mã giao dịch hoàn</span><strong style="font-family: monospace;">${esc(r.refund_ref)}</strong></div>` : ''}
+          ${r.refund_ref ? `<div class="row"><span>Mã giao dịch hoàn</span><strong>${esc(r.refund_ref)}</strong></div>` : ''}
           ${r.status !== 'DONE' && !r.is_manual && !r.counter_method ? `<div class="row"><span>Hạn gửi lệnh hoàn</span><span>${Pay.fmtTime(r.deadline_at)}</span></div>` : ''}
           <div class="steps">${steps}</div>
           ${form}
@@ -124,7 +124,7 @@ function render(o) {
         <div class="page-band od-head">
           <img loading="lazy" decoding="async" src="${esc(m.poster)}" alt="">
           <div>
-            <div class="m"><span>Mã đơn</span> <b style="font-family: monospace;">${esc(o.code)}</b></div>
+            <div class="m"><span>Mã đơn</span> <b>${esc(o.code)}</b></div>
             <h1>${esc(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h1>
             <div class="m">${esc(Pay.slotText(o))}</div>
           </div>
@@ -205,7 +205,7 @@ async function loadInvoice(o) {
           <div class="full"><button class="btn btn-secondary" type="submit">${q ? 'Cập nhật thông tin' : 'Gửi yêu cầu xuất hóa đơn'}</button></div>
         </form>` : '';
   // Chưa có yêu cầu nào: thu gọn, khách cần thì mở
-  card.innerHTML = q ? `<h2>Hóa đơn điện tử</h2>${info}${form && `<details${wasOpen ? ' open' : ''}><summary style="font-size: var(--fs-md);">Sửa thông tin xuất hóa đơn</summary>${form}</details>`}` : `<details${wasOpen ? ' open' : ''}><summary>Xuất hóa đơn công ty hoặc cá nhân</summary>${form}</details>`;
+  card.innerHTML = q ? `<h2>Hóa đơn điện tử</h2>${info}${form && `<details class="fold"${wasOpen ? ' open' : ''}><summary>Sửa thông tin xuất hóa đơn</summary>${form}</details>`}` : `<details class="fold big"${wasOpen ? ' open' : ''}><summary>Xuất hóa đơn công ty hoặc cá nhân</summary>${form}</details>`;
   const f = document.getElementById('inv-form');
   if (!f) return;
   const sync = () => f.querySelectorAll('.co').forEach((x) => { x.style.display = f.bt.value === 'COMPANY' ? '' : 'none'; });

@@ -11,20 +11,21 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Bốn loại yêu cầu: bấm để chọn, ô "Loại yêu cầu" trong biểu mẫu đổi theo */
     .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
     .kind { display: flex; flex-direction: column; justify-content: flex-start; padding: 18px; border: 0; border-radius: var(--radius-md); background: var(--beta-blue-soft); color: var(--slate-900); font: 400 var(--fs-sm)/1.55 var(--font-main); text-align: left; cursor: pointer; }
-    .kind b { display: block; margin-bottom: 6px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.15 var(--font-display); }
+    .kind b { display: block; margin-bottom: 6px; color: var(--beta-navy); font: 700 var(--fs-md)/1.4 var(--font-display); }
     .kind span { color: var(--slate-600); }
     .kind:hover { box-shadow: inset 0 0 0 2px var(--beta-navy); }
     .kind[aria-pressed="true"] { background: var(--beta-navy); }
     .kind[aria-pressed="true"] :is(b, span) { color: var(--white); }
     .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 64px; align-items: start; }
-    .fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 16px; margin-top: 12px; }
+    .fg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+    .fg .w2 { grid-column: span 2; }
     label.f { display: flex; flex-direction: column; gap: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
     .msg { margin: 10px 0 0; font-size: var(--fs-sm); }
     .msg:empty { display: none; }
@@ -33,7 +34,9 @@
     @media (max-width: 640px) {
       .kinds { gap: 8px; }
       .kind { padding: 12px; }
-      .kind b { margin: 0; font-size: var(--fs-md); }
+      .kind b { margin: 0; font-size: var(--fs-sm); }
+      .fg { grid-template-columns: minmax(0, 1fr); }
+      .fg .w2 { grid-column: auto; }
       .kind span { display: none; }
       #ev-submit { width: 100%; }
     }
@@ -88,16 +91,16 @@
       <form class="panel" id="ev-form" novalidate>
         <h2>Gửi yêu cầu</h2>
         <div class="fg">
-          <label class="f">Loại yêu cầu<select class="form-input" id="ev-kind" required></select></label>
+          <label class="f w2">Loại yêu cầu<select class="form-input" id="ev-kind" required></select></label>
           <label class="f">Rạp mong muốn<select class="form-input" id="ev-cinema"><option value="">Chưa chọn – CSKH tư vấn</option></select></label>
           <label class="f">Ngày tổ chức<input class="form-input" type="date" id="ev-date"></label>
           <label class="f">Giờ bắt đầu (08:00 – 23:00)<input class="form-input" type="time" id="ev-time" min="08:00" max="23:00"></label>
           <label class="f">Số khách dự kiến<input class="form-input" type="number" id="ev-guests" min="1" max="2000" required></label>
-          <label class="f">Phim muốn chiếu (nếu có)<select class="form-input" id="ev-movie"><option value="">Chưa chọn</option></select></label>
+          <label class="f w2">Phim muốn chiếu (nếu có)<select class="form-input" id="ev-movie"><option value="">Chưa chọn</option></select></label>
+          <label class="f">Công ty / trường (nếu có)<input class="form-input" id="ev-company" autocomplete="organization"></label>
           <label class="f">Họ tên người liên hệ<input class="form-input" id="ev-name" autocomplete="name" required data-user="full_name"></label>
           <label class="f">Số điện thoại<input class="form-input" type="tel" id="ev-phone" autocomplete="tel" required data-user="phone"></label>
           <label class="f">Email (nhận báo giá)<input class="form-input" type="email" id="ev-email" autocomplete="email" data-user="email"></label>
-          <label class="f">Công ty / trường (nếu có)<input class="form-input" id="ev-company" autocomplete="organization"></label>
         </div>
         <label class="f" style="margin-top: 14px;">Yêu cầu thêm<textarea class="form-input" id="ev-note" rows="3" maxlength="1000" aria-describedby="ev-note-count" placeholder="Trang trí sinh nhật, bắp nước cho cả đoàn, xuất hóa đơn công ty…"></textarea></label>
         <small class="m" id="ev-note-count" style="display: block; text-align: right; font-size: var(--fs-xs); color: var(--slate-600);">0/1000 ký tự</small>
@@ -122,27 +125,19 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-        
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
@@ -154,13 +149,12 @@
           </ul>
         </div>
 
-        <!-- Cột 3: Quy Định & Điều Khoản -->
         <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
             <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
             <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
             <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
             <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
             <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
@@ -168,29 +162,18 @@
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
-
       </div>
 
       <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
+        <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>

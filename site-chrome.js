@@ -3,7 +3,7 @@
 //   - Đợt 8: nút ☰ mở menu trượt trên điện thoại / máy tính bảng, ô tìm phim & rạp (phím tắt "/"),
 //     thanh "Cài app" mảnh ở đầu trang thay cho hộp nổi che nội dung
 //   - Đợt C giao diện: thanh điều hướng dưới (.tabbar) và chân trang gập gọn trên điện thoại
-// Chọn rạp -> nhớ lại (localStorage BETA_CINEMA) và mở lịch chiếu của rạp đó.
+// Chọn rạp -> nhớ lại (localStorage BETA_CINEMA) và mở lịch chiếu của rạp đó; trang chủ khai báo BetaPickCinema để đổi ngay tại chỗ.
 // Trang schedule/booking tự quản lý ô chọn rạp có id riêng nên không bị đụng tới.
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -36,7 +36,7 @@
       if (c && Date.now() - c.at < TTL && c.list.length) return Promise.resolve(c.list);
     } catch (e) { /* bỏ qua */ }
     return fetch(apiBase() + 'catalog?action=' + action)
-      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })   // máy chủ báo bận: là lỗi, không phải danh sách rỗng
       .then(function (j) {
         var list = (j && j[field]) || [];
         try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { /* bỏ qua */ }
@@ -61,6 +61,7 @@
       }).join('');
       sel.onchange = function () {
         store(false, KEY, sel.value);
+        if (window.BetaPickCinema) { window.BetaPickCinema(sel.value); return; }
         location.href = 'schedule.html?cinema=' + encodeURIComponent(sel.value);
       };
     });
@@ -165,7 +166,7 @@
     renderUser();
     document.body.classList.add('drawer-open');
     if (burger) burger.setAttribute('aria-expanded', 'true');
-    setTimeout(function () { var c = drawer.querySelector('.sd-close'); if (c) c.focus(); }, 30);
+    setTimeout(function () { var c = drawer.querySelector('.sd-close'); if (c && document.body.classList.contains('drawer-open')) c.focus(); }, 30);   // đã đóng ngay thì không giành con trỏ của ô tìm kiếm
   }
   function closeDrawer() {
     document.body.classList.remove('drawer-open');
@@ -179,7 +180,7 @@
   // ---------------------------------------------------------------------------
   // Ô tìm phim & rạp (gõ không dấu cũng tìm được)
   // ---------------------------------------------------------------------------
-  var ss = null, ssInput = null, ssList = null, ssData = null, ssPrevFocus = null;
+  var ss = null, ssInput = null, ssList = null, ssData = null, ssPrevFocus = null, ssRetry = 0;
   function buildSearch() {
     if (ss) return;
     ss = document.createElement('div');
@@ -242,11 +243,18 @@
     ss.classList.add('open');
     document.body.style.overflow = 'hidden';
     ssInput.focus(); ssInput.select();   // ngay trong lần bấm: chờ thêm thì khách gõ nhanh bị bôi đen và mất mấy chữ đầu, iPhone không bật bàn phím
-    if (ssData) { renderSearch(); return; }
+    if (ssData) renderSearch(); else loadSearch();
+  }
+  // Mất mạng hoặc máy chủ bận: báo, rồi tự tải lại sau 3 giây khi ô tìm kiếm còn mở
+  function loadSearch() {
     Promise.all([loadMovies(), loadCinemas()]).then(function (r) {
       ssData = { movies: r[0] || [], cinemas: r[1] || [] };
       renderSearch();
-    }).catch(function () { ssList.innerHTML = '<p class="ss-empty">Không tải được danh sách phim. Kiểm tra kết nối mạng rồi thử lại.</p>'; });
+    }).catch(function () {
+      ssList.innerHTML = '<p class="ss-empty">Không tải được danh sách phim. Kiểm tra kết nối mạng rồi thử lại.</p>';
+      clearTimeout(ssRetry);
+      ssRetry = setTimeout(function () { if (ss.classList.contains('open') && !ssData) loadSearch(); }, 3000);
+    });
   }
   function closeSearch() {
     if (!ss) return;
@@ -354,7 +362,7 @@
         if (!s || box.querySelector('[data-pm="' + m.id + '"]')) return;
         var b = document.createElement('span');
         b.setAttribute('data-pm', m.id);
-        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:var(--fs-xs);font-weight:800';
+        b.style.cssText = s[1];
         b.textContent = s[0];
         box.appendChild(b);
       });

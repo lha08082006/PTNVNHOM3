@@ -14,7 +14,7 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
@@ -27,7 +27,8 @@
     .sp-bot .btn { margin-top: 8px; }
     #lookup-result-box { margin-top: 14px; padding: 14px 16px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.6; }
     .sp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 16px; }
-    .sp-grid h2 { margin-bottom: 8px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+    .sp-grid h2 { margin-bottom: 8px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
+    .sp-ways { padding-top: 32px; }
     .faq-item { border-bottom: 1px solid var(--slate-200); }
     .faq-question { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 0; border: 0; background: none; color: var(--slate-900); font: 700 var(--fs-sm)/1.45 var(--font-main); text-align: left; cursor: pointer; }
     .faq-question:hover { color: var(--beta-navy); }
@@ -36,7 +37,6 @@
     .faq-answer { display: none; max-width: 65ch; padding: 0 0 18px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.65; }
     .faq-item.open .faq-answer { display: block; }
     .tk { padding: 12px 0; border-bottom: 1px solid var(--slate-200); font-size: var(--fs-sm); }
-    .tk summary { cursor: pointer; }
     @media (max-width: 900px) { .sp-grid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 760px) {
       .sp-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -159,7 +159,7 @@
         </div>
 
         <!-- Support Channels Box -->
-        <div class="panel" style="margin-top: 16px;">
+        <div class="sp-ways">
           <h2>Kênh liên hệ</h2>
           <div style="font-size: var(--fs-sm); line-height: 1.9;">
             <i class="ph-robot" aria-hidden="true"></i> BetaBot: <strong>trả lời tự động 24/7</strong><br>
@@ -229,27 +229,19 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-        
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
@@ -261,13 +253,12 @@
           </ul>
         </div>
 
-        <!-- Cột 3: Quy Định & Điều Khoản -->
         <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
             <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
             <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
             <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
             <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
             <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
@@ -275,29 +266,18 @@
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
-
       </div>
 
       <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
+        <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>

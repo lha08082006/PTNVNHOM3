@@ -10,7 +10,7 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
@@ -64,7 +64,7 @@
       background: rgb(106, 166, 255);
       color: rgb(18, 20, 28);
       font-size: var(--fs-xs);
-      font-weight: 800;
+      font-weight: 700;
       padding: 4px 12px;
       border-radius: var(--radius-sm);
       letter-spacing: 0.3px;
@@ -86,7 +86,7 @@
     .c-card-title {
       font-family: var(--font-main);
       font-size: var(--fs-md);
-      font-weight: 800;
+      font-weight: 700;
       color: var(--slate-900);
       margin: 0;
     }
@@ -200,7 +200,7 @@
             <span>←</span> Đơn của tôi
           </a>
           <div class="page-title-row">
-            <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 800; color: var(--slate-900); margin: 0;">
+            <h1 style="font-family: var(--font-main); font-size: var(--fs-xl); font-weight: 700; color: var(--slate-900); margin: 0;">
               Chi tiết đơn
             </h1>
             <span class="badge-refunded">Đã hoàn tiền</span>
@@ -209,7 +209,7 @@
 
         <div style="text-align: right;">
           <p class="m" style="margin: 0; font-size: var(--fs-sm);">
-            Mã đơn <b style="color: var(--beta-ink); font-family: monospace; font-size: var(--fs-md);" id="order-code-display">BC2610279854</b>
+            Mã đơn <b style="color: var(--beta-ink); font-size: var(--fs-md);" id="order-code-display">BC2610279854</b>
           </p>
         </div>
       </div>
@@ -229,7 +229,7 @@
                    style="flex: none; width: 76px; height: 112px; border-radius: var(--radius-sm); object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.12);"
                    data-fallback="images/400x633-145627-230926-40.jpg">
               <div style="flex: 1;">
-                <h2 style="font-size: var(--fs-xl); font-weight: 800; color: var(--slate-900); margin: 0 0 6px; line-height: 1.3;" id="movie-title">
+                <h2 style="font-size: var(--fs-xl); font-weight: 700; color: var(--slate-900); margin: 0 0 6px; line-height: 1.3;" id="movie-title">
                   Quỷ Ăn Tạng 4 
                   <span id="movie-age-badge" class="badge badge-age-18">T18</span>
                 </h2>
@@ -251,7 +251,7 @@
               </div>
               <div class="ln">
                 <span class="m">Tổng tiền</span>
-                <span style="color: var(--color-warning); font-weight: 800; font-size: var(--fs-md);" id="total-display">179.000 đ</span>
+                <span style="color: var(--color-warning); font-weight: 700; font-size: var(--fs-md);" id="total-display">179.000 đ</span>
               </div>
             </div>
 
@@ -282,12 +282,12 @@
             
             <div class="ln">
               <span class="m">Mã hoàn tiền</span>
-              <span style="font-family: monospace; font-weight: 700; color: var(--beta-navy);" id="refund-code-display">REF-2610-915</span>
+              <span style="font-weight: 700; color: var(--beta-navy);" id="refund-code-display">REF-2610-915</span>
             </div>
 
             <div class="ln">
               <span class="m">Số tiền hoàn</span>
-              <span style="color: var(--color-warning); font-weight: 800; font-size: var(--fs-md);" id="refund-amount-display">179.000 đ</span>
+              <span style="color: var(--color-warning); font-weight: 700; font-size: var(--fs-md);" id="refund-amount-display">179.000 đ</span>
             </div>
 
             <div class="ln">
@@ -297,7 +297,7 @@
 
             <div class="ln">
               <span class="m">Mã giao dịch hoàn</span>
-              <span style="text-align: right; word-break: break-all; font-family: monospace; font-size: var(--fs-sm); color: var(--slate-900);" id="refund-trans-code">FT26102798549921</span>
+              <span style="text-align: right; word-break: break-all; font-size: var(--fs-sm); color: var(--slate-900);" id="refund-trans-code">FT26102798549921</span>
             </div>
 
             <div class="ln">
@@ -379,62 +379,55 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
-            <li><a href="schedule.html">Beta Trần Quang Khải (TP.HCM)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Mỹ Đình (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Quang Trung (TP.HCM)</a></li>
+            <li><a href="schedule.html">Beta Ung Văn Khiêm (TP.HCM)</a></li>
             <li><a href="schedule.html">Beta Thái Nguyên</a></li>
+            <li><a href="schedule.html">Beta Bắc Giang</a></li>
           </ul>
         </div>
 
-        <!-- Cột 3: Liên Kết Hữu Ích -->
         <div>
-          <h2 class="footer-official-title">LIÊN KẾT NHANH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
-            <li><a href="tin-tuc.html">Ưu Đãi Học Sinh Sinh Viên</a></li>
-            <li><a href="support.html">Điều Khoản Mua Vé</a></li>
-            <li><a href="support.html">Chính Sách Hoàn Tiền</a></li>
-            <li><a href="betabot.html">Trung Tâm Trợ Giúp BetaBot</a></li>
+            <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
+            <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
+            <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
+            <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
+            <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
+            <li><a href="bap-nuoc.html">Mua bắp nước online</a></li>
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối Với Chúng Tôi -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI BETA</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi chúng tôi để nhận khuyến mãi hấp dẫn nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <a href="https://facebook.com" target="_blank" class="footer-social-btn" title="Facebook">f</a>
-            <a href="https://youtube.com" target="_blank" class="footer-social-btn" title="YouTube">yt</a>
-            <a href="https://instagram.com" target="_blank" class="footer-social-btn" title="Instagram">ig</a>
-            <a href="https://tiktok.com" target="_blank" class="footer-social-btn" title="TikTok">tk</a>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
       </div>
 
       <div class="footer-official-bottom">
         <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>

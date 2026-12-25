@@ -73,8 +73,8 @@ async function loadMyTickets() {
     const r = await Pay.call('support');
     box.hidden = false;
     document.getElementById('my-tickets-list').innerHTML = r.tickets.length ? r.tickets.map(t => `
-          <details class="tk" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
-            <summary><b>${esc2(t.code)}</b> · <span>${esc2(t.category_label)}</span> · <span style="color: ${t.status === 'RESOLVED' ? 'var(--color-success)' : t.status === 'WAITING_CUSTOMER' ? 'var(--color-warning)' : 'var(--beta-navy)'}; font-weight: 700;">${esc2(t.status_label)}</span></summary>
+          <details class="fold tk" ${t.status === 'WAITING_CUSTOMER' ? 'open' : ''}>
+            <summary><span><b>${esc2(t.code)}</b> · <span>${esc2(t.category_label)}</span> · <span style="color: ${t.status === 'RESOLVED' ? 'var(--color-success)' : t.status === 'WAITING_CUSTOMER' ? 'var(--color-warning)' : 'var(--beta-navy)'}; font-weight: 700;">${esc2(t.status_label)}</span></span></summary>
             <p style="font-size: var(--fs-sm); color: var(--slate-600); margin: 8px 0;">${esc2(t.description)}</p>
             ${t.replies.map(x => `<div style="font-size: var(--fs-sm); margin: 6px 0; padding: 8px 10px; border-radius: var(--radius-sm); background: ${x.from === 'STAFF' ? 'var(--beta-blue-soft)' : 'var(--slate-50)'};"><b>${esc2(x.name)}</b> <span style="color:var(--slate-600); font-size: var(--fs-xs);">${new Date(x.at).toLocaleString('vi-VN')}</span><br>${esc2(x.message)}</div>`).join('')}
             ${t.status === 'RESOLVED' ? '' : `<form data-on-submit="event.preventDefault(); replyMyTicket('${esc2(t.code)}', this);" style="display: flex; gap: 8px; margin-top: 8px;">

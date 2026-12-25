@@ -21,10 +21,10 @@
   <meta property="og:image" content="https://ptnvnhom3betacinemas.vercel.app/images/logo-official.png">
   <link rel="icon" href="images/icon-ticket.png">
   
-  <!-- Google Fonts: Montserrat & Be Vietnam Pro chuẩn nhận diện Beta Cinemas -->
+  <!-- Google Fonts: Be Vietnam Pro, font duy nhất của web -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
@@ -54,8 +54,9 @@
     /* ---- Mua vé nhanh: một dải liền dưới mặt tiền ---- */
     .quick-buy { background: var(--beta-navy-dark); color: var(--white); }
     .qb-toggle { display: none; }
-    .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.2fr 1.1fr 1.3fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
-    .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-xl)/1.05 var(--font-display); }
+    .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.1fr 1.4fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
+    .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-lg)/1.2 var(--font-display); }
+    .qb-name small { display: block; margin-top: 3px; font: 400 var(--fs-sm)/1.4 var(--font-main); }
     .qb-fields label { display: block; margin-bottom: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
     .qb-fields .form-input { border-color: transparent; }
     .qb-fields select.need { box-shadow: 0 0 0 3px var(--beta-gold); }
@@ -69,17 +70,17 @@
     .my-next.wait { background: var(--color-warning-soft); }
     .mn-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
     .mn-card img { width: 52px; border-radius: var(--radius-sm); object-fit: cover; aspect-ratio: 400 / 600; }
-    .mn-card h2 { overflow: hidden; color: var(--slate-900); font: 800 var(--fs-lg)/1.25 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+    .mn-card h2 { overflow: hidden; color: var(--slate-900); font: 700 var(--fs-lg)/1.25 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
     .mn-card p { font-size: var(--fs-sm); line-height: 1.5; }
     .mn-card .mn-top { color: var(--beta-navy); font-weight: 700; }
     .my-next.wait .mn-top { color: var(--color-warning); }
 
     /* ---- Lịch hôm nay: phim xếp hàng, giờ xếp cột, mỗi cuống vé dài đúng thời lượng phim ---- */
     .today { padding-top: 56px; }
-    .today-pick { position: relative; display: flex; align-items: center; min-width: 0; }
-    .today-pick select { max-width: 100%; min-height: 48px; padding: 0 40px 0 0; border: 0; border-bottom: 3px solid var(--beta-navy); border-radius: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' fill='none' stroke='%23005198' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.1 var(--font-display); text-overflow: ellipsis; appearance: none; cursor: pointer; }
     .today-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; margin-bottom: 22px; }
-    .today-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); padding-bottom: 7px; }
+    .today-head h2 { color: var(--slate-900); font: 700 var(--fs-2xl)/1.2 var(--font-display); }
+    .today-head .at-cinema { display: inline-block; color: var(--beta-navy); }
+    .today-head > a { margin-left: auto; }
     .today-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
     .tl { --h: 1; position: relative; min-height: 420px; }
     .tl-hours, .tl-row { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
@@ -90,25 +91,25 @@
     .tl-row { align-items: center; min-height: 84px; border-top: 1px solid var(--slate-200); }
     .tl-film { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; align-items: center; padding-right: 20px; }
     .tl-film img { grid-row: 1 / span 2; width: 44px; height: 64px; border-radius: 2px; object-fit: cover; }
-    .tl-film b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-film b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.2 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .tl-film:hover b { color: var(--beta-navy); }
     .tl-film small { align-self: start; margin-top: 3px; font-size: var(--fs-xs); }
     .tl-lane { height: calc(var(--n) * 60px); background: repeating-linear-gradient(90deg, var(--slate-200) 0 1px, transparent 1px calc(100% / var(--h))); }
     .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: min(var(--x) * 100%, 100% - 148px); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
-    .tl .slot b { font-size: var(--fs-lg); }
-    .tl .slot > * { padding-left: 11px; }
+    .tl .slot b { font-size: calc(var(--fs-md) + 2px); }
+    .tl .slot > :not(b) { padding-left: 11px; }
     .tl-now { position: absolute; top: 22px; bottom: 0; left: calc(276px + var(--x) * (100% - 276px)); z-index: 1; width: 3px; background: var(--beta-orange); pointer-events: none; }
     .tl-now span { position: absolute; top: -20px; left: 0; padding: 4px 7px; border-radius: 2px 2px 2px 0; background: var(--beta-orange); color: var(--white); font: 700 var(--fs-xs)/1 var(--font-main); white-space: nowrap; }
     .tl-none { padding: 32px 0; border-top: 1px solid var(--slate-200); }
     .tl.wait .tl-row { background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 240px 64px no-repeat, linear-gradient(var(--slate-100), var(--slate-100)) 100% 50% / calc(100% - 276px) 52px no-repeat; }
     /* Điện thoại: xếp theo giờ, mỗi giờ là một mốc to bên trái */
     .tl-hour { display: grid; grid-template-columns: 66px minmax(0, 1fr); border-top: 1px solid var(--slate-200); }
-    .tl-hour h3 { padding-top: 16px; color: var(--beta-navy); font: 800 var(--fs-xl)/1 var(--font-display); }
+    .tl-hour h3 { padding-top: 16px; color: var(--beta-navy); font: 700 var(--fs-xl)/1 var(--font-display); }
     .tl-hour li { list-style: none; }
     .tl-hour li + li { border-top: 1px solid var(--slate-200); }
     .tl-hour a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 76px; padding: 8px 0; }
     .tl-hour img { grid-row: 1 / span 2; width: 40px; height: 58px; border-radius: 2px; object-fit: cover; }
-    .tl-hour b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-hour b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.2 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .tl-hour small { align-self: start; color: var(--slate-600); font-size: var(--fs-xs); }
     .tl-hour small.low { color: var(--color-danger); font-weight: 700; }
     .tl-more { width: 100%; margin-top: 4px; }
@@ -117,7 +118,7 @@
     .home-movies { padding-top: 72px; padding-bottom: 80px; }
     .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
     .mv-tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; }
-    .movie-tab-btn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; cursor: pointer; }
+    .movie-tab-btn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 700 var(--fs-2xl)/1.2 var(--font-display); white-space: nowrap; cursor: pointer; }
     .movie-tab-btn:hover { color: var(--beta-navy); }
     .movie-tab-btn.active { color: var(--beta-navy); box-shadow: inset 0 -4px 0 var(--beta-navy); }
     .movie-tab-btn small { font-size: var(--fs-md); font-weight: 600; vertical-align: super; }
@@ -128,7 +129,7 @@
     .genre-clear { width: 44px; padding: 0; }
     .genre-panel { scroll-margin: 96px 0 24px; position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 420px; padding: 18px; border-radius: var(--radius-md); background: var(--white); box-shadow: var(--shadow-lg); }
     .genre-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .genre-head h2 { color: var(--slate-900); font: 800 var(--fs-lg)/1.2 var(--font-display); }
+    .genre-head h2 { color: var(--slate-900); font: 700 var(--fs-lg)/1.2 var(--font-display); }
     .genre-head button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-700); font-size: var(--fs-lg); cursor: pointer; }
     .genre-head button:hover { background: var(--slate-100); }
     .genre-panel .chip small { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; }
@@ -141,12 +142,8 @@
     #home-posts .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } .tl-list { display: none; } }
-    @media (max-width: 1180px) and (min-width: 901px) {
-      .qb-name { display: none; }
-      .qb-fields { grid-template-columns: 1.5fr 1.2fr 1.1fr 1.3fr auto; }
-      .qb-hint { grid-column: 1 / -1; }
-    }
     @media (max-width: 900px) {
+      .movie-tab-btn { font-size: var(--fs-xl); }
 
       .qb-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; font: 700 var(--fs-lg)/1.2 var(--font-display); text-align: left; cursor: pointer; }
       .qb-toggle > :first-child { font-size: var(--fs-xl); }
@@ -156,14 +153,12 @@
       .qb-toggle[aria-expanded="true"] > :last-child { transform: rotate(180deg); }
       .qb-name { display: none; }
       .qb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 18px; }
-      .qb-fields > :nth-child(2), .qb-fields > :nth-child(5), .qb-fields .btn, .qb-hint { grid-column: 1 / -1; }
+      .qb-fields > :nth-child(2), .qb-fields .btn, .qb-hint { grid-column: 1 / -1; }
       .quick-buy:not(.open) .qb-fields { display: none; }
 
       .today { padding-top: 36px; }
       .today-head { margin-bottom: 14px; }
-      .today-head h2, .today-pick select { font-size: var(--fs-xl); }
-      .today-pick { flex: 1 1 100%; }
-      .today-pick select { width: 100%; }
+      .today-head h2 { font-size: var(--fs-xl); }
       .today-head > a { display: none; }
       .tl-board, .tl.wait .tl-hours { display: none; }
       .tl.wait .tl-row { min-height: 76px; background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 100% 56px no-repeat; }
@@ -172,9 +167,10 @@
     @media (max-width: 640px) {
       .mn-card { grid-template-columns: 52px minmax(0, 1fr); }
       .mn-card .btn { grid-column: 1 / -1; margin-top: 8px; }
+      .mn-card h2 { white-space: normal; }
       .mv-bar { flex-wrap: wrap; margin-bottom: 18px; }
       .mv-tabs { flex: 1 1 100%; gap: 0 16px; }
-      .movie-tab-btn { font-size: calc(var(--fs-md) + 1px); }
+      .movie-tab-btn { font-size: var(--fs-sm); }
       .movie-tab-btn small { font-size: var(--fs-xs); }
       .mv-filter { position: static; }
       .genre-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 9101; width: auto; max-height: 76vh; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: var(--radius-md) var(--radius-md) 0 0; }
@@ -249,11 +245,10 @@
 
     <section class="quick-buy" id="quick-buy" aria-labelledby="qb-title">
       <div class="container">
-        <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small>Chọn suất, tới thẳng sơ đồ ghế</small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
+        <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small class="at-cinema"></small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
         <div class="qb-fields" id="qb-fields">
-          <h2 class="qb-name" id="qb-title">Mua vé nhanh</h2>
+          <h2 class="qb-name" id="qb-title">Mua vé nhanh<small class="at-cinema"></small></h2>
           <div><label for="qb-movie">Phim</label><select class="form-input" id="qb-movie"><option value="">Đang tải…</option></select></div>
-          <div><label for="qb-cinema">Rạp</label><select class="form-input" id="qb-cinema" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-date">Ngày</label><select class="form-input" id="qb-date" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-time">Suất chiếu</label><select class="form-input" id="qb-time" disabled><option value="">Chọn phim trước</option></select></div>
           <button type="button" class="btn btn-primary" id="qb-go">Chọn ghế</button>
@@ -268,8 +263,7 @@
     <!-- Lịch trong ngày của rạp đang chọn (js/home.js điền). Máy tính: bảng theo giờ. Điện thoại: danh sách theo giờ -->
     <section class="container today" id="today" aria-labelledby="today-title">
       <div class="today-head">
-        <h2 id="today-title">Hôm nay ở</h2>
-        <label class="today-pick"><span class="sr-only">Giờ chiếu tại rạp</span><select id="mv-cinema"><option>Đang tải rạp…</option></select></label>
+        <h2><span id="today-title">Hôm nay ở</span> <span class="at-cinema"></span></h2>
         <a href="schedule.html">Xem lịch các ngày khác</a>
       </div>
       <div class="tl wait" id="timeline"><div class="tl-hours"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div></div>
@@ -298,71 +292,71 @@
       <div class="movie-grid syncing" id="movie-grid">
       <article class="movie-card" data-key="linh-gioi-dai-chien" data-genre="Hành động, Giả tưởng, Thần thoại" data-tab="now special">
       <div class="mc-poster"><a href="phim/linh-gioi-dai-chien" tabindex="-1" aria-hidden="true"><img src="images/400x633-145627-230926-40.jpg" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=mJ2pu6FazEA" data-title="LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ" aria-label="Xem trailer LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/linh-gioi-dai-chien">LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ</a></h3>
+        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=mJ2pu6FazEA" data-title="Linh Giới Đại Chiến: Thần Sư Chung Quỳ" aria-label="Xem trailer Linh Giới Đại Chiến: Thần Sư Chung Quỳ" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/linh-gioi-dai-chien">Linh Giới Đại Chiến: Thần Sư Chung Quỳ</a></h3>
       <p class="movie-meta-official"><span>128 phút</span><span>Hành động, Giả tưởng, Thần thoại</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=linh-gioi-dai-chien">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="quy-an-tang-4" data-genre="Kinh dị, Bí ẩn, Giật gân" data-tab="now">
       <div class="mc-poster"><a href="phim/quy-an-tang-4" tabindex="-1" aria-hidden="true"><img src="images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=7eRbgbj_AfM" data-title="QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI" aria-label="Xem trailer QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/quy-an-tang-4">QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI</a></h3>
+        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=7eRbgbj_AfM" data-title="Quỷ Ăn Tạng 4: Lời Nguyền Trở Lại" aria-label="Xem trailer Quỷ Ăn Tạng 4: Lời Nguyền Trở Lại" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/quy-an-tang-4">Quỷ Ăn Tạng 4: Lời Nguyền Trở Lại</a></h3>
       <p class="movie-meta-official"><span>115 phút</span><span>Kinh dị, Bí ẩn, Giật gân</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=quy-an-tang-4">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="trai-buon-nguoi" data-genre="Tâm lý, Tội phạm, Gay cấn" data-tab="now">
       <div class="mc-poster"><a href="phim/trai-buon-nguoi" tabindex="-1" aria-hidden="true"><img src="images/media_images_2026_09_15_official-poster-trai-buon-nguoi-final-142318-150926-62.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=TUzx32ejTlY" data-title="TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI" aria-label="Xem trailer TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/trai-buon-nguoi">TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI</a></h3>
+        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=TUzx32ejTlY" data-title="Trại Buôn Người: Vùng Cấm Biên Giới" aria-label="Xem trailer Trại Buôn Người: Vùng Cấm Biên Giới" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/trai-buon-nguoi">Trại Buôn Người: Vùng Cấm Biên Giới</a></h3>
       <p class="movie-meta-official"><span>118 phút</span><span>Tâm lý, Tội phạm, Gay cấn</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=trai-buon-nguoi">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="blue-lock" data-genre="Hoạt hình, Thể thao, Anime" data-tab="now">
       <div class="mc-poster"><a href="phim/blue-lock" tabindex="-1" aria-hidden="true"><img src="images/media_images_2026_09_28_091026-blue-lock-170502-280926-25.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-p">P</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=8VMMDfAYi34" data-title="BLUE LOCK: THE MOVIE - EPISODE NAGI" aria-label="Xem trailer BLUE LOCK: THE MOVIE - EPISODE NAGI" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/blue-lock">BLUE LOCK: THE MOVIE - EPISODE NAGI</a></h3>
+        <span class="mc-age"><span class="badge badge-age-p">P</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=8VMMDfAYi34" data-title="Blue Lock: The Movie - Episode Nagi" aria-label="Xem trailer Blue Lock: The Movie - Episode Nagi" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/blue-lock">Blue Lock: The Movie - Episode Nagi</a></h3>
       <p class="movie-meta-official"><span>95 phút</span><span>Hoạt hình, Thể thao, Anime</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=blue-lock">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="an-mang-karaoke" data-genre="Trinh thám, Hài hước, Bí ẩn" data-tab="now">
       <div class="mc-poster"><a href="phim/an-mang-karaoke" tabindex="-1" aria-hidden="true"><img src="images/an-mang-karaoke-kc-30-10-2026-kt-chuan-114723-300926-76.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=aV4qtcKmkQo" data-title="ÁN MẠNG KARAOKE" aria-label="Xem trailer ÁN MẠNG KARAOKE" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/an-mang-karaoke">ÁN MẠNG KARAOKE</a></h3>
+        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=aV4qtcKmkQo" data-title="Án Mạng Karaoke" aria-label="Xem trailer Án Mạng Karaoke" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/an-mang-karaoke">Án Mạng Karaoke</a></h3>
       <p class="movie-meta-official"><span>96 phút</span><span>Trinh thám, Hài hước, Bí ẩn</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=an-mang-karaoke">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="ut-lan-2" data-genre="Tâm lý, Tình cảm, Hài kịch" data-tab="now">
       <div class="mc-poster"><a href="phim/ut-lan-2" tabindex="-1" aria-hidden="true"><img src="images/ul2-main-dam-hoi-digital-094550-140926-42.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=TpwGd81RSKk" data-title="ÚT LAN 2" aria-label="Xem trailer ÚT LAN 2" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/ut-lan-2">ÚT LAN 2</a></h3>
+        <span class="mc-age"><span class="badge badge-age-16">T16</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=TpwGd81RSKk" data-title="Út Lan 2" aria-label="Xem trailer Út Lan 2" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/ut-lan-2">Út Lan 2</a></h3>
       <p class="movie-meta-official"><span>114 phút</span><span>Tâm lý, Tình cảm, Hài kịch</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=ut-lan-2">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="suzume" data-genre="Hoạt hình, Giả tưởng, Anime" data-tab="now special">
       <div class="mc-poster"><a href="phim/suzume" tabindex="-1" aria-hidden="true"><img src="images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-p">P</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=EWLo2IF_NPU" data-title="KHÓA CHẶT CỬA NÀO SUZUME" aria-label="Xem trailer KHÓA CHẶT CỬA NÀO SUZUME" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/suzume">KHÓA CHẶT CỬA NÀO SUZUME</a></h3>
+        <span class="mc-age"><span class="badge badge-age-p">P</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=EWLo2IF_NPU" data-title="Khóa Chặt Cửa Nào Suzume" aria-label="Xem trailer Khóa Chặt Cửa Nào Suzume" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/suzume">Khóa Chặt Cửa Nào Suzume</a></h3>
       <p class="movie-meta-official"><span>121 phút</span><span>Hoạt hình, Giả tưởng, Anime</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=suzume">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="ca-voi-nuot-chung" data-genre="Sinh tồn, Hành động, Viễn tưởng" data-tab="now">
       <div class="mc-poster"><a href="phim/ca-voi-nuot-chung" tabindex="-1" aria-hidden="true"><img src="images/media_images_2026_09_21_ca-voi-nuot-chung-091717-210926-56.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-13">T13</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=ZyGPPlhPI8M" data-title="CÁ VOI NUỐT CHỬNG" aria-label="Xem trailer CÁ VOI NUỐT CHỬNG" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/ca-voi-nuot-chung">CÁ VOI NUỐT CHỬNG</a></h3>
+        <span class="mc-age"><span class="badge badge-age-13">T13</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=ZyGPPlhPI8M" data-title="Cá Voi Nuốt Chửng" aria-label="Xem trailer Cá Voi Nuốt Chửng" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/ca-voi-nuot-chung">Cá Voi Nuốt Chửng</a></h3>
       <p class="movie-meta-official"><span>98 phút</span><span>Sinh tồn, Hành động, Viễn tưởng</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=ca-voi-nuot-chung">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="me-min" data-genre="Kinh dị, Tâm lý, Giật gân" data-tab="now">
       <div class="mc-poster"><a href="phim/me-min" tabindex="-1" aria-hidden="true"><img src="images/me-min-teaser-poster-dkkc-23102026-132757-170926-76.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
-        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=mTylSVV6zSo" data-title="MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI" aria-label="Xem trailer MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
-      <h3 class="movie-title-official"><a href="phim/me-min">MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI</a></h3>
+        <span class="mc-age"><span class="badge badge-age-18">T18</span></span><button type="button" class="ma-trailer" data-trailer="https://www.youtube.com/watch?v=mTylSVV6zSo" data-title="Mẹ Mìn: Lời Nguyền Huyết Ngải" aria-label="Xem trailer Mẹ Mìn: Lời Nguyền Huyết Ngải" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button></div>
+      <h3 class="movie-title-official"><a href="phim/me-min">Mẹ Mìn: Lời Nguyền Huyết Ngải</a></h3>
       <p class="movie-meta-official"><span>105 phút</span><span>Kinh dị, Tâm lý, Giật gân</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=me-min">Mua vé</a></div>
     </article>
       <article class="movie-card" data-key="shaun-the-sheep" data-genre="Hoạt hình, Phiêu lưu, Hài hước" data-tab="soon">
       <div class="mc-poster"><a href="phim/shaun-the-sheep" tabindex="-1" aria-hidden="true"><img src="images/media_images_2026_10_05_161026-shaun-the-sheep-152403-051026-14.webp" alt="" width="400" height="633" loading="lazy" data-fallback="images/400x633-145627-230926-40.jpg"></a>
         <span class="mc-age"><span class="badge badge-age-p">P</span></span></div>
-      <h3 class="movie-title-official"><a href="phim/shaun-the-sheep">SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH</a></h3>
+      <h3 class="movie-title-official"><a href="phim/shaun-the-sheep">Shaun The Sheep: Chuyến Phiêu Lưu Ngoài Hành Tinh</a></h3>
       <p class="movie-meta-official"><span>86 phút</span><span>Hoạt hình, Phiêu lưu, Hài hước</span></p>
       <div class="movie-actions"><a class="btn btn-outline ma-buy" href="booking.html?movie=shaun-the-sheep">Đặt trước</a></div>
     </article>
@@ -382,27 +376,19 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-        
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
@@ -414,13 +400,12 @@
           </ul>
         </div>
 
-        <!-- Cột 3: Quy Định & Điều Khoản -->
         <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
             <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
             <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
             <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
             <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
             <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
@@ -428,29 +413,18 @@
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
-
       </div>
 
       <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
+        <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>

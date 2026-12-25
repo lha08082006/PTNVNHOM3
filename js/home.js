@@ -32,7 +32,7 @@ async function timeline() {
   const day = open.length ? open[0].date : '', list = open.filter((s) => s.date === day);
   hEl('today-title').textContent = !day || day === r.today ? 'Hôm nay ở' : 'Suất sắp tới ở';
   if (!list.length) {
-    box.innerHTML = `<p class="tl-none">${r ? 'Rạp này chưa có suất chiếu nào trong 7 ngày tới. Bạn chọn rạp khác ở trên nhé.' : 'Chưa tải được giờ chiếu. Kiểm tra kết nối mạng rồi chọn lại rạp.'}</p>`;
+    box.innerHTML = `<p class="tl-none">${r ? 'Rạp này chưa có suất chiếu nào trong 7 ngày tới. Bạn chọn rạp khác ở đầu trang nhé.' : 'Chưa tải được giờ chiếu. Kiểm tra kết nối mạng rồi tải lại trang.'}</p>`;
     return;
   }
   const shows = list.map((s) => { const a = hourOf(s.time); let b = s.end_time ? hourOf(s.end_time) : a + 2; if (b <= a) b += 24; return { s, a, b: Math.max(b, a + TL_MIN) }; }).sort((x, y) => x.a - y.a);
@@ -47,8 +47,11 @@ async function timeline() {
       <div class="tl-lane" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
   }).join('');
   const nowD = new Date(Date.now() + 7 * 3600e3), now = nowD.getUTCHours() + nowD.getUTCMinutes() / 60;
-  const line = day === r.today && now >= lo && now <= hi ? `<div class="tl-now" style="--x:${((now - lo) / h).toFixed(4)}" aria-hidden="true"><span>Bây giờ</span></div>` : '';
-  const hours = Array.from({ length: h }, (_, i) => `<span style="--x:${(i / h).toFixed(4)}">${String((lo + i) % 24).padStart(2, '0')}:00</span>`).join('');
+  const isNow = day === r.today && now >= lo && now <= hi;
+  const line = isNow ? `<div class="tl-now" style="--x:${((now - lo) / h).toFixed(4)}" aria-hidden="true"><span>Bây giờ</span></div>` : '';
+  // Nhãn "Bây giờ" nằm trên hàng giờ: mốc giờ bị nhãn che thì bỏ chữ
+  const under = (t) => isNow && t > now - 0.3 && t < now + 0.95;
+  const hours = Array.from({ length: h }, (_, i) => `<span style="--x:${(i / h).toFixed(4)}">${under(lo + i) ? '' : String((lo + i) % 24).padStart(2, '0') + ':00'}</span>`).join('');
   const byHour = new Map();
   shows.forEach((x) => { const k = Math.floor(x.a); if (!byHour.has(k)) byHour.set(k, []); byHour.get(k).push(x.s); });
   let n = 0;
@@ -63,16 +66,23 @@ function moreShows() {
   document.querySelectorAll('#timeline .tl-hour[hidden]').forEach((x) => { x.hidden = false; });
   document.querySelector('.tl-more').hidden = true;
 }
-// Đổi rạp ở lịch hôm nay hoặc ở khung mua vé nhanh: lịch và khung mua vé cùng đổi theo
+// Trang chủ chỉ có một ô chọn rạp, ở đầu trang (site-chrome.js gọi BetaPickCinema khi khách đổi): lịch hôm nay và khung mua vé nhanh cùng đổi theo
 function setCinema(id) {
   const c = HOME.cinemas.find((x) => x.id === id);
   if (!c || c === HOME.cinema) return;
   HOME.cinema = c;
   if (window.BetaRememberCinema) window.BetaRememberCinema(id);
-  document.querySelectorAll('#mv-cinema, #qb-cinema, select.cinema-select-official').forEach((s) => { s.value = id; });
+  atCinema();
   qbCinema();
   timeline();
 }
+const atCinema = () => document.querySelectorAll('.at-cinema').forEach((x) => { x.textContent = HOME.cinema.name; });
+window.BetaPickCinema = (id) => {
+  setCinema(id);
+  // Lịch còn nằm dưới mép màn hình thì cuộn tới, để khách thấy việc đổi rạp có tác dụng; đang chọn dở ở khung mua vé thì đứng yên
+  const today = hEl('today');
+  if (!hEl('qb-movie').value && today.getBoundingClientRect().top > innerHeight * 0.7) today.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+};
 
 // ===== Vé sắp xem, hoặc đơn đang chờ thanh toán, của khách đã đăng nhập =====
 async function myNext() {
@@ -242,43 +252,38 @@ function qbTimes() {
   tSel.innerHTML = list.length ? list.map((s) => qbOpt(s.id, s.time + (fmts > 1 ? ' · ' + s.format : '') + (s.seats_free ? ' · còn ' + s.seats_free + ' ghế' : ' · hết vé'), !s.seats_free)).join('') : qbOpt('', 'Chưa có suất');
   const first = list.find((s) => s.seats_free);
   if (first) tSel.value = first.id;
-  if (!list.length) qbHint(`Rạp này chưa có suất chiếu phim bạn chọn. Hãy đổi rạp hoặc <a href="phim/${encodeURIComponent(movie)}">xem lịch của phim ở các rạp</a>.`);
+  if (!list.length) qbHint(`Rạp này chưa có suất chiếu phim bạn chọn. Hãy đổi rạp ở đầu trang hoặc <a href="phim/${encodeURIComponent(movie)}">xem lịch của phim ở các rạp</a>.`);
 }
 async function qbCinema() {
-  const id = hEl('qb-cinema').value;
+  const id = HOME.cinema.id;
   // Khóa Ngày, Suất trong lúc tải: bấm Mua vé sớm sẽ không vào nhầm suất của rạp vừa đổi
   QB.list = [];
   for (const k of ['qb-date', 'qb-time']) { hEl(k).disabled = true; hEl(k).innerHTML = qbOpt('', 'Đang tải…'); }
   try {
     const r = await showsOf(id);
-    if (hEl('qb-cinema').value !== id) return;
+    if (HOME.cinema.id !== id) return;
     QB.today = r.today; QB.list = r.list;
     qbDates();
-  } catch (e) { qbHint('Không tải được lịch chiếu. Kiểm tra kết nối mạng rồi chọn lại rạp.', true); }
+  } catch (e) { qbHint('Không tải được lịch chiếu. Kiểm tra kết nối mạng rồi tải lại trang.', true); }
 }
-function qbSetup(cinemas) {
+function qbSetup() {
   const now = HOME.movies.filter((m) => m.status !== 'SOON');
   hEl('qb-movie').innerHTML = qbOpt('', now.length ? 'Chọn phim' : 'Chưa có phim đang chiếu') + now.map((m) => qbOpt(m.key, m.title)).join('');
-  hEl('qb-cinema').innerHTML = cinemas.map((c) => qbOpt(c.id, c.name)).join('');
-  hEl('mv-cinema').innerHTML = hEl('qb-cinema').innerHTML;
-  hEl('mv-cinema').value = HOME.cinema.id;
-  hEl('qb-cinema').disabled = false;
-  hEl('qb-cinema').value = HOME.cinema.id;
+  atCinema();
   qbCinema();
 }
 hEl('qb-movie').onchange = qbDates;
-hEl('qb-cinema').onchange = () => setCinema(hEl('qb-cinema').value);
-hEl('mv-cinema').onchange = () => setCinema(hEl('mv-cinema').value);
 hEl('qb-date').onchange = qbTimes;
 hEl('qb-go').onclick = () => {
-  const miss = !hEl('qb-movie').value ? 'qb-movie' : !hEl('qb-time').value ? (hEl('qb-time').disabled ? 'qb-cinema' : 'qb-time') : '';
+  const miss = !hEl('qb-movie').value ? 'qb-movie' : !hEl('qb-time').value ? 'qb-time' : '';
+  if (miss === 'qb-time' && hEl(miss).disabled) { document.querySelector('select.cinema-select-official').focus(); return; }   // rạp này không chiếu phim đã chọn: câu nhắc nằm sẵn bên dưới
   if (miss) {
     hEl(miss).classList.add('need');
     hEl(miss).focus();
     if (miss === 'qb-movie') qbHint('Hãy chọn phim bạn muốn xem.', true);
     return;
   }
-  if (window.BetaRememberCinema) window.BetaRememberCinema(hEl('qb-cinema').value);
+  if (window.BetaRememberCinema) window.BetaRememberCinema(HOME.cinema.id);
   location.href = 'seats.html?showtime=' + encodeURIComponent(hEl('qb-time').value);
 };
 
@@ -306,7 +311,7 @@ hEl('qb-go').onclick = () => {
     clearTimeout(slow); done();
     ['now', 'soon', 'special'].forEach((t) => { hEl('tab-' + t).querySelector('small').textContent = homeCards().filter((c) => inTab(c, t)).length; });
     HOME.cinemas = cinemas;
-    if (HOME.cinema) { qbSetup(cinemas); timeline(); }
+    if (HOME.cinema) { qbSetup(); timeline(); }
     myNext();
 
     stats.then((s) => homeCards().forEach((c) => {

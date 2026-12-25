@@ -144,7 +144,7 @@
         return `<div class="rd-movie">
               <a href="phim/${encodeURIComponent(m.key)}" tabindex="-1" aria-hidden="true"><img src="${esc(m.poster)}" alt="" loading="lazy" data-fallback="hide"></a>
               <div><h3><a href="phim/${encodeURIComponent(m.key)}">${esc(m.title)}</a></h3>
-                <p class="m">${Pay.ageBadge(m.age)} ${[m.duration_min ? m.duration_min + ' phút' : '', ...new Set(arr.map(s => s.format))].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join(' · ')}</p></div>
+                <p class="m rd-meta">${Pay.ageBadge(m.age)} ${[m.duration_min ? m.duration_min + ' phút' : '', ...new Set(arr.map(s => s.format))].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join(' · ')}</p></div>
               <div class="slots rd-times">${Pay.slots(arr)}</div></div>`;
       }).join('');
     };

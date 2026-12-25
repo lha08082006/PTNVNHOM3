@@ -10,7 +10,7 @@
   // trailer, director, cast, synopsis: thông tin mặc định của phim có sẵn; Quản lý nhập nội dung khác ở admin > Danh mục > Phim thì nội dung đó được dùng (lib/catalog-db.js)
   const MOVIES = {
     'an-mang-karaoke': {
-      title: 'ÁN MẠNG KARAOKE', shortTitle: 'Án Mạng Karaoke', age: 'T16',
+      title: 'Án Mạng Karaoke', shortTitle: 'Án Mạng Karaoke', age: 'T16',
       meta: 'Trinh thám, Hài hước, Bí ẩn · 96 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/an-mang-karaoke-kc-30-10-2026-kt-chuan-114723-300926-76.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
@@ -19,14 +19,14 @@
       synopsis: 'Chuyến nghỉ dưỡng ở homestay biệt lập trên núi thành ác mộng khi bà Thủy, người mê hát karaoke, bị sát hại ngay đêm đầu tiên. Mọi người trên núi đều thành nghi phạm, và mỗi lời khai lại làm lộ thêm một mâu thuẫn giữa những người có mặt.'
     },
     'linh-gioi-dai-chien': {
-      title: 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ', shortTitle: 'Linh Giới Đại Chiến', age: 'T18',
+      title: 'Linh Giới Đại Chiến: Thần Sư Chung Quỳ', shortTitle: 'Linh Giới Đại Chiến', age: 'T18',
       meta: 'Hành động, Giả tưởng, Thần thoại · 128 phút · Tiếng Trung - Phụ đề Tiếng Việt',
       poster: 'images/400x633-145627-230926-40.jpg',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
       trailer: 'https://www.youtube.com/watch?v=mJ2pu6FazEA',synopsis: 'Qua nhiều thế hệ, gia tộc Chung Quỳ gìn giữ hòa bình giữa loài người và yêu quái. Rồi một người trong gia tộc được thợ săn yêu huyền thoại cứu sống và đưa đi.'
     },
     'quy-an-tang-4': {
-      title: 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI', shortTitle: 'Quỷ Ăn Tạng 4', age: 'T18',
+      title: 'Quỷ Ăn Tạng 4: Lời Nguyền Trở Lại', shortTitle: 'Quỷ Ăn Tạng 4', age: 'T18',
       meta: 'Kinh dị, Bí ẩn, Giật gân · 115 phút · Tiếng Thái - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
@@ -35,7 +35,7 @@
       synopsis: 'Thập niên 1960, người lính trẻ Yak cùng đội cứu hộ tiến vào rừng cấm Khao Khwang tìm một tiểu đội mất tích. Thứ chờ họ là Hổ Tinh, sinh vật biết giả giọng và mạo danh đồng đội, khiến cả đội quay sang nghi ngờ lẫn nhau.'
     },
     'trai-buon-nguoi': {
-      title: 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI', shortTitle: 'Trại Buôn Người', age: 'T16',
+      title: 'Trại Buôn Người: Vùng Cấm Biên Giới', shortTitle: 'Trại Buôn Người', age: 'T16',
       meta: 'Tâm lý, Tội phạm, Gay cấn · 118 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/media_images_2026_09_15_official-poster-trai-buon-nguoi-final-142318-150926-62.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
@@ -44,7 +44,7 @@
       synopsis: 'Đi cứu em gái bị lừa bán ở vùng biên giới, Ny cùng người bạn thân Báu cũng rơi vào một sào huyệt lừa đảo khép kín. Họ phải cùng những nạn nhân khác tìm cách chống trả và trốn thoát.'
     },
     'blue-lock': {
-      title: 'BLUE LOCK: THE MOVIE - EPISODE NAGI', shortTitle: 'Blue Lock: Episode Nagi', age: 'P',
+      title: 'Blue Lock: The Movie - Episode Nagi', shortTitle: 'Blue Lock: Episode Nagi', age: 'P',
       meta: 'Hoạt hình, Thể thao, Anime · 95 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-blue-lock-170502-280926-25.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
@@ -53,7 +53,7 @@
       synopsis: 'Nagi thờ ơ với mọi thứ trừ trò chơi điện tử, cho đến khi Mikage rủ vào đội bóng và nhận ra tài năng hiếm có của cậu. Cả hai được gọi vào Blue Lock, nơi các tiền đạo đánh cược tương lai để trở thành người giỏi nhất.'
     },
     'ut-lan-2': {
-      title: 'ÚT LAN 2', shortTitle: 'Út Lan 2', age: 'T16',
+      title: 'Út Lan 2', shortTitle: 'Út Lan 2', age: 'T16',
       meta: 'Tâm lý, Tình cảm, Hài kịch · 114 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/ul2-main-dam-hoi-digital-094550-140926-42.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
@@ -62,7 +62,7 @@
       synopsis: 'Sau khi con rắn hai đầu xuất hiện, một ngôi làng ven sông liên tiếp có người chết bí ẩn. Những bí mật bị chôn vùi dần lộ ra, gắn với tục luyện máu rắn và nghi thức Hà Bá đón dâu của miền sông nước Nam Bộ.'
     },
     'suzume': {
-      title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
+      title: 'Khóa Chặt Cửa Nào Suzume', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
       meta: 'Hoạt hình, Giả tưởng, Anime · 121 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
@@ -71,7 +71,7 @@
       synopsis: 'Cô nữ sinh 17 tuổi Suzume gặp chàng trai lạ Souta và cùng cậu đi khắp Nhật Bản để đóng những cánh cửa ở nơi bỏ hoang, ngăn một thế lực siêu nhiên khổng lồ gây ra động đất.'
     },
     'ca-voi-nuot-chung': {
-      title: 'CÁ VOI NUỐT CHỬNG', shortTitle: 'Cá Voi Nuốt Chửng', age: 'T13',
+      title: 'Cá Voi Nuốt Chửng', shortTitle: 'Cá Voi Nuốt Chửng', age: 'T13',
       meta: 'Sinh tồn, Hành động, Viễn tưởng · 98 phút · Tiếng Anh - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_21_ca-voi-nuot-chung-091717-210926-56.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
@@ -80,7 +80,7 @@
       synopsis: 'Sau khi cha qua đời, Jay Gardiner lặn xuống vùng biển ngoài khơi California để tìm hài cốt của ông, rồi bị một con cá voi nuốt chửng và phải tìm cách sống sót.'
     },
     'me-min': {
-      title: 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI', shortTitle: 'Mẹ Mìn', age: 'T18',
+      title: 'Mẹ Mìn: Lời Nguyền Huyết Ngải', shortTitle: 'Mẹ Mìn', age: 'T18',
       meta: 'Kinh dị, Tâm lý, Giật gân · 105 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/me-min-teaser-poster-dkkc-23102026-132757-170926-76.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
@@ -89,7 +89,7 @@
       synopsis: 'Mẹ Mìn có thể ban điều ước, nhưng mỗi điều ước là một giao kèo có giá phải trả. Zoe, cô gái mồ côi khao khát nổi tiếng, và Hiếu, chàng trai nợ nần chồng chất, cùng tìm đến để đổi đời.'
     },
     'shaun-the-sheep': {
-      title: 'SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH', shortTitle: 'Shaun The Sheep', age: 'P',
+      title: 'Shaun The Sheep: Chuyến Phiêu Lưu Ngoài Hành Tinh', shortTitle: 'Shaun The Sheep', age: 'P',
       meta: 'Hoạt hình, Phiêu lưu, Hài hước · 86 phút · Không thoại - Bản quyền Aardman',
       poster: 'images/media_images_2026_10_05_161026-shaun-the-sheep-152403-051026-14.webp',
       format: '2D Lồng Tiếng', badge: '2D LỒNG TIẾNG',
@@ -104,12 +104,19 @@
   // Tên ngắn chỉ dùng khi đúng là bản rút gọn của tên đầy đủ (các từ có mặt trong tên đầy đủ, đúng thứ tự).
   // "Suzume No Tojimari" không rút từ "KHÓA CHẶT CỬA NÀO SUZUME" -> trả tên đầy đủ, để một phim chỉ có một tên trên web.
   const titleWords = (s) => String(s || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  // Tên phim trên web chỉ có một cách viết: hoa chữ đầu mỗi từ. Tên nhập TOÀN CHỮ HOA được viết lại, số La Mã giữ nguyên; tên viết thường lẫn hoa thì để đúng như đã nhập.
+  function titleOf(title) {
+    const t = String(title || '');
+    if (t !== t.toUpperCase()) return t;
+    return t.toLowerCase().replace(/(^|[\s(\[\-–/"“])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+      .replace(/(^|\s)(ii|iii|iv|vi|vii|viii|ix|xi|xii)(?=$|[\s:,.!)\-–])/gi, (m) => m.toUpperCase()).replace(/\b\dd(x|)\b/g, (m) => m.toUpperCase());
+  }
   function shortTitleOf(title, short) {
     const full = titleWords(title);
     let i = 0;
     const fits = short && titleWords(short).every(w => { const at = full.indexOf(w, i); if (at < 0) return false; i = at + 1; return true; });
     if (fits) return short;
-    return title !== String(title).toUpperCase() ? title : String(title).toLowerCase().replace(/(^|[\s(\[-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    return titleOf(title);
   }
 
   const CINEMAS = [
@@ -355,5 +362,5 @@
     return MOVIES[k] || null;
   }
 
-  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie, shortTitleOf };
+  return { COMBO_ALL, DEFAULT_LAYOUT, normLayout, seatsOf, layoutToText, layoutFromText, LOYALTY, tierOf, maxPointsFor, voucherDiscount, MOVIES, MOVIE_ALIASES, CINEMAS, SEAT_IDS, SEAT_PRICES, SEAT_LABEL, TICKET_TYPES, seatType, COMBOS, VOUCHERS, MAX_SEATS, MAX_COMBO_QTY, setCombos, comboInfo, comboPriceIn, comboAmount, quote, getMovie, titleOf, shortTitleOf };
 });

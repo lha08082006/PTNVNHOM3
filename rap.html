@@ -12,27 +12,27 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Trang Rạp: danh bạ theo tỉnh thành, tên rạp cỡ biển hiệu, mỗi rạp một hàng */
     .rap-wrap { min-height: 100vh; padding-bottom: 72px; }
     .rap-head { padding: 32px 0 28px; }
-    .rap-head h1 { font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+    .rap-head h1 { padding-bottom: 8px; font: 700 var(--fs-3xl)/1.2 var(--font-display); }
     .rap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 44px; margin-top: 20px; }
     .rap-tools .chip { min-height: 44px; }
     .rap-msg { min-height: 20px; margin: 0 0 -20px; }
     .rap-sec { display: grid; grid-template-columns: 276px minmax(0, 1fr); padding: 36px 0 28px; border-top: 1px solid var(--slate-200); }
     .rap-sec:first-child { border-top: 0; }
-    .rap-group { align-self: start; padding-right: 32px; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .rap-group { align-self: start; padding-right: 32px; color: var(--beta-navy); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .rap-group small { display: block; margin-top: 6px; color: var(--slate-600); font: 400 var(--fs-sm)/1.4 var(--font-main); }
     .rap-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--slate-200); }
     .rap-card:first-child { padding-top: 0; border-top: 0; }
     .rap-card:has(> a img) { grid-template-columns: 200px minmax(0, 1fr) auto; }
     .rap-card > a img { width: 200px; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-200); aspect-ratio: 16 / 9; }
     .rap-body { display: grid; gap: 4px; min-width: 0; }
-    .rap-body h3 { font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rap-body h3 { font: 700 var(--fs-lg)/1.3 var(--font-display); }
     .rap-body h3 a { color: var(--slate-900); }
     .rap-body h3 a:hover { color: var(--beta-navy); }
     .rap-line { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); line-height: 1.5; }
@@ -51,10 +51,10 @@
     .rd-img { order: 2; }
     .rd-img img { width: 100%; height: 100%; min-height: 220px; border-radius: var(--radius-sm); object-fit: cover; }
     .rd-info { display: flex; flex-direction: column; gap: 6px; }
-    .rd-info h1 { margin-bottom: 6px; font: 800 calc(var(--fs-3xl) + 8px)/1.02 var(--font-display); }
+    .rd-info h1 { margin-bottom: 6px; font: 700 var(--fs-3xl)/1.2 var(--font-display); }
     .rd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; align-items: start; }
-    .rd-grid h2 { margin-bottom: 14px; color: var(--slate-900); font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rd-grid h2 { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .rd-grid aside section { padding: 24px 0; border-top: 1px solid var(--slate-200); }
     .rd-grid aside section:first-child { padding-top: 0; border-top: 0; }
     .rd-grid aside p { font-size: var(--fs-sm); line-height: 1.65; }
@@ -64,15 +64,16 @@
     .rd-rooms li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; font-size: var(--fs-sm); }
     .rd-prices { width: 100%; margin-bottom: 10px; border-collapse: collapse; font-size: var(--fs-sm); }
     .rd-prices td { padding: 8px 0; }
-    .rd-prices td:last-child { font-weight: 800; text-align: right; }
+    .rd-prices td:last-child { font-weight: 700; text-align: right; }
     .rd-days { margin-bottom: 8px; }
     #rd-shows { min-height: 240px; }
     .rd-movie { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 18px; padding: 20px 0; border-top: 1px solid var(--slate-200); }
     .rd-movie:first-child { border-top: 0; }
     .rd-movie > a { grid-row: 1 / span 2; }
     .rd-movie img { width: 84px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 400 / 600; }
-    .rd-movie h3 { margin-bottom: 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.15 var(--font-display); }
+    .rd-movie h3 { margin-bottom: 4px; color: var(--slate-900); font: 700 var(--fs-lg)/1.2 var(--font-display); }
     .rd-movie h3 a:hover { color: var(--beta-navy); }
+    .rd-meta .badge { margin-right: 5px; }
     .rd-times { margin-top: 8px; }
     @media (max-width: 960px) {
       .rap-sec { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px 0 20px; }
@@ -87,10 +88,8 @@
       .rap-head h1 { font-size: var(--fs-2xl); }
       .rap-tools .chip-row { flex-wrap: nowrap; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
       .rap-tools .btn { width: 100%; }
-      .rap-group { font-size: var(--fs-xl); }
       .rap-card, .rap-card:has(> a img) { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 0; }
       .rap-card > a img { width: 100%; }
-      .rap-body h3 { font-size: calc(var(--fs-lg) + 2px); }
       .rap-acts .btn { flex: 1; }
       .rd-head { padding: 16px 0 22px; }
       .rd-info h1 { font-size: var(--fs-2xl); }
@@ -203,27 +202,19 @@
   <footer class="footer-official">
     <div class="container">
       <div class="footer-official-grid">
-        
-        <!-- Cột 1: Giới Thiệu Doanh Nghiệp & Logo Trắng -->
         <div>
-          <div style="margin-bottom: 18px;">
-            <a href="home.html">
-              <img src="images/logo-white-official.png" 
-                   alt="Beta Cinemas" 
-                   style="height: 48px;">
-            </a>
-          </div>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); line-height: 1.8; margin-bottom: 16px;">
-            <strong>ĐỒ ÁN MÔN HỌC – NHÓM 3</strong><br>
+          <a class="foot-logo" href="home.html"><img src="images/logo-white-official.png" alt="Beta Cinemas" height="44"></a>
+          <p>
+            <strong>Đồ án môn học – Nhóm 3</strong><br>
             Website mô phỏng quy trình đặt vé và đối soát thanh toán, phục vụ học tập.<br>
             Không phải website chính thức của Beta Cinemas; tên và logo thuộc về chủ sở hữu.<br>
-            Hỗ trợ: <a href="support.html" style="color: inherit; text-decoration: underline;">Trung tâm hỗ trợ</a> hoặc BetaBot
+            Hỗ trợ: <a href="support.html">Trung tâm hỗ trợ</a> hoặc BetaBot
           </p>
         </div>
 
-        <!-- Cột 2: Cụm Rạp Beta -->
+        <!-- Danh sách rạp lấy từ máy chủ (site-chrome.js) -->
         <div>
-          <h2 class="footer-official-title">CỤM RẠP BETA CINEMAS</h2>
+          <h2 class="footer-official-title">Cụm rạp Beta Cinemas</h2>
           <ul class="footer-official-links">
             <li><a href="schedule.html">Beta Thanh Xuân (Hà Nội)</a></li>
             <li><a href="schedule.html">Beta Giải Phóng (Hà Nội)</a></li>
@@ -235,13 +226,12 @@
           </ul>
         </div>
 
-        <!-- Cột 3: Quy Định & Điều Khoản -->
         <div>
-          <h2 class="footer-official-title">CHÍNH SÁCH & QUY ĐỊNH</h2>
+          <h2 class="footer-official-title">Chính sách &amp; quy định</h2>
           <ul class="footer-official-links">
             <li><a href="policy.html#dieu-khoan">Điều khoản sử dụng</a></li>
             <li><a href="policy.html#bao-mat">Chính sách bảo mật thông tin</a></li>
-            <li><a href="policy.html#hoan-tien">Chính sách đổi trả & hoàn tiền</a></li>
+            <li><a href="policy.html#hoan-tien">Chính sách đổi trả &amp; hoàn tiền</a></li>
             <li><a href="policy.html#do-tuoi">Quy định độ tuổi xem phim</a></li>
             <li><a href="policy.html#thanh-toan">Hướng dẫn thanh toán trực tuyến</a></li>
             <li><a href="thue-rap.html">Thuê rạp, vé nhóm &amp; Private Show</a></li>
@@ -249,29 +239,18 @@
           </ul>
         </div>
 
-        <!-- Cột 4: Kết Nối & Thanh Toán -->
         <div>
-          <h2 class="footer-official-title">KẾT NỐI VỚI CHÚNG TÔI</h2>
-          <p style="font-size: var(--fs-sm); color: var(--beta-blue-soft); margin-bottom: 14px;">Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Facebook</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">TikTok</span>
-            <span style="background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 700;">Youtube</span>
-          </div>
-
-          <h2 class="footer-official-title" style="margin-top: 10px;">ĐỐI TÁC THANH TOÁN</h2>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-            <span style="background: white; color: var(--beta-navy); padding: 4px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 800;">VietQR / SePay</span>
-          </div>
+          <h2 class="footer-official-title">Kết nối với chúng tôi</h2>
+          <p>Theo dõi Fanpage Beta Cinemas để nhận ưu đãi vé 0đ sớm nhất:</p>
+          <div class="foot-tags"><span>Facebook</span><span>TikTok</span><span>Youtube</span></div>
+          <h2 class="footer-official-title">Đối tác thanh toán</h2>
+          <div class="foot-tags pay"><span>VietQR / SePay</span></div>
         </div>
-
       </div>
 
       <div class="footer-official-bottom">
-        <div>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</div>
-        <div>
-          <a href="support.html" style="color: var(--beta-gold); font-weight: 600;">Trung tâm trợ giúp 24/7</a>
-        </div>
+        <p>© 2026 Đồ án môn học – Nhóm 3 · Bản demo, không phải website chính thức của Beta Cinemas.</p>
+        <a href="support.html">Trung tâm trợ giúp 24/7</a>
       </div>
     </div>
   </footer>
