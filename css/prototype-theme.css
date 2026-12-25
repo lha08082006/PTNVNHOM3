@@ -931,6 +931,8 @@ body.flow .combo-card .qty-btn:hover { background: var(--beta-navy); }
 #qr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; }
 .gw-amount { display: flex; align-items: baseline; gap: 10px; }
 .gw-amount strong { font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+/* Chữ "đ" sau số tiền viết bằng Phudu (Pay.priceHtml()) */
+.vnd { font: 700 0.72em/1 var(--font-main); }
 .gw-tip { max-width: 340px; font-size: var(--fs-xs); }
 .gw-keep { display: flex; gap: 8px; margin-top: 8px; color: var(--color-warning); font-size: var(--fs-sm); line-height: 1.5; }
 .gw-help { display: flex; flex-direction: column; gap: 10px; }
@@ -942,6 +944,38 @@ body.flow .combo-card .qty-btn:hover { background: var(--beta-navy); }
 .paid-bar p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: var(--fs-sm); }
 .paid-bar i { display: block; height: 8px; border-radius: var(--radius-full); background: linear-gradient(var(--color-success), var(--color-success)) no-repeat left / var(--paid, 0%) 100% var(--slate-200); transition: background-size 0.2s ease; }
 
+/* Trang trả tiền (checkout, gateway): nền là poster của phim làm mờ (Pay.backdrop()), thẻ trắng nằm trên */
+body.flow.cine { isolation: isolate; background: var(--beta-ink); }
+.flow-bg { position: fixed; inset: -70px; z-index: -1; pointer-events: none; }
+.flow-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: blur(26px) saturate(1.3) brightness(0.55); }
+.flow-bg::after { content: ''; position: absolute; inset: 0; background: rgba(4, 32, 61, 0.3); }
+.cine .flow-steps .now > * { background: var(--white); }
+
+/* Tấm vé của đơn đang trả tiền: nửa trên là phim và suất, đường xé, nửa dưới là các dòng tiền */
+.bill-top, .bill-end { padding: 22px 26px; background: var(--white); --hole: transparent 10.5px, black 11px; }
+.bill-top { border-radius: var(--radius-md) var(--radius-md) 0 0; -webkit-mask: radial-gradient(circle at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, var(--hole)) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 100%, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, var(--hole)) right / 51% 100% no-repeat; }
+.bill-end { position: relative; margin-top: -1px; border-radius: 0 0 var(--radius-md) var(--radius-md); -webkit-mask: radial-gradient(circle at 0 0, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, var(--hole)) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 0, var(--hole)) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, var(--hole)) right / 51% 100% no-repeat; }
+.bill-end::before { content: ''; position: absolute; top: 0; right: 22px; left: 22px; border-top: 3px dotted var(--slate-300); }
+.bill-top { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 0 26px; align-items: center; }
+.bill-top > img { width: 100%; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 2 / 3; object-fit: cover; }
+.bill h2 { font-size: var(--fs-2xl); line-height: 1.08; }
+.bill h2 .badge { margin-left: 4px; }
+.bill-cells { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 14px 34px; margin-top: 18px; }
+.bill-cells dt { color: var(--slate-600); font-size: var(--fs-xs); }
+.bill-cells dd { color: var(--slate-900); font-weight: 700; line-height: 1.4; }
+.bill-cells .big dd { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+.bill-cells > .big:not(:nth-child(3)) dd { white-space: nowrap; }
+.bill-cells > .wide { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .bill-top, .bill-end { padding: 16px; }
+  .bill-top { grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; align-items: start; }
+  .bill h2 { font-size: var(--fs-xl); }
+  .bill-cells { grid-column: 1 / -1; gap: 10px 22px; margin-top: 14px; }
+  .bill-top > div { display: contents; }
+  .bill-top h2 { align-self: center; }
+  .bill-cells .big dd { font-size: var(--fs-xl); }
+}
+
 /* Đơn đang xử lý (Pay.orderCard()): phim, suất, ghế và các dòng tiền thật của đơn */
 .ord-movie { display: flex; gap: 14px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid var(--slate-200); }
 .ord-movie img { flex: none; width: 56px; height: 82px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; }
@@ -950,6 +984,7 @@ body.flow .combo-card .qty-btn:hover { background: var(--beta-navy); }
 .ord-lines .ln > :last-child { font-weight: 700; white-space: nowrap; }
 .ord-lines .sum { padding-top: 10px; border-top: 1px solid var(--slate-200); font-weight: 700; }
 .ord-lines .off { color: var(--color-success); }
+.bill-end.ord-lines { padding-top: 22px; }
 
 /* Kết quả xử lý tiền (chuyển thừa, đã nhận biểu mẫu hoàn tiền) */
 .done-head { display: flex; gap: 14px; align-items: flex-start; }

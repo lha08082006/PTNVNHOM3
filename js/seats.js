@@ -301,7 +301,7 @@ function updateSummary() {
   document.getElementById('btn-types').hidden = panel.hidden;
   if (!count) {
     seatsDisplay.textContent = 'Chưa chọn ghế';
-    totalDisplay.textContent = Pay.vnd(0);
+    Pay.setPrice(totalDisplay, 0);
     metaDisplay.textContent = 'Vui lòng chọn ghế trên sơ đồ khán phòng';
     btnNext.setAttribute('aria-disabled', 'true');
     btnNext.removeAttribute('href');
@@ -312,7 +312,7 @@ function updateSummary() {
   let total = selectedSeats.reduce((sum, s) => sum + s.price, 0);
   try { total = BetaCatalog.quote({ seats: seatIds, prices: PRICES, ticket_types: typeCounts, types: TYPES, layout: LAYOUT }).seat_total; } catch (e) {}
   seatsDisplay.textContent = seatIds;
-  totalDisplay.textContent = Pay.vnd(total);
+  Pay.setPrice(totalDisplay, total);
   metaDisplay.textContent = [count + ' ghế'].concat(Object.entries(typeCounts).map(([k, n]) => ((TYPES[k] || {}).label || k) + ': ' + n)).join(' · ');
   btnNext.removeAttribute('aria-disabled');
   btnNext.href = Pay.flowUrls(SHOWTIME, { seats: seatIds, types: typeCounts, combos: COMBOS }).combo;

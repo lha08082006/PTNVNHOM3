@@ -108,6 +108,31 @@ async function loadAltPay() {
   } catch (e) { /* không lấy được danh sách cổng: vẫn thanh toán VietQR bình thường */ }
 }
 
+// Đồng hồ ở đầu trang (điện thoại) và cạnh mã QR; thanh thời gian ngắn dần, còn dưới 2 phút thì đổi màu đỏ
+function showClock() {
+  const box = document.getElementById('gw-time'), all = Math.max(1, order.seconds_since_created + order.seconds_left);
+  document.getElementById('gateway-countdown').textContent = fmt(secondsLeft);
+  document.getElementById('gw-left').textContent = fmt(secondsLeft);
+  box.hidden = order.status !== 'PENDING';
+  box.classList.toggle('soon', secondsLeft < 120);
+  box.style.setProperty('--left', (secondsLeft / all * 100).toFixed(2) + '%');
+}
+
+// Tấm vé: khách biết đang trả tiền cho phim, suất và ghế nào
+function showBill(o) {
+  const box = document.getElementById('gw-bill');
+  if (!box.hidden) return;
+  const e = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const m = Pay.movieOf(o), fnb = o.kind === 'FNB';
+  const cell = (k, v, cls) => v ? `<div class="${cls}"><dt>${k}</dt><dd>${e(v)}</dd></div>` : '';
+  box.innerHTML = `<div class="bill-top"><img src="${e(m.poster)}" alt="" width="132" height="198"><div><h2>${e(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h2>
+    <dl class="bill-cells">${fnb ? '' : cell('Giờ chiếu', o.show_time, 'big') + cell('Ngày', o.show_date, 'big') + cell('Ghế', (o.seats || []).join(', '), 'big')}${cell('Rạp', o.cinema, 'wide')}</dl></div></div>
+    <div class="bill-end ord-lines">${Pay.orderLines(o)}</div>`;
+  box.hidden = false;
+  if (!fnb) Pay.backdrop(m.poster);
+  else document.querySelector('#gw-time span').textContent = 'Thời gian còn lại';   // đơn bắp nước không giữ ghế
+}
+
 function render(o) {
   const alt = document.getElementById('alt-pay');
   if (alt && o && o.status !== 'PENDING') alt.hidden = true;
@@ -117,10 +142,11 @@ function render(o) {
   document.getElementById('transfer-content').textContent = o.code;
   document.getElementById('note-order-code').textContent = o.code;
   const need = o.status === 'PENDING' ? o.remaining_amount : o.total;
-  document.getElementById('payment-total-amount').textContent = Pay.vnd(need);
+  Pay.setPrice(document.getElementById('payment-total-amount'), need);
+  showBill(o);
   updateQrCode(need);
   secondsLeft = o.seconds_left;
-  document.getElementById('gateway-countdown').textContent = fmt(secondsLeft);
+  showClock();
 
   if (o.status === 'PENDING') {
     if (o.paid_amount > 0) {
@@ -145,7 +171,7 @@ function render(o) {
 setInterval(() => {
   if (hasRedirected || !order || order.status !== 'PENDING') return;
   secondsLeft = Math.max(0, secondsLeft - 1);
-  document.getElementById('gateway-countdown').textContent = fmt(secondsLeft);
+  showClock();
   const sinceStart = order.seconds_since_created + (order.seconds_left - secondsLeft);
   const unlockIn = Math.max(0, 120 - sinceStart);
   if (!isReportUnlocked) {

@@ -40,7 +40,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
   const puppeteer = require('puppeteer-core');
   const srv = await startServer();
   const B = srv.url;
-  const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
+  const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
   const errors = [];
   let ok = false;
   try {
@@ -100,6 +100,14 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.$eval('.r i[data-id="C2"]', el => el.click());
       expect(await picked() === 'C2, C3, C4', 'Bấm C2 chọn ra: ' + await picked());
       expect(await p.$eval('#seat-view', el => !el.hidden && /C2/.test(el.textContent)), 'Không thấy góc nhìn từ ghế C2');
+      // Bấm vào hình: mở phòng chiếu 3D đúng ghế, xem cả phòng rồi đóng lại
+      await p.click('#sv-open');
+      await p.waitForSelector('dialog.s3[open]', { timeout: 10000 });
+      expect(await p.$eval('#s3-title', el => /3D/.test(el.textContent)) && await p.$eval('#s3-title', el => el.textContent.includes('C')), 'Khung 3D không ghi tên ghế');
+      await p.click('[data-s3="whole"]');
+      expect(await p.$eval('[data-s3="whole"]', el => el.getAttribute('aria-pressed')) === 'true', 'Không chuyển sang xem cả phòng');
+      await p.click('[data-s3="close"]');
+      expect(await p.$eval('dialog.s3', el => !el.open), 'Khung 3D không đóng');
       await p.$eval('.r i[data-id="C3"]', el => el.click());
       expect(await picked() === 'C2, C4', 'Bỏ C3 còn: ' + await picked());
       for (const s of ['C2', 'C4']) await p.$eval('.r i[data-id="' + s + '"]', el => el.click());

@@ -291,6 +291,17 @@ const Pay = {
 
   // Đơn bắp nước (Đợt 2) không có phim: trả "phim giả" để các trang hiển thị chung một khung
   FNB_MOVIE: { title: "ĐƠN BẮP NƯỚC", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
+  // Số tiền cỡ lớn: chữ Phudu chỉ có chữ hoa nên "đ" viết bằng chữ thường của web
+  priceHtml: (n) => Pay.vnd(n).replace("đ", '<small class="vnd">đ</small>'),
+  setPrice(el, n) { el.innerHTML = Pay.priceHtml(n); },
+  // Nền trang trả tiền: poster của phim phóng to, làm mờ (body.flow.cine). Không có poster thì giữ nền xanh đậm
+  backdrop(src) {
+    if (!src || document.querySelector(".flow-bg")) return;
+    const d = document.createElement("div"), im = new Image();
+    d.className = "flow-bg"; d.setAttribute("aria-hidden", "true");
+    im.alt = ""; im.src = src; d.append(im);
+    document.body.prepend(d);
+  },
   movieOf(o) { return o && o.kind === "FNB" ? Pay.FNB_MOVIE : Pay.getMovie(o && o.movie_key); },
   // Nhãn độ tuổi: một mức một màu trên mọi trang (P xanh lá, K xanh đậm, T13 vàng, T16 cam, T18 đỏ)
   ageClass(age) {
@@ -366,7 +377,7 @@ const Pay = {
         <h2>${e(c.name)}${c.badge ? ` <span class="badge badge-format">${e(c.badge)}</span>` : ""}</h2>
         <p class="m">${e(c.desc || "")}</p>
         <div class="combo-buy">
-          <span class="combo-price">${Pay.vnd(c.price)}</span>
+          <span class="combo-price">${Pay.priceHtml(c.price)}</span>
           <div class="combo-qty" role="group" aria-label="Số lượng ${e(c.name)}">
             <button type="button" class="qty-btn" aria-label="Bớt ${e(c.name)}" data-on-click="Pay.comboQty('${e(k)}', -1)">−</button>
             <b id="qty-${e(k)}" aria-live="polite">${qty}</b>
@@ -541,18 +552,24 @@ const Pay = {
     } catch (e) { return {}; }
   },
 
-  // Thẻ tóm tắt đơn (trang chuyển thiếu, chuyển thừa): chỉ in dữ liệu thật của đơn, thiếu thì bỏ dòng đó
-  orderCard(el, o) {
-    if (!el || !o || el.dataset.code === o.code) return;
+  // Các dòng tiền thật của đơn: ghế, bắp nước, đã giảm, tổng cộng
+  orderLines(o) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const m = Pay.movieOf(o), names = (window.BetaCatalog && BetaCatalog.COMBOS) || {}, price = o.combo_prices || {};
+    const names = (window.BetaCatalog && BetaCatalog.COMBOS) || {}, price = o.combo_prices || {};
     const seats = (o.seats || []).reduce((s, x) => s + ((o.seat_prices || {})[x] || 0), 0);
     const combos = Object.entries(o.combos || {}).filter(([, n]) => n > 0);
     const line = (a, b, cls = "") => `<p class="ln ${cls}"><span class="${cls ? "" : "m"}">${a}</span><span>${b}</span></p>`;
     const off = seats + combos.reduce((s, [k, n]) => s + (price[k] || 0) * n, 0) - o.total;
+    return `${seats ? line("Ghế " + e(o.seats.join(", ")), Pay.vnd(seats)) : ""}${combos.map(([k, n]) => line(n + " × " + e((names[k] || {}).name || k), price[k] ? Pay.vnd(price[k] * n) : "")).join("")}${off > 0 && seats ? line("Đã giảm", "-" + Pay.vnd(off), "off") : ""}${line("Tổng cộng", Pay.vnd(o.total), "sum")}`;
+  },
+  // Thẻ tóm tắt đơn (trang chuyển thiếu, chuyển thừa): chỉ in dữ liệu thật của đơn, thiếu thì bỏ dòng đó
+  orderCard(el, o) {
+    if (!el || !o || el.dataset.code === o.code) return;
+    const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const m = Pay.movieOf(o);
     el.innerHTML = `<div class="ord-movie"><img src="${e(m.poster)}" alt="" width="56" height="82"><div><h2>${e(m.shortTitle || m.title)} ${Pay.ageBadge(m.age)}</h2>
         <p class="m">${e(o.cinema)}</p>${o.kind === "FNB" ? '<p class="m">Nhận tại quầy trong 30 ngày</p>' : `<p class="m">${e(o.show_time)} · ${e(o.show_date)}</p>`}</div></div>
-      <div class="ord-lines">${seats ? line("Ghế " + e(o.seats.join(", ")), Pay.vnd(seats)) : ""}${combos.map(([k, n]) => line(n + " × " + e((names[k] || {}).name || k), price[k] ? Pay.vnd(price[k] * n) : "")).join("")}${off > 0 && seats ? line("Đã giảm", "-" + Pay.vnd(off), "off") : ""}${line("Tổng cộng", Pay.vnd(o.total), "sum")}</div>`;
+      <div class="ord-lines">${Pay.orderLines(o)}</div>`;
     el.dataset.code = o.code;
     el.hidden = false;
   },

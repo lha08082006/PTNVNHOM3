@@ -31,7 +31,7 @@ function recalcTotal() {
   const combos = Object.fromEntries(chosen.map(([k, c]) => [k, c.qty]));
   const comboTotal = chosen.reduce((sum, [, c]) => sum + c.price * c.qty, 0);
   document.getElementById('order-summary-detail').textContent = chosen.length ? chosen.map(([, c]) => c.qty + ' × ' + c.name).join(', ') : 'Chưa chọn bắp nước';
-  document.getElementById('total-amount-display').textContent = Pay.vnd(ticketTotal + comboTotal);
+  Pay.setPrice(document.getElementById('total-amount-display'), ticketTotal + comboTotal);
   const url = Pay.flowUrls(SHOWTIME, { seats: selectedSeatsStr, types: typeCounts, combos });
   const next = document.getElementById('btn-next-checkout');
   next.href = url.checkout;

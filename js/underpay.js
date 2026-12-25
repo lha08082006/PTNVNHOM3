@@ -35,7 +35,7 @@ function onUpdate(o) {
   $('copy-transfer-content').textContent = o.code;
   $('underpay-paid-amount').textContent = Pay.vnd(o.paid_amount);
   $('underpay-total-amount').textContent = Pay.vnd(o.total);
-  $('underpay-remaining-amount').textContent = Pay.vnd(remaining);
+  Pay.setPrice($('underpay-remaining-amount'), remaining);
   $('copy-remain-amount').textContent = Pay.vnd(remaining);
   $('underpay-bar').style.setProperty('--paid', Math.min(100, Math.round(o.paid_amount / o.total * 100)) + '%');
   const status = '<span class="radar-dot"></span> <span>Ghế vẫn được giữ cho bạn. Đang chờ ngân hàng báo phần còn thiếu.</span>';
