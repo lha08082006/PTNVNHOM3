@@ -32,6 +32,7 @@
     const card = (c, withCity) => `<article class="rap-card">
         ${c.image ? `<a href="rap.html?id=${encodeURIComponent(c.id)}" tabindex="-1" aria-hidden="true">${photo(c)}</a>` : ''}
         <div class="rap-body">
+          ${c.image ? '' : '<span class="rap-pin" aria-hidden="true"><i class="ph-map-pin"></i></span>'}
           <h3><a href="rap.html?id=${encodeURIComponent(c.id)}">${esc(c.name)}</a></h3>
           ${withCity && c.city ? `<p class="rap-city">${esc(c.city)}</p>` : ''}
           ${dist && dist[c.id] != null ? `<span class="rap-dist">Cách bạn ~${dist[c.id].toFixed(1)} km</span>` : ''}

@@ -85,11 +85,10 @@
     @keyframes seat-in { from { transform: scale(0.86); } }
 
     /* Góc nhìn từ ghế: máy tính nằm cạnh sơ đồ, điện thoại nằm dưới sơ đồ */
-    .seat-stage { position: relative; }
     .seat-view { overflow: hidden; border-radius: var(--radius-md); background: var(--white); }
     .seat-view svg { display: block; width: 100%; }
     .sv-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--beta-ink); cursor: pointer; }
-    .sv-open span { position: absolute; right: 8px; bottom: 8px; padding: 6px 12px; border-radius: var(--radius-sm); background: var(--white); color: var(--beta-navy); font: 700 var(--fs-sm)/1.2 var(--font-main); }
+    .sv-open span { position: absolute; right: 8px; bottom: 8px; padding: 7px 14px; border-radius: var(--radius-full); background: var(--white); color: var(--beta-navy); font: 700 var(--fs-sm)/1.2 var(--font-main); }
     .sv-open:hover span { background: var(--beta-orange); color: var(--white); }
     .sv-open:focus-visible { outline-offset: -3px; }
     .sv-open[aria-busy="true"] { cursor: progress; }
@@ -101,7 +100,7 @@
     .s3-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 20px; }
     .s3-head h2 { color: var(--white); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .s3-head p { font-size: var(--fs-sm); }
-    .s3-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.14); color: var(--white); font-size: var(--fs-lg); cursor: pointer; }
+    .s3-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--white); font-size: var(--fs-lg); cursor: pointer; }
     .s3-close:hover { background: rgba(255, 255, 255, 0.24); }
     .s3-stage { position: relative; flex: 1; min-height: 0; }
     .s3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
@@ -142,7 +141,34 @@
     .seat-view figcaption { display: grid; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.45; }
     .seat-view b { color: var(--slate-900); }
     .seat-view small { color: var(--slate-600); font-size: var(--fs-xs); }
-    @media (min-width: 1180px) { .seat-view { position: absolute; top: 24px; right: 0; width: 236px; } }
+    /* Ba cột trên máy tính: phim và suất, sơ đồ, góc nhìn cùng chú giải. Điện thoại: sơ đồ rồi tới phần còn lại, không khung */
+    .sv-empty { padding: 10px; }
+    .sv-empty svg { display: block; width: 100%; border-radius: var(--radius-sm); }
+    .sv-empty p { padding: 10px 8px 4px; font-size: var(--fs-sm); line-height: 1.5; }
+    .sv-empty b { display: block; color: var(--slate-900); }
+    .seat-view:not([hidden]) + .sv-empty { display: none; }
+    @media (min-width: 1180px) {
+      .seat-cols { display: grid; grid-template-columns: 248px minmax(0, 1fr) 284px; gap: 20px; align-items: start; }
+      .seat-info { padding: 14px 14px 16px; }
+      .seat-info img { width: 100%; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 2 / 3; }
+      .seat-info h2 { margin: 14px 4px 10px; }
+      .seat-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0 4px 16px; font-size: var(--fs-sm); line-height: 1.45; }
+      .seat-info dt { color: var(--slate-600); }
+      .seat-info dd { color: var(--slate-900); font-weight: 600; text-align: right; }
+      .seat-info .btn { width: 100%; }
+      .seat-mid { padding: 22px 20px 26px; border-radius: var(--radius-lg); }
+      .seat-mid .seat-tools select { border-color: var(--slate-300); }
+      .seat-side { display: grid; gap: 16px; }
+      .seat-legends { flex-direction: column; gap: 14px; margin: 0; padding: 18px; border-radius: var(--radius-md); background: var(--white); }
+      .seat-legend { display: grid; justify-content: stretch; gap: 9px; font-size: var(--fs-sm); }
+      .seat-legend + .seat-legend { padding-top: 14px; border-top: 1px solid var(--slate-200); }
+      .seat-legend em { margin-left: auto; }
+      .seat-legend li { gap: 10px; }
+      .seat-legend .q { width: 26px !important; height: 22px; }
+      .seat-side .seat-notes { margin: 0; }
+      .seat-plan-scroll { --seat: 38px; margin: 0; }
+    }
+    @media (max-width: 1179px) { .seat-info, .sv-empty { display: none; } .seat-mid { padding: 0; background: none; } }
     @media (max-width: 1179px) { .seat-view:not([hidden]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; max-width: 420px; margin: 12px auto 0; } }
 
     .seat-notes { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 8px auto 0; }
@@ -179,6 +205,16 @@
   <main id="main-content" class="container flow-main seats-main">
 
     <!-- Đợt E: hỏi số ghế trước, bấm một ghế là chọn đủ các ghế liền nhau; hoặc để web chọn ghế đẹp nhất còn trống (Đợt 5) -->
+    <div class="seat-cols">
+    <!-- Máy tính: phim và suất đang đặt nằm bên trái sơ đồ -->
+    <aside class="card seat-info" id="seat-info" aria-label="Phim đang đặt" hidden>
+      <img id="si-poster" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="400" height="600" data-fallback="none">
+      <h2 id="si-title"></h2>
+      <dl id="si-facts"></dl>
+      <a class="btn" id="si-back" href="booking.html">Đổi suất khác</a>
+    </aside>
+
+    <div class="card seat-mid">
     <div class="seat-tools">
       <div id="auto-pick" role="group" aria-label="Số ghế và loại ghế">
         <label><span>Bạn cần</span><select class="form-input" id="ap-count" aria-label="Số ghế"></select></label>
@@ -189,7 +225,6 @@
     <p id="ap-msg" role="status">Bấm một ghế trên sơ đồ để tự chọn, hoặc để Beta chọn ghế đẹp nhất còn trống.</p>
 
     <!-- Sơ đồ ghế vẽ theo phòng của suất chiếu (Đợt 3) -->
-    <div class="seat-stage">
     <div class="seat-plan-scroll" id="seat-plan" role="group" aria-label="Sơ đồ ghế. Dùng phím Tab để di chuyển, Enter hoặc Space để chọn ghế">
       <div class="seat-map">
         <div class="screen-curve" aria-hidden="true"></div>
@@ -197,12 +232,18 @@
         <div id="seat-rows"><p>Đang tải sơ đồ ghế…</p></div>
       </div>
     </div>
+    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
+    </div>
+
+    <div class="seat-side">
     <!-- Góc nhìn mô phỏng từ ghế vừa chọn, tính từ vị trí hàng và cột (js/seats.js: drawView) -->
     <figure class="seat-view" id="seat-view" hidden>
       <button type="button" class="sv-open" id="sv-open" aria-label="Xem góc nhìn 3D" data-on-click="openView3D()"><svg viewBox="0 0 240 135" aria-hidden="true" id="sv-pic"></svg><span>Xem 3D</span></button>
       <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
     </figure>
-    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
+    <div class="card sv-empty">
+      <svg viewBox="0 0 240 118" aria-hidden="true"><rect width="240" height="118" rx="12" fill="var(--beta-ink)"/><path d="M48 24Q120 14 192 24V66Q120 58 48 66Z" fill="var(--beta-blue-line)"/><g fill="var(--beta-navy)"><rect x="30" y="88" width="40" height="44" rx="11"/><rect x="78" y="88" width="40" height="44" rx="11"/><rect x="170" y="88" width="40" height="44" rx="11"/></g><rect x="124" y="88" width="40" height="44" rx="11" fill="var(--beta-orange)"/></svg>
+      <p><b>Xem thử góc nhìn</b> Chọn một ghế để thấy màn hình từ đúng chỗ đó, rồi mở phòng chiếu 3D.</p>
     </div>
 
     <!-- Chú giải: loại ghế kèm giá, rồi trạng thái -->
@@ -233,6 +274,8 @@
         <p class="m" id="tt-note"></p>
         <p class="m" id="tt-price-note" style="font-size: var(--fs-xs);"></p>
       </section>
+    </div>
+    </div>
     </div>
   </main>
 

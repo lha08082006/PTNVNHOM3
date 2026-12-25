@@ -1,6 +1,10 @@
 {
   "_note": "Bản dịch tiếng Anh cho giao diện khách (Đợt 4). Khóa = câu tiếng Việt đúng như hiển thị (đã gộp khoảng trắng). Thêm câu mới: chạy tools/i18n-extract.js để lấy câu chưa dịch. Tên phim, rạp, tin tức, combo là dữ liệu – giữ nguyên.",
   "patterns": [
+    ["^1 suất$", "1 show"],
+    ["^(\\d+) suất$", "$1 shows"],
+    ["^Ngày này còn ít suất\\. Ngày (\\S+) có (\\d+) suất để chọn\\.$", "Few showtimes left on this day. $1 has $2 to choose from."],
+    ["^Xem ngày (\\d\\d/\\d\\d)$", "See $1"],
     ["^Bán chạy thứ (\\d+) tuần này$", "No. $1 best seller this week"],
     ["^(chỉ còn|còn) (\\d+) ghế$", "$2 seats left"],
     ["^Xem cả (\\d+) suất$", "See all $1 showtimes"],
@@ -439,6 +443,16 @@
     ]
   ],
   "strings": {
+    "Chi tiết phim": "Movie details",
+    "Kết thúc dự kiến": "Ends around",
+    "Kết thúc": "Ends",
+    "Đổi suất khác": "Change showtime",
+    "Xem thử góc nhìn": "Preview the view",
+    "Chọn một ghế để thấy màn hình từ đúng chỗ đó, rồi mở phòng chiếu 3D.": "Pick a seat to see the screen from that spot, then open the 3D hall.",
+    "Phim đang đặt": "Movie you are booking",
+    "Còn thắc mắc?": "Still have questions?",
+    "BetaBot trả lời 24/7 về thanh toán, hủy vé và hoàn tiền.": "BetaBot answers 24/7 about payments, cancellations and refunds.",
+    "Cần hỗ trợ": "Need help",
     "Hôm nay ở": "Today at",
     "Suất sắp tới ở": "Coming up at",
     "Xem lịch các ngày khác": "See other days",

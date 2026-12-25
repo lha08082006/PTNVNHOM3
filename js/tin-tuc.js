@@ -52,6 +52,7 @@
     const r = await Pay.catalog('posts');
     all = r.posts; types = r.types;
     draw();
+    if (all.length < 7) Pay.filmStrip($('tt-more'), 5);
   } catch (e) {
     $('tt-grid').innerHTML = '<p class="m">Không tải được tin tức. <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></p>';
   }

@@ -129,6 +129,7 @@ async function loadOrders() {
     ORDERS = await Pay.getOrders({ limit: 50 });
     l.style.display = 'none';
     renderOrders();
+    if (ORDERS.length < 4 && document.getElementById('orders-more').hidden) Pay.filmStrip(document.getElementById('orders-more'), 4);
   } catch (e) {
     l.style.display = 'block';
     l.textContent = 'Không tải được lịch sử đơn hàng (' + e.message + '). Hệ thống sẽ tự thử lại.';

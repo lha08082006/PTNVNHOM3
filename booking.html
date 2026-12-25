@@ -22,32 +22,70 @@
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    .bk-movie { display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 16px; }
-    .bk-poster { grid-row: 1 / span 2; width: 76px; height: 112px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; }
-    .bk-movie h2 { margin-bottom: 4px; font-size: var(--fs-xl); }
-    .bk-cinema { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); font-weight: 700; }
-    .bk-cinema select { flex: 0 1 320px; min-width: 0; }
+    /* Chọn suất: khung phim nền tối làm từ chính poster (hình lớn, giới thiệu, đạo diễn, trailer) cạnh thẻ Tóm tắt; bên dưới là ngày rồi tới suất */
+    .bk-cols { grid-template-rows: auto; align-items: stretch; }
+    .bk-movie { position: relative; isolation: isolate; display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 0 32px; overflow: hidden; padding: 22px; border-radius: var(--radius-lg); background: var(--beta-ink); color: var(--white); }
+    .bk-bg { position: absolute; inset: -40px; z-index: -1; background: center 30% / cover no-repeat; filter: blur(24px) saturate(1.3) brightness(0.5); }
+    .bk-movie::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(4, 32, 61, 0.42); }
+    .bk-poster { width: 224px; border-radius: var(--radius-md); background: var(--slate-200); object-fit: cover; aspect-ratio: 2 / 3; }
+    .bk-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
+    .flow .bk-movie h2 { color: var(--white); font-size: var(--fs-2xl); }
+    .bk-movie h2 .badge { margin-left: 4px; }
+    .bk-movie .m { margin-top: 8px; color: var(--white); }
+    .bk-syn { max-width: 62ch; margin-top: 14px; line-height: 1.65; }
+    .bk-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; margin-top: 14px; font-size: var(--fs-sm); }
+    .bk-facts dd { font-weight: 600; }
+    .bk-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .flow .bk-more .btn { background: rgba(255, 255, 255, 0.16); color: var(--white); }
+    .flow .bk-more .btn:hover { background: var(--white); color: var(--beta-navy); }
 
+    .bk-pick { display: grid; gap: 20px; margin-top: 24px; }
+    .bk-shows { padding: 20px 24px 24px; }
+    .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
     .bk-shows h2 { font-size: var(--fs-xl); }
-    .bk-shows h3 { margin: 14px 0 10px; font: 700 var(--fs-sm)/1.4 var(--font-main); }
-    #date-selector .day-btn { background: var(--white); }
+    .bk-shows h3 { margin: 18px 0 10px; font: 700 var(--fs-sm)/1.4 var(--font-main); }
+    .bk-shows .slots { grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 12px; }
+    .bk-cinema { display: flex; flex: 0 1 400px; align-items: center; gap: 12px; font-size: var(--fs-sm); font-weight: 700; }
+    .bk-cinema select { flex: 1; min-width: 0; }
+    /* Ngày còn ít suất: chỉ luôn ngày kế tiếp có nhiều suất hơn */
+    .bk-body:has(.bk-next:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px 24px; align-items: end; }
+    .bk-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 12px 12px 20px; border-radius: var(--radius-sm); background: var(--tile); font-size: var(--fs-sm); }
+    .flow .bk-next .btn { background: var(--white); }
+    #date-selector { padding: 2px 0; }
+    #date-selector .day-btn { max-width: none; min-height: 84px; background: var(--white); }
     #date-selector .day-btn:hover { background: var(--beta-blue-line); }
     #date-selector .day-btn[aria-pressed="true"] { background: var(--beta-navy); }
-    /* Máy tính: hai tuần thành hai hàng thẳng cột thứ, như trang phim */
-    @media (min-width: 1100px) { #date-selector { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } #date-selector .day-btn { max-width: none; border-radius: var(--radius-sm); } }
 
-    .bk-sum { display: flex; flex-direction: column; gap: 12px; }
+    .bk-sum { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; border-radius: var(--radius-lg); }
     .bk-sum h2 { font-size: var(--fs-xl); }
     .bk-sum strong { font-weight: 700; }
+    .bk-sum .btn { margin-top: auto; }
+    @media (max-width: 1100px) { .bk-movie { grid-template-columns: 180px minmax(0, 1fr); gap: 0 24px; } .bk-poster { width: 180px; } .flow .bk-movie h2 { font-size: var(--fs-xl); } }
+    /* Điện thoại: thẻ Tóm tắt thành thanh đáy, nên khối ngày và suất nằm giữa phim và thanh đó */
     @media (max-width: 900px) {
-      .bk-sum { gap: 10px; }
-      .bk-movie h2 { font-size: var(--fs-lg); }
+      .bk-cols { display: contents; }
+      .bk-pick { order: 1; margin-top: 14px; gap: 14px; }
+      .flow-main > .bk-cols > .bk-sum { order: 2; gap: 10px; padding: 14px 20px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+      .bk-sum .btn { margin-top: 0; }
+      .bk-pick { margin-bottom: 20px; }
     }
-    @media (max-width: 520px) {
-      .bk-movie { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
-      .bk-poster { grid-row: 1; width: 64px; height: 94px; }
-      .bk-cinema { grid-column: 1 / -1; }
-      .bk-cinema select { flex: 1; }
+    @media (max-width: 640px) {
+      .bk-movie { grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; padding: 14px; }
+      .bk-poster { grid-row: 1; width: 132px; border-radius: var(--radius-sm); }
+      .bk-info { display: contents; }
+      .bk-head { grid-column: 2; grid-row: 1; align-self: center; }
+      .bk-info > :not(.bk-head) { grid-column: 1 / -1; }
+      .bk-syn { display: -webkit-box; overflow: hidden; font-size: var(--fs-sm); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+      .bk-facts { display: none; }
+      #date-selector { margin-right: -20px; }
+      .bk-shows { padding: 18px 16px; }
+      .bk-cinema { flex: 1 0 100%; }
+      .bk-body:has(.bk-next:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+      .bk-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .bk-shows .slot { --cut: 70px; }
+      .bk-shows .slot > span { padding: 0 0 0 9px; font-size: var(--fs-xs); }
+      .bk-shows .slot > b { font-size: var(--fs-lg); }
+      .bk-next .btn { width: 100%; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -76,29 +114,21 @@
   </header>
 
   <main id="main-content" class="container flow-main">
-    <div class="flow-cols">
-
-      <div class="flow-rest card-stack">
-        <!-- Phim đang đặt và rạp: đổi rạp ngay tại đây -->
-        <section class="card bk-movie">
-          <img class="bk-poster" id="detail-movie-poster" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" data-fallback="none">
-          <div>
+    <div class="flow-cols bk-cols">
+      <!-- Phim đang đặt: hình lớn và phần giới thiệu -->
+      <section class="flow-rest bk-movie" aria-label="Phim đang đặt">
+        <div class="bk-bg" id="bk-bg" aria-hidden="true"></div>
+        <img class="bk-poster" id="detail-movie-poster" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width="400" height="600" data-fallback="none">
+        <div class="bk-info">
+          <div class="bk-head">
             <h2><span id="detail-movie-title">Đang tải phim…</span> <span id="detail-movie-age" class="badge" hidden></span></h2>
             <p class="m" id="detail-movie-meta"></p>
           </div>
-          <label class="bk-cinema"><span>Rạp</span>
-            <select id="cinema-select" class="form-input" aria-label="Chọn rạp"><option value="">Đang tải rạp…</option></select>
-          </label>
-        </section>
-
-        <!-- Những ngày rạp đang chọn có suất, cùng kiểu dải ngày với trang Lịch chiếu -->
-        <div id="date-selector" class="day-row" role="group" aria-label="Chọn ngày xem phim"></div>
-
-        <section class="card bk-shows">
-          <h2>Chọn suất chiếu</h2>
-          <div id="showtime-groups"></div>
-        </section>
-      </div>
+          <p class="bk-syn" id="bk-syn" hidden></p>
+          <dl class="bk-facts" id="bk-facts" hidden></dl>
+          <div class="bk-more" id="bk-more" hidden></div>
+        </div>
+      </section>
 
       <!-- Tóm tắt; trên điện thoại chỉ còn dòng suất chiếu và nút, bám đáy màn hình -->
       <aside class="card flow-pay solo bk-sum" aria-label="Suất đang chọn">
@@ -106,12 +136,30 @@
         <p class="ln wide-only"><span class="m">Phim</span><strong id="summary-movie">—</strong></p>
         <p class="ln wide-only"><span class="m">Rạp</span><strong id="summary-cinema">—</strong></p>
         <p class="ln"><span class="m">Suất chiếu</span><strong id="summary-showtime" aria-live="polite">Chưa chọn suất</strong></p>
+        <p class="ln wide-only"><span class="m">Kết thúc dự kiến</span><strong id="summary-end">—</strong></p>
         <p class="ln wide-only"><span class="m">Định dạng</span><strong id="summary-format">—</strong></p>
         <p class="ln wide-only"><span class="m">Ghế trống</span><strong id="summary-available-count">—</strong></p>
         <p class="ln wide-only"><span class="m">Giá vé</span><strong id="summary-price">—</strong></p>
         <a id="btn-submit-seats" class="btn btn-primary btn-lg" aria-disabled="true">Chọn suất chiếu trước</a>
       </aside>
+    </div>
 
+    <div class="bk-pick">
+      <!-- Những ngày rạp đang chọn có suất, kèm số suất của từng ngày -->
+      <div id="date-selector" class="day-row" role="group" aria-label="Chọn ngày xem phim"></div>
+
+      <section class="card bk-shows">
+        <div class="bk-top">
+          <h2>Chọn suất chiếu</h2>
+          <label class="bk-cinema"><span>Rạp</span>
+            <select id="cinema-select" class="form-input" aria-label="Chọn rạp"><option value="">Đang tải rạp…</option></select>
+          </label>
+        </div>
+        <div class="bk-body">
+          <div id="showtime-groups"></div>
+          <div class="bk-next" id="bk-next" hidden></div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -136,6 +184,7 @@
   <!-- Script xử lý dữ liệu động & tương tác thời gian thực -->
   <script src="catalog.js"></script>
   <script src="pay-client.js"></script>
+  <script src="js/trailer.js"></script>
   <script src="js/booking.js"></script>
   <script src="site-chrome.js" defer></script>
 </body>

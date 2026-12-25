@@ -319,6 +319,15 @@ const Pay = {
     el.className = Pay.ageClass(age);
   },
   // Thẻ phim dùng chung (trang chủ, gợi ý ở trang phim). stat: điểm và thứ hạng từ catalog?action=movie_stats
+  // Hàng phim đang chiếu ở cuối các trang ít nội dung (Tài khoản, Tin mới). host: phần tử có [hidden], chứa .movie-grid
+  async filmStrip(host, n = 5) {
+    try {
+      const { movies } = await this.catalog("movies");
+      const pick = movies.filter((m) => m.status === "NOW").slice(0, n);
+      host.querySelector(".movie-grid").innerHTML = pick.map((m) => this.movieCard(m)).join("");
+      host.hidden = !pick.length;
+    } catch (e) { /* không tải được thì thôi, phần này chỉ là gợi ý */ }
+  },
   movieCard(m, { stat, tab } = {}) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const soon = m.status === "SOON";
@@ -352,17 +361,18 @@ const Pay = {
   // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
   // pick = true: ô là nút bấm, chưa rời trang (bước Chọn suất). Trang tự khai báo hàm pickShowtime(mã suất)
   pickSlot(id) { window.pickShowtime(id); },
-  slots(list, pick) {
+  // lite: ô chỉ ghi giờ chiếu và số ghế trống (trang Chọn suất, lha yêu cầu 25/12/2026); giờ hết và giá nằm ở thẻ Tóm tắt
+  slots(list, pick, lite) {
     const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
-    return list.map((s) => Pay.slot(s, pick ? true : p.size > 1, pick)).join("");
+    return list.map((s) => Pay.slot(s, !lite && (pick ? true : p.size > 1), pick, lite)).join("");
   },
-  slot(st, showPrice, pick) {
+  slot(st, showPrice, pick, lite) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const time = `<b>${e(st.time)}</b>${st.end_time ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
-    if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
+    const time = `<b>${e(st.time)}</b>${st.end_time && !lite ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
+    if (st.seats_free <= 0) return `<span class="slot off${lite ? " lite" : ""}">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
     const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
-    const cls = `class="slot${low ? " low" : ""}" title="${e(tip)}"`;
+    const cls = `class="slot${low ? " low" : ""}${lite ? " lite" : ""}" title="${e(tip)}"`;
     const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
     return pick ? `<button type="button" ${cls} data-id="${e(st.id)}" aria-pressed="false" data-on-click="Pay.pickSlot('${e(st.id)}')">${body}</button>`
       : `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
@@ -388,12 +398,13 @@ const Pay = {
     </section>`;
   },
   // Dải chọn ngày dùng chung. days: mảng 'YYYY-MM-DD'; onPick nhận ngày khách chọn
-  dayStrip(el, days, current, today, onPick) {
+  // note(ngày): dòng nhỏ dưới số ngày, ví dụ "6 suất"
+  dayStrip(el, days, current, today, onPick, note) {
     const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
     const focused = el.contains(document.activeElement);
     el.innerHTML = days.map((date) => {
       const [, m, d] = date.split("-");
-      return `<button type="button" class="day-btn" aria-pressed="${date === current}" data-d="${date}"><span>${date === today ? "Hôm nay" : DOW[new Date(date + "T00:00:00Z").getUTCDay()]}</span><b>${d}/${m}</b></button>`;
+      return `<button type="button" class="day-btn" aria-pressed="${date === current}" data-d="${date}"><span>${date === today ? "Hôm nay" : DOW[new Date(date + "T00:00:00Z").getUTCDay()]}</span><b>${d}/${m}</b>${note ? `<small>${note(date)}</small>` : ""}</button>`;
     }).join("");
     el.querySelectorAll("button").forEach((b) => { b.onclick = () => onPick(b.dataset.d); });
     const on = el.querySelector('[aria-pressed="true"]');

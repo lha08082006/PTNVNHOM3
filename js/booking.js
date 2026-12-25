@@ -17,15 +17,32 @@ function renderMovie(m) {
   Pay.setAge(document.getElementById('detail-movie-age'), m.age);
   document.getElementById('detail-movie-meta').textContent = m.meta;
   document.getElementById('detail-movie-poster').src = m.poster;
+  document.getElementById('bk-bg').style.backgroundImage = 'url("' + String(m.poster).replace(/["\\\n]/g, '') + '")';
+  const show = (id, html) => { const el = document.getElementById(id); el.innerHTML = html; el.hidden = !html; };
+  show('bk-syn', esc(m.synopsis));
+  show('bk-facts', [['Đạo diễn', m.director], ['Diễn viên', m.cast]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''));
+  show('bk-more', (m.trailer ? `<button type="button" class="btn" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}"><i class="ph-play" aria-hidden="true"></i> Xem trailer</button>` : '')
+    + `<a class="btn" href="phim/${encodeURIComponent(movieKey)}">Chi tiết phim</a>`);
   document.getElementById('summary-movie').textContent = m.shortTitle || m.title;
   Pay.flowHead({ back: '/phim/' + encodeURIComponent(movieKey) });
 }
 
 // Chỉ hiện ngày rạp đang chọn có suất: ngày nào trên dải cũng bấm được, không có ngày trống
 let WEEK = [];
+const openDays = () => [...new Set(WEEK.filter(s => s.cinema_id === cinemaId).map(s => s.date))].sort();
+const showsOn = (d) => WEEK.filter(s => s.cinema_id === cinemaId && s.date === d).length;
+function pickDay(d) { selectedDate = d; renderDates(); loadShowtimes(); }
 function renderDates() {
-  const days = [...new Set(WEEK.filter(s => s.cinema_id === cinemaId).map(s => s.date))].sort();
-  Pay.dayStrip(document.getElementById('date-selector'), days, selectedDate, today, (d) => { selectedDate = d; renderDates(); loadShowtimes(); });
+  Pay.dayStrip(document.getElementById('date-selector'), openDays(), selectedDate, today, pickDay, (d) => showsOn(d) + ' suất');
+}
+// Ngày đang xem còn tối đa 2 suất: mời sang ngày gần nhất có nhiều suất hơn
+function renderNext(n) {
+  const box = document.getElementById('bk-next');
+  const next = n > 2 ? '' : openDays().find(d => d > selectedDate && showsOn(d) > n);
+  box.hidden = !next;
+  if (!next) return;
+  const label = next.split('-').reverse().slice(0, 2).join('/');
+  box.innerHTML = `<span>Ngày này còn ít suất. Ngày ${label} có ${showsOn(next)} suất để chọn.</span><button type="button" class="btn" data-on-click="pickDay('${next}')">Xem ngày ${label}</button>`;
 }
 
 function updateSummary() {
@@ -33,6 +50,7 @@ function updateSummary() {
   const btn = document.getElementById('btn-submit-seats');
   if (selected) {
     document.getElementById('summary-showtime').textContent = selected.date_label + ' · ' + selected.time;
+    document.getElementById('summary-end').textContent = selected.end_time || '—';
     document.getElementById('summary-format').textContent = selected.format;
     document.getElementById('summary-available-count').textContent = selected.seats_free;
     document.getElementById('summary-price').textContent = selected.prices && selected.prices.standard ? 'từ ' + Pay.vnd(selected.prices.standard) : '—';
@@ -41,6 +59,7 @@ function updateSummary() {
     btn.textContent = 'Chọn ghế';
   } else {
     document.getElementById('summary-showtime').textContent = 'Chưa chọn suất';
+    document.getElementById('summary-end').textContent = '—';
     document.getElementById('summary-format').textContent = '—';
     document.getElementById('summary-available-count').textContent = '—';
     document.getElementById('summary-price').textContent = '—';
@@ -55,12 +74,14 @@ async function loadShowtimes() {
   box.innerHTML = Pay.skel('slots', 6, 'Đang tải suất chiếu…');
   selected = null;
   updateSummary();
+  document.getElementById('bk-next').hidden = true;
   try {
     const r = await Pay.catalog('showtimes', { movie: movieKey, cinema: cinemaId, date: selectedDate });
+    renderNext(r.showtimes.length);
     if (!r.showtimes.length) { box.innerHTML = '<p class="m">Rạp chưa có suất chiếu phim này trong ngày đã chọn. Vui lòng chọn ngày hoặc rạp khác.</p>'; return; }
     const byFormat = {};
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots">${Pay.slots(list, true)}</div></div>`).join('');
+    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots">${Pay.slots(list, true, true)}</div></div>`).join('');
     window.__showtimes = r.showtimes;
   } catch (e) {
     box.innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được suất chiếu (${esc(e.message)}).</p>`;

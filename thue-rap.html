@@ -23,7 +23,8 @@
     .kind:hover { box-shadow: inset 0 0 0 2px var(--beta-navy); }
     .kind[aria-pressed="true"] { background: var(--beta-navy); }
     .kind[aria-pressed="true"] :is(b, span) { color: var(--white); }
-    .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 64px; align-items: start; }
+    .tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+    .tr-grid > .panel { margin-top: 8px; }
     .fg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
     .fg .w2 { grid-column: span 2; }
     label.f { display: flex; flex-direction: column; gap: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
