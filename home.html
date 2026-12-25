@@ -30,64 +30,26 @@
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    /* Trang chủ: mặt tiền rạp (hộp đèn poster), dải mua vé nhanh, lịch hôm nay theo giờ, phim, tin và ưu đãi */
+    /* Trang chủ: slide banner, dải mua vé nhanh, lịch hôm nay theo giờ, phim, tin và ưu đãi */
     #movie-grid.syncing > .movie-card { visibility: hidden; }   /* giữ chỗ tới khi có danh sách phim thật, không xô lệch bố cục */
 
-    /* ---- Phim nổi bật: poster phóng to và làm mờ làm nền, thông tin nằm trên một tấm kính lỏng ---- */
-    .facade { position: relative; isolation: isolate; overflow: hidden; background: var(--beta-ink); color: var(--white); }
-    .fac-bg { position: absolute; inset: -50px; z-index: -1; }
-    .fac-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; filter: blur(9px) saturate(1.3) brightness(0.86); }
-    .fac-in { padding-top: 40px; padding-bottom: 48px; }
-    /* Kính: lớp ::before khúc xạ nền (js/home.js bật bộ lọc uốn mép trên Chrome, Edge), ::after là viền sáng.
-       brightness và lớp tối giữ chữ trắng đọc được cả khi poster sáng màu */
-    .glass { position: relative; isolation: isolate; border-radius: var(--radius-glass); }
-    .glass::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(120deg, rgba(4, 32, 61, 0.32), rgba(4, 32, 61, 0.54)); -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(0.74); backdrop-filter: blur(14px) saturate(1.5) brightness(0.74); }
-    .glass.liquid::before { backdrop-filter: url(#liquid-glass) blur(5px) saturate(1.5) brightness(0.74); }
-    .glass::after {
-      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-      box-shadow: inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.65), inset -1px -1px 1px rgba(255, 255, 255, 0.35), inset 0 0 26px rgba(255, 255, 255, 0.14), 0 18px 50px rgba(4, 32, 61, 0.35);
-    }
-    .fac-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 36px; align-items: start; padding: 20px; }
-    .fac-poster { display: block; overflow: hidden; border-radius: calc(var(--radius-glass) / 2); }
-    .fac-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .fac-main { display: flex; flex-direction: column; justify-content: center; align-self: stretch; min-width: 0; padding: 4px 16px 4px 0; }
-    .fac-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; }
-    .fac-top b { font-size: var(--fs-sm); }
-    .fac-main h2 { margin: 14px 0 12px; font: 800 var(--fs-3xl)/1.04 var(--font-display); }
-    .fac-main h2.long { font-size: calc(var(--fs-2xl) + 8px); }
-    .fac-main h2 a { display: -webkit-box; overflow: hidden; padding-top: 6px; color: var(--white); -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
-    .fac-main h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
-    .fac-meta { font-size: var(--fs-md); }
-    .fac-syn { display: -webkit-box; max-width: 75ch; margin-top: 14px; overflow: hidden; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-    .fac-facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 18px; font-size: var(--fs-sm); line-height: 1.5; }
-    .fac-facts > div { max-width: 44ch; }
-    .fac-facts dt { font-size: var(--fs-xs); }
-    .fac-facts dd { margin: 0; font-weight: 600; }
-    .fac-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-    .fac-cta .btn-primary { min-width: 168px; }
-    .fac-cta .btn:not(.btn-primary) { background: rgba(4, 32, 61, 0.3); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(255, 255, 255, 0.2); color: var(--white); }
-    .fac-cta .btn:not(.btn-primary):hover { background: var(--white); color: var(--beta-navy); }
-    .fac-shows { grid-column: 1 / -1; min-width: 0; min-height: 218px; margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
-    .fac-shows > p { margin-bottom: 12px; font-size: var(--fs-md); }
-    .fac-shows .day-row { margin-bottom: 12px; }
-    .fac-shows .day-btn { max-width: none; background: rgba(255, 255, 255, 0.11); color: var(--white); }
-    .fac-shows .day-btn span { color: inherit; }
-    .fac-shows .day-btn:hover { background: rgba(4, 32, 61, 0.5); }
-    .fac-shows .day-btn[aria-pressed="true"] { background: var(--white); color: var(--beta-navy); }
-    .fac-shows .slot { --stub: rgba(255, 255, 255, 0.11); color: var(--white); }
-    .fac-shows .slot > :is(small, span, em) { color: var(--white); }
-    .fac-shows .slot.off { opacity: 0.75; }
-    .fac-shows a.slot:hover { --stub: var(--white); color: var(--beta-navy); }
-    .fac-shows a.slot:hover > * { color: var(--beta-navy); }
-    .facade.loading { min-height: 696px; }
-    .facade.loading .fac-card { visibility: hidden; }
-    .fac-card:has(.fac-fail) { display: block; padding: 48px; }
-    .fac-fail { max-width: 620px; }
-    .fac-fail h2 { font: 800 var(--fs-3xl)/1.06 var(--font-display); }
-    .fac-fail p { margin: 12px 0 20px; }
-    /* Máy bật giảm trong suốt hoặc trình duyệt cũ: nền đặc */
-    @media (prefers-reduced-transparency: reduce) { .glass::before, .glass.liquid::before { background: var(--beta-ink); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass::before { background: rgba(4, 32, 61, 0.86); } }
+    /* ---- Slide banner đầu trang: khổ 1702 x 621, hiện trọn ảnh, tự chuyển sau 4 giây ---- */
+    .slider-official-wrap { position: relative; overflow: hidden; background: var(--beta-ink); aspect-ratio: 1702 / 621; touch-action: pan-y; }
+    .slider-item { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0.6s ease-in-out, visibility 0.6s; }
+    .slider-item.active { opacity: 1; visibility: visible; }
+    .slider-item :is(a, picture) { display: block; width: 100%; height: 100%; }
+    .slider-item img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .slider-btn { position: absolute; top: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -22px; border: 0; border-radius: 50%; background: rgba(4, 32, 61, 0.55); color: var(--white); font-size: var(--fs-lg); cursor: pointer; transition: background var(--transition-fast); }
+    .slider-btn:hover { background: var(--beta-ink); }
+    .slider-btn[hidden], .slider-dots[hidden] { display: none; }
+    .slider-btn.prev { left: 20px; }
+    .slider-btn.next { right: 20px; }
+    .slider-controls { position: absolute; bottom: 12px; left: 50%; z-index: 2; display: flex; align-items: center; gap: 6px; transform: translateX(-50%); }
+    .slider-btn.pause { position: static; width: 32px; height: 32px; margin: 0; font-size: var(--fs-xs); }
+    .slider-dots { display: flex; gap: 2px; padding: 0 6px; border-radius: 99em; background: rgba(4, 32, 61, 0.55); }
+    /* Chấm nhìn nhỏ nhưng vùng bấm đủ 24 x 24 */
+    .slider-dot { box-sizing: content-box; width: 8px; height: 8px; padding: 8px; border: 0; border-radius: 99em; background: rgba(255, 255, 255, 0.7); background-clip: content-box; cursor: pointer; }
+    .slider-dot.active { width: 22px; background: var(--white); background-clip: content-box; }
 
     /* ---- Mua vé nhanh: một dải liền dưới mặt tiền ---- */
     .quick-buy { background: var(--beta-navy-dark); color: var(--white); }
@@ -176,46 +138,15 @@
 
     /* ---- Tin mới và ưu đãi ---- */
     .promos { padding: 64px 0 80px; background: var(--beta-blue-soft); }
-    .banner-wrap { position: relative; margin-bottom: 36px; }
-    .banner-track { display: grid; grid-auto-columns: calc(50% - 10px); grid-auto-flow: column; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-    .banner-track::-webkit-scrollbar { display: none; }
-    .banner-track.one { grid-auto-columns: 100%; }
-    .slider-item { overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); scroll-snap-align: start; aspect-ratio: 1702 / 621; }
-    .slider-item img { width: 100%; height: 100%; object-fit: cover; }
-    .banner-nav { position: absolute; top: 50%; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 64px; margin-top: -32px; border: 0; background: var(--beta-navy); color: var(--white); font-size: var(--fs-lg); cursor: pointer; }
-    .banner-nav.prev { left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-    .banner-nav.next { right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
-    .banner-nav:hover { background: var(--beta-navy-dark); }
     #home-posts .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } .tl-list { display: none; } }
     @media (max-width: 1180px) and (min-width: 901px) {
-      .fac-main h2 { font-size: calc(var(--fs-2xl) + 8px); }
-      .fac-main h2.long { font-size: var(--fs-2xl); }
       .qb-name { display: none; }
       .qb-fields { grid-template-columns: 1.5fr 1.2fr 1.1fr 1.3fr auto; }
       .qb-hint { grid-column: 1 / -1; }
     }
     @media (max-width: 900px) {
-      /* Tấm kính xếp dọc: poster cạnh tên phim, rồi nút, rồi ngày và giờ chiếu */
-      .fac-in { padding: 16px 12px 20px; }
-      .fac-card { grid-template-columns: 116px minmax(0, 1fr); gap: 0 16px; min-height: 0; padding: 14px; }
-      .fac-poster { height: 176px; }
-      .fac-main { display: contents; }
-      .fac-head { align-self: center; min-width: 0; }
-      .fac-main h2, .fac-main h2.long { margin: 8px 0 6px; font-size: calc(var(--fs-xl) + 2px); }
-      .fac-meta { font-size: var(--fs-sm); }
-      .fac-syn { grid-column: 1 / -1; font-size: var(--fs-sm); }
-      .fac-facts { display: none; }
-      .fac-shows { min-height: 0; margin-top: 16px; padding-top: 14px; }
-      .fac-shows > p { font-size: var(--fs-sm); }
-      .fac-shows .day-row { margin-right: -14px; }
-      .fac-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .fac-cta { grid-column: 1 / -1; flex-wrap: nowrap; margin-top: 14px; }
-      .fac-cta .btn { flex: 1; min-width: 0; padding-right: 10px; padding-left: 10px; }
-      .facade.loading { min-height: 540px; }
-      .fac-card:has(.fac-fail) { padding: 24px 20px; }
-      .fac-fail h2 { font-size: var(--fs-2xl); }
 
       .qb-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; font: 700 var(--fs-lg)/1.2 var(--font-display); text-align: left; cursor: pointer; }
       .qb-toggle > :first-child { font-size: var(--fs-xl); }
@@ -247,13 +178,12 @@
       .movie-tab-btn small { font-size: var(--fs-xs); }
       .mv-filter { position: static; }
       .genre-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 9101; width: auto; max-height: 76vh; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: var(--radius-md) var(--radius-md) 0 0; }
-      .banner-track { grid-auto-columns: 88%; gap: 12px; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
-      .banner-nav { display: none; }
+      .slider-btn.prev, .slider-btn.next { display: none; }
+      .slider-controls { bottom: 4px; }
       #home-posts .post-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
       .promos { padding: 40px 0 48px; }
     }
     @media (max-width: 374px) {
-      .fac-shows .slots { grid-template-columns: 1fr; }
       .qb-toggle small { display: none; }
       .mv-tabs { gap: 0 10px; }
       .movie-tab-btn { font-size: var(--fs-sm); }
@@ -305,14 +235,18 @@
   <main id="main-content">
     <h1 class="sr-only">Beta Cinemas – đặt vé xem phim online</h1>
 
-    <!-- Phim nổi bật (js/home.js điền): phim bán chạy nhất tuần, nền là chính poster của phim -->
-    <section class="facade loading" id="hero" aria-label="Phim nổi bật">
-      <div class="fac-bg" id="hero-bg" aria-hidden="true"></div>
-      <div class="container fac-in"><div class="glass fac-card" id="hero-card"></div></div>
-      <svg width="0" height="0" style="position: absolute;" aria-hidden="true"><filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="liquid-map" x="0" y="0" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="90" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+    <!-- Slide banner: Quản lý đặt ở admin > Danh mục > Banner; chưa đặt thì dùng hai ảnh dưới đây -->
+    <section class="slider-official-wrap" id="banners" aria-label="Ưu đãi nổi bật">
+      <div class="slider-item active"><img fetchpriority="high" src="images/uudaitv-1702x621-144325-140926-19.webp" srcset="images/uudaitv-1702x621-144325-140926-19-800w.webp 800w, images/uudaitv-1702x621-144325-140926-19.webp 1702w" sizes="100vw" width="1702" height="621" alt="Đặc quyền thành viên: giảm 20k khi mua combo online"></div>
+      <div class="slider-item"><img loading="lazy" src="images/khai-truong-1702x621-111037-290926-41.webp" srcset="images/khai-truong-1702x621-111037-290926-41-800w.webp 800w, images/khai-truong-1702x621-111037-290926-41.webp 1702w" sizes="100vw" width="1702" height="621" alt="Trại Buôn Người: giảm ngay 20.000đ cho một combo bắp nước"></div>
+      <button type="button" class="slider-btn prev" data-on-click="changeSlide(-1)" aria-label="Banner trước"><i class="ph-caret-left" aria-hidden="true"></i></button>
+      <button type="button" class="slider-btn next" data-on-click="changeSlide(1)" aria-label="Banner tiếp theo"><i class="ph-caret-right" aria-hidden="true"></i></button>
+      <div class="slider-controls">
+        <button type="button" class="slider-btn pause" id="slider-pause" data-on-click="toggleAutoSlide()" aria-label="Tạm dừng tự chuyển banner"><i class="ph-pause" aria-hidden="true"></i></button>
+        <div class="slider-dots"></div>
+      </div>
     </section>
 
-    <!-- Mua vé nhanh: điền sẵn rạp đang chọn và ngày gần nhất còn suất -->
     <section class="quick-buy" id="quick-buy" aria-labelledby="qb-title">
       <div class="container">
         <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small>Chọn suất, tới thẳng sơ đồ ghế</small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
@@ -439,14 +373,6 @@
     <section class="promos" id="promos" aria-labelledby="promos-title">
       <div class="container">
         <div class="sec-head"><h2 id="promos-title">Tin mới và ưu đãi</h2><a href="tin-tuc.html">Xem tất cả</a></div>
-        <div class="banner-wrap" id="banners">
-          <button type="button" class="banner-nav prev" data-on-click="moveBanner(-1)" aria-label="Ưu đãi trước" hidden><i class="ph-caret-left" aria-hidden="true"></i></button>
-          <div class="banner-track" tabindex="0" role="group" aria-label="Ưu đãi, cuộn ngang để xem thêm">
-            <div class="slider-item"><img loading="lazy" src="images/uudaitv-1702x621-144325-140926-19.webp" srcset="images/uudaitv-1702x621-144325-140926-19-800w.webp 800w, images/uudaitv-1702x621-144325-140926-19.webp 1702w" sizes="(max-width: 640px) 88vw, 50vw" width="1702" height="621" alt="Ưu Đãi Thành Viên Beta"></div>
-            <div class="slider-item"><img loading="lazy" src="images/khai-truong-1702x621-111037-290926-41.webp" srcset="images/khai-truong-1702x621-111037-290926-41-800w.webp 800w, images/khai-truong-1702x621-111037-290926-41.webp 1702w" sizes="(max-width: 640px) 88vw, 50vw" width="1702" height="621" alt="Khai Trương Cụm Rạp Mới"></div>
-          </div>
-          <button type="button" class="banner-nav next" data-on-click="moveBanner(1)" aria-label="Ưu đãi tiếp theo" hidden><i class="ph-caret-right" aria-hidden="true"></i></button>
-        </div>
         <div id="home-posts"><div class="skel skel-posts" role="status"><span class="sr-only">Đang tải ưu đãi…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
       </div>
     </section>

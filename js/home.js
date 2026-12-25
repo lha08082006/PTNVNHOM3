@@ -1,11 +1,11 @@
-// js/home.js - mã của home.html: phim nổi bật (nền kính lỏng), mua vé nhanh, lịch hôm nay theo giờ, danh sách phim, lọc thể loại, tin và ưu đãi.
+// js/home.js - mã của home.html: slide banner, mua vé nhanh, lịch hôm nay theo giờ, danh sách phim, lọc thể loại, tin và ưu đãi.
 // Mọi thông tin phim lấy từ database: Quản lý sửa tên, poster, nhãn tuổi, thể loại, trailer, trạng thái trong admin là trang chủ đổi theo.
-const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', hero: null, cinema: null, cinemas: [] };
+const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', cinema: null, cinemas: [] };
 const hEl = (id) => document.getElementById(id);
 const hEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const genresOf = (m) => String(m.genre || String(m.meta || '').split('·')[0]).split(',').map((x) => x.trim()).filter(Boolean);
 
-// Lịch chiếu 7 ngày của một rạp: phim nổi bật và khung mua vé nhanh dùng chung, mỗi rạp chỉ tải một lần
+// Lịch chiếu 7 ngày của một rạp: lịch hôm nay và khung mua vé nhanh dùng chung, mỗi rạp chỉ tải một lần
 const homeShows = {};
 function showsOf(cinemaId) {
   if (!homeShows[cinemaId]) {
@@ -15,12 +15,6 @@ function showsOf(cinemaId) {
   }
   return homeShows[cinemaId];
 }
-const homeMovieShows = {};
-const showsOfMovie = (key) => (homeMovieShows[key] = homeMovieShows[key] || Pay.catalog('showtimes', { movie: key, days: 7 })
-  .then((r) => (r.showtimes || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)))
-  .catch(() => { delete homeMovieShows[key]; return []; }));
-const dayLabel = (s, today) => (s.date === today ? 'Hôm nay' : s.date_label);
-
 
 // ===== Lịch hôm nay của rạp đang chọn: phim xếp hàng, giờ xếp cột; điện thoại xếp theo từng giờ. Chạm một suất là tới sơ đồ ghế =====
 const hourOf = (t) => { const [h, m] = String(t).split(':').map(Number); return h + m / 60 + (h < 5 ? 24 : 0); };   // suất sau nửa đêm thuộc đêm hôm trước
@@ -69,7 +63,7 @@ function moreShows() {
   document.querySelectorAll('#timeline .tl-hour[hidden]').forEach((x) => { x.hidden = false; });
   document.querySelector('.tl-more').hidden = true;
 }
-// Đổi rạp ở lịch hôm nay hoặc ở khung mua vé nhanh: phim nổi bật, lịch và khung mua vé cùng đổi theo
+// Đổi rạp ở lịch hôm nay hoặc ở khung mua vé nhanh: lịch và khung mua vé cùng đổi theo
 function setCinema(id) {
   const c = HOME.cinemas.find((x) => x.id === id);
   if (!c || c === HOME.cinema) return;
@@ -77,7 +71,6 @@ function setCinema(id) {
   if (window.BetaRememberCinema) window.BetaRememberCinema(id);
   document.querySelectorAll('#mv-cinema, #qb-cinema, select.cinema-select-official').forEach((s) => { s.value = id; });
   qbCinema();
-  heroShows();
   timeline();
 }
 
@@ -98,82 +91,6 @@ async function myNext() {
   box.hidden = false;
 }
 
-// ===== Phim nổi bật: một phim, nền là poster của chính phim đó, thông tin nằm trên tấm kính lỏng =====
-function renderHero() {
-  const m = HOME.hero, st = HOME.stats[m.key], detail = 'phim/' + encodeURIComponent(m.key);
-  // Mục nào Quản lý chưa nhập trong admin thì không hiện
-  const facts = [['Khởi chiếu', m.release_date ? m.release_date.split('-').reverse().join('/') : ''], ['Đạo diễn', m.director], ['Diễn viên', m.cast], ['Ngôn ngữ', m.language]].filter(([, v]) => v);
-  hEl('hero-bg').innerHTML = `<img src="${hEsc(m.poster)}" alt="">`;
-  hEl('hero-card').innerHTML = `<a class="fac-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img src="${hEsc(m.poster)}" alt="" width="400" height="633" fetchpriority="high"></a>
-    <div class="fac-main"><div class="fac-head"><div class="fac-top">${Pay.ageBadge(m.age)}${m.status === 'SOON' ? '<b>Sắp chiếu</b>' : st && st.rank && st.rank <= 3 ? `<b>Bán chạy thứ ${st.rank} tuần này</b>` : ''}</div>
-      <h2${m.title.length > 26 ? ' class="long"' : ''}><a href="${detail}">${hEsc(m.title)}</a></h2>
-      <p class="fac-meta">${[genresOf(m).join(', '), m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + hEsc(x) + '</span>').join(', ')}</p></div>
-      ${m.synopsis ? `<p class="fac-syn">${hEsc(m.synopsis)}</p>` : ''}
-      ${facts.length ? `<dl class="fac-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${hEsc(v)}</dd></div>`).join('')}</dl>` : ''}
-      <div class="fac-cta"><a class="btn btn-primary btn-lg" href="booking.html?movie=${encodeURIComponent(m.key)}">${m.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a>${m.trailer ? `<button type="button" class="btn btn-lg" data-trailer="${hEsc(m.trailer)}" data-title="${hEsc(m.title)}">Xem trailer</button>` : ''}</div></div>
-    <div class="fac-shows" id="hero-shows"></div>`;
-  HOME.heroDay = '';
-  hEl('hero').classList.remove('loading');
-  heroShows();
-  liquidGlass(hEl('hero-card'));
-}
-// Mép kính bẻ cong hình nền như thấu kính. Chỉ Chromium nhận bộ lọc SVG trong backdrop-filter; Safari, Firefox dùng kính mờ thường
-function liquidGlass(el) {
-  if (!window.ResizeObserver || !(navigator.userAgentData || /Chrome\//.test(navigator.userAgent))) return;
-  let was = '';
-  const draw = () => {
-    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
-    if (!w || !h || was === w + 'x' + h) return;
-    was = w + 'x' + h;
-    // Bản đồ lệch hình tính ở nửa độ phân giải: kênh R lệch ngang, G lệch dọc, 128 là đứng yên
-    const cw = Math.ceil(w / 2), ch = Math.ceil(h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) / 2 || 0, cw / 2, ch / 2), rim = 22;
-    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-    const g = cv.getContext('2d'), px = g.createImageData(cw, ch), d = px.data;
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
-      const qx = Math.abs(x + 0.5 - cw / 2) - (cw / 2 - r), qy = Math.abs(y + 0.5 - ch / 2) - (ch / 2 - r);
-      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy);
-      const depth = r - len - Math.min(Math.max(qx, qy), 0);   // khoảng cách từ điểm này vào tới mép kính
-      let nx = 0, ny = 0;
-      if (len > 0) { nx = ox / len; ny = oy / len; } else if (qx > qy) nx = 1; else ny = 1;
-      const bend = Math.pow(Math.max(0, 1 - depth / rim), 2) * 127, i = (y * cw + x) * 4;
-      d[i] = 128 - Math.sign(x + 0.5 - cw / 2) * nx * bend; d[i + 1] = 128 - Math.sign(y + 0.5 - ch / 2) * ny * bend; d[i + 2] = 128; d[i + 3] = 255;
-    }
-    g.putImageData(px, 0, 0);
-    const map = hEl('liquid-map');
-    map.setAttribute('href', cv.toDataURL()); map.setAttribute('width', w); map.setAttribute('height', h);
-    el.classList.add('liquid');
-  };
-  new ResizeObserver(draw).observe(el);
-}
-// Lịch chiếu của phim nổi bật ở rạp đang chọn: chọn ngày trước, rồi tới các suất của ngày đó. Rạp đó chưa chiếu phim này thì gợi ý rạp khác
-async function heroShows() {
-  const m = HOME.hero, c = HOME.cinema;
-  if (!m || !c) return;
-  let list = [], today = '', other = false;
-  try {
-    const r = await showsOf(c.id), mine = (s) => s.movie_key === m.key;
-    today = r.today; list = r.list.filter(mine);
-    if (!list.length && m.status !== 'SOON') { list = await showsOfMovie(m.key); other = true; }
-  } catch (e) { return; }
-  const box = hEl('hero-shows');
-  if (HOME.cinema !== c || HOME.hero !== m || !box) return;   // khách đã đổi rạp trong lúc tải
-  if (!list.length) {
-    box.innerHTML = m.status === 'SOON' ? '<p>Phim sắp khởi chiếu, lịch chiếu sẽ được cập nhật sớm.</p>' : '<p>Phim chưa có suất chiếu trong 7 ngày tới.</p>';
-    return;
-  }
-  box.innerHTML = `<p>${other ? 'Lịch chiếu ở các rạp khác' : `<span>Lịch chiếu tại</span> <b>${hEsc(c.name)}</b>`}</p><div class="day-row" role="group" aria-label="Chọn ngày chiếu"></div><div class="slots" aria-live="polite"></div>`;
-  const days = [...new Set(list.map((s) => s.date))].sort();
-  const pick = (d) => {
-    HOME.heroDay = d;   // đổi rạp thì vẫn giữ ngày khách đã chọn
-    Pay.dayStrip(box.querySelector('.day-row'), days, d, today, pick);
-    const of = list.filter((s) => s.date === d), first = new Map();
-    of.forEach((s) => { if (s.seats_free > 0 && !first.has(s.cinema_id)) first.set(s.cinema_id, s); });
-    box.querySelector('.slots').innerHTML = !other ? Pay.slots(of)
-      : [...first.values()].map((s) => `<a class="slot" href="seats.html?showtime=${encodeURIComponent(s.id)}"><b>${hEsc(s.time)}</b><small>${hEsc(s.cinema.replace(/^Beta /, ''))}</small><span>Còn ${s.seats_free} ghế</span></a>`).join('') || '<p>Ngày này đã hết vé. Bạn chọn ngày khác nhé.</p>';
-  };
-  const free = list.find((s) => s.seats_free > 0);
-  pick(days.includes(HOME.heroDay) ? HOME.heroDay : (free || list[0]).date);
-}
 // ===== Danh sách phim: nhóm phim và thể loại =====
 const inTab = (card, tab) => (card.dataset.tab || 'now').split(' ').includes(tab);
 const hasGenre = (card, g) => !g || (card.dataset.genre || '').split(',').some((x) => x.trim() === g);
@@ -239,30 +156,57 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !hEl('ge
 document.addEventListener('click', (e) => { if (!hEl('genre-panel').hidden && !hEl('mv-filter').contains(e.target) && document.contains(e.target)) toggleGenre(false); });
 hEl('mv-filter').addEventListener('focusout', (e) => { if (e.relatedTarget && !hEl('mv-filter').contains(e.relatedTarget) && !hEl('genre-panel').hidden) { hEl('genre-panel').hidden = true; hEl('genre-back').hidden = true; hEl('genre-btn').setAttribute('aria-expanded', 'false'); } });
 
-// ===== Tin và ưu đãi: banner Quản lý đặt ở admin > Danh mục > Banner =====
-function bannerNav() {
-  const wrap = hEl('banners'), track = wrap.querySelector('.banner-track');
-  const n = track.querySelectorAll('.slider-item').length;
-  track.classList.toggle('one', n === 1);
-  const max = track.scrollWidth - track.clientWidth;
-  wrap.querySelector('.prev').hidden = max < 8 || track.scrollLeft < 8;
-  wrap.querySelector('.next').hidden = max < 8 || track.scrollLeft > max - 8;
+// ===== Slide banner đầu trang: tự chuyển sau 4 giây; dừng khi rê chuột, khi dùng bàn phím, khi bấm nút dừng và khi máy bật giảm chuyển động =====
+const SLIDE = { at: 0, timer: null, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, held: false, wrap: hEl('banners') };
+const slideItems = () => [...SLIDE.wrap.querySelectorAll('.slider-item')];
+function showSlide(n) {
+  const items = slideItems();
+  SLIDE.at = (n + items.length) % items.length;
+  items.forEach((x, i) => { x.classList.toggle('active', i === SLIDE.at); x.setAttribute('aria-hidden', String(i !== SLIDE.at)); });
+  SLIDE.wrap.querySelectorAll('.slider-dot').forEach((d, i) => { d.classList.toggle('active', i === SLIDE.at); if (i === SLIDE.at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
 }
-function moveBanner(step) {
-  const track = hEl('banners').querySelector('.banner-track'), item = track.querySelector('.slider-item');
-  if (item) track.scrollBy({ left: step * (item.offsetWidth + 20), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+function runSlides() {
+  clearInterval(SLIDE.timer);
+  if (!SLIDE.paused && !SLIDE.held && slideItems().length > 1) SLIDE.timer = setInterval(() => showSlide(SLIDE.at + 1), 4000);
+}
+function setSlide(n) { showSlide(n); runSlides(); }
+function changeSlide(step) { setSlide(SLIDE.at + step); }
+function toggleAutoSlide(on) {
+  SLIDE.paused = typeof on === 'boolean' ? on : !SLIDE.paused;
+  hEl('slider-pause').setAttribute('aria-label', SLIDE.paused ? 'Tiếp tục tự chuyển banner' : 'Tạm dừng tự chuyển banner');
+  hEl('slider-pause').firstElementChild.className = SLIDE.paused ? 'ph-play' : 'ph-pause';
+  runSlides();
+}
+function setupSlides() {
+  const items = slideItems(), dots = SLIDE.wrap.querySelector('.slider-dots');
+  dots.innerHTML = items.map((x, i) => `<button type="button" class="slider-dot" data-on-click="setSlide(${i})" aria-label="Banner ${i + 1}"></button>`).join('');
+  SLIDE.wrap.querySelectorAll('.slider-btn, .slider-dots').forEach((x) => { x.hidden = items.length < 2; });
+  showSlide(0);
+  toggleAutoSlide(SLIDE.paused);
 }
 function applyBanners(list) {
   if (!Array.isArray(list) || !list.length) return;   // chưa có banner: giữ hai ảnh mặc định
-  hEl('banners').querySelector('.banner-track').innerHTML = list.map((b) => {
-    const pic = `<picture>${b.image_mobile ? `<source media="(max-width: 640px)" srcset="${hEsc(b.image_mobile)}">` : ''}<img src="${hEsc(b.image)}" alt="${hEsc(b.title)}" width="1702" height="621" loading="lazy" decoding="async"></picture>`;
+  slideItems().forEach((x) => x.remove());
+  SLIDE.wrap.insertAdjacentHTML('afterbegin', list.map((b, i) => {
+    const pic = `<picture>${b.image_mobile ? `<source media="(max-width: 640px)" srcset="${hEsc(b.image_mobile)}">` : ''}<img src="${hEsc(b.image)}" alt="${hEsc(b.title)}" width="1702" height="621" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}></picture>`;
     return `<div class="slider-item">${b.link ? `<a href="${hEsc(b.link)}">${pic}</a>` : pic}</div>`;
-  }).join('');
-  bannerNav();
+  }).join(''));
+  setupSlides();
 }
-hEl('banners').querySelector('.banner-track').addEventListener('scroll', bannerNav, { passive: true });
-window.addEventListener('resize', bannerNav);
-bannerNav();
+const holdSlides = (on) => { SLIDE.held = on; runSlides(); };
+SLIDE.wrap.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') holdSlides(true); });
+SLIDE.wrap.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') holdSlides(false); });
+SLIDE.wrap.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) holdSlides(true); });
+SLIDE.wrap.addEventListener('focusout', (e) => { if (!SLIDE.wrap.contains(e.relatedTarget)) holdSlides(false); });
+// Điện thoại: vuốt ngang để đổi banner
+let slideX = null;
+SLIDE.wrap.addEventListener('touchstart', (e) => { slideX = e.touches[0].clientX; }, { passive: true });
+SLIDE.wrap.addEventListener('touchend', (e) => {
+  const d = slideX === null ? 0 : e.changedTouches[0].clientX - slideX;
+  slideX = null;
+  if (Math.abs(d) > 40) changeSlide(d < 0 ? 1 : -1);
+}, { passive: true });
+setupSlides();
 
 // ===== Mua vé nhanh =====
 const QB = { today: '', list: [] };
@@ -365,12 +309,6 @@ hEl('qb-go').onclick = () => {
     if (HOME.cinema) { qbSetup(cinemas); timeline(); }
     myNext();
 
-    // Phim nổi bật: bán chạy trước, sau đó theo thứ tự danh sách. Chờ bảng xếp hạng tối đa 0,8 giây để không đổi phim trước mắt khách
-    HOME.stats = await Promise.race([stats, new Promise((r) => setTimeout(() => r({}), 800))]);
-    const rank = (m) => (HOME.stats[m.key] && HOME.stats[m.key].rank) || 99;
-    const now = movies.filter((m) => m.status !== 'SOON');
-    HOME.hero = (now.length ? now : movies).map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((x) => x.m)[0];
-    if (HOME.hero) renderHero(); else hEl('hero').hidden = true;
     stats.then((s) => homeCards().forEach((c) => {
       const box = c.querySelector('.mc-poster');
       if (s[c.dataset.key] && !box.querySelector('.movie-rank, .movie-rating')) box.insertAdjacentHTML('beforeend', Pay.movieStat(s[c.dataset.key]));
@@ -378,8 +316,8 @@ hEl('qb-go').onclick = () => {
   } catch (e) {
     console.warn('Không tải được danh sách phim:', e.message);
     clearTimeout(slow); done();
-    hEl('hero').classList.remove('loading');
-    hEl('hero-card').innerHTML = '<div class="fac-fail"><h2>Đặt vé xem phim tại Beta Cinemas</h2><p>Chưa tải được lịch chiếu mới nhất. Kiểm tra kết nối mạng rồi thử lại.</p><button type="button" class="btn btn-primary btn-lg" data-on-click="location.reload()">Tải lại</button></div>';
+    hEl('movie-empty').innerHTML = '<p>Chưa tải được lịch chiếu mới nhất. Kiểm tra kết nối mạng rồi thử lại.</p><button type="button" class="btn btn-primary" data-on-click="location.reload()">Tải lại</button>';
+    hEl('movie-empty').hidden = false;
     hEl('today').hidden = true;
     hEl('quick-buy').hidden = true;
   }

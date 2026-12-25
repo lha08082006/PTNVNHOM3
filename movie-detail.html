@@ -21,45 +21,89 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Trang phim: tên phim cỡ biển hiệu trên mảng xanh; poster đứng vắt từ mảng xanh xuống phần lịch chiếu */
-    .md-hero { background: var(--beta-navy); color: var(--white); }
-    .md-in { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 48px; min-height: 380px; padding-top: 36px; }
-    .md-poster { position: relative; z-index: 2; align-self: start; margin-bottom: -150px; overflow: hidden; border-radius: var(--radius-sm); background: var(--beta-navy-dark); aspect-ratio: 400 / 600; }
+    /* Trang phim: poster phóng to, làm mờ làm nền; thông tin phim, ngày chiếu và suất chiếu nằm trên một tấm kính lỏng */
+    .md-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--beta-ink); color: var(--white); }
+    .md-bg { position: absolute; inset: -50px; z-index: -1; }
+    .md-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; filter: blur(9px) saturate(1.3) brightness(0.86); }
+    .md-in { padding-top: 40px; padding-bottom: 48px; }
+    /* Kính: lớp ::before khúc xạ nền (js/movie-detail.js bật bộ lọc uốn mép trên Chrome, Edge), ::after là viền sáng.
+       brightness và lớp tối giữ chữ trắng đọc được cả khi poster sáng màu */
+    .glass { position: relative; isolation: isolate; border-radius: var(--radius-glass); }
+    .glass::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(120deg, rgba(4, 32, 61, 0.4), rgba(4, 32, 61, 0.58)); -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(0.74); backdrop-filter: blur(14px) saturate(1.5) brightness(0.74); }
+    .glass.liquid::before { backdrop-filter: url(#liquid-glass) blur(5px) saturate(1.5) brightness(0.74); }
+    .glass::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      box-shadow: inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.65), inset -1px -1px 1px rgba(255, 255, 255, 0.35), inset 0 0 26px rgba(255, 255, 255, 0.14), 0 18px 50px rgba(4, 32, 61, 0.35);
+    }
+    .md-card { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 40px; padding: 24px; }
+    .md-poster { align-self: start; overflow: hidden; border-radius: calc(var(--radius-glass) / 2); aspect-ratio: 400 / 600; }
     .md-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .md-info { display: flex; flex-direction: column; padding-bottom: 36px; }
+    .md-info { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding-right: 16px; }
     .md-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 12px; }
-    .md-tags .badge-format { background: var(--beta-navy-dark); color: var(--white); }
+    .md-tags .badge-format { background: rgba(4, 32, 61, 0.6); color: var(--white); }
     #md-soon { background: var(--beta-gold); color: var(--beta-ink); }
-    .md-info h1 { max-width: 17em; font: 800 calc(var(--fs-3xl) + 8px)/1.02 var(--font-display); }
+    .md-info h1 { max-width: 17em; font: 800 calc(var(--fs-3xl) + 8px)/1.06 var(--font-display); }
     #md-pills { min-height: 26px; margin-top: 12px; }
     .md-syn { max-width: 68ch; margin-top: 16px; line-height: 1.7; }
     .md-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; max-width: 68ch; margin-top: 16px; font-size: var(--fs-sm); }
-    .md-facts dt { color: var(--beta-blue-line); }
+    .md-facts dd { font-weight: 600; }
     .md-offers { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; font-size: var(--fs-sm); }
     .md-offers a { font-weight: 700; text-decoration: underline; text-decoration-color: var(--beta-gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-    .md-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 24px; }
+    .md-cta { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 24px; }
+    .md-cta .btn-on-dark { background: rgba(4, 32, 61, 0.3); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(255, 255, 255, 0.2); color: var(--white); }
+    .md-cta .btn-on-dark:hover { background: var(--white); color: var(--beta-navy); }
     .md-main { padding-bottom: 80px; }
     .md-main h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
-    .md-book { min-height: 240px; margin-left: 368px; padding-top: 32px; }
-    .md-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
-    .md-top > div { display: flex; flex: 0 1 380px; align-items: center; gap: 10px; }
-    .md-top label { flex: none; font-size: var(--fs-sm); font-weight: 700; }
-    @media (min-width: 1101px) { .md-book .day-btn { flex-basis: 0; } .md-book .day-btn b { font-size: var(--fs-lg); } }
-    #md-date { margin-bottom: 20px; }
-    #md-slots { min-height: 90px; }
-    #md-slots > .slots + .slot-kind { margin-top: 18px; }
-    .md-note { margin-top: 14px; }
+
+    /* Lịch chiếu cỡ lớn: máy tính xếp mỗi tuần một hàng bảy ngày, điện thoại vuốt ngang */
+    .md-book { grid-column: 1 / -1; min-width: 0; min-height: 420px; margin-top: 28px; padding-top: 26px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
+    .md-book h2 { font: 800 var(--fs-3xl)/1.1 var(--font-display); }
+    .md-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+    .md-top > div { display: flex; flex: 0 1 420px; align-items: center; gap: 12px; }
+    .md-top label { flex: none; font-weight: 700; }
+    .md-top .form-input { min-height: 52px; border-color: transparent; }
+    #md-date { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 26px; }
+    .md-book .day-btn { max-width: none; min-height: 88px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.11); color: var(--white); }
+    .md-book .day-btn span { margin-bottom: 6px; color: inherit; font-size: var(--fs-sm); }
+    .md-book .day-btn b { font-size: var(--fs-2xl); }
+    .md-book .day-btn:hover { background: rgba(4, 32, 61, 0.5); }
+    .md-book .day-btn[aria-pressed="true"] { background: var(--white); color: var(--beta-navy); }
+    #md-slots { min-height: 128px; }
+    #md-slots > .slots + .slot-kind { margin-top: 22px; }
+    .md-book :is(.slot-kind, .slot-kind span, .m) { color: var(--white); }
+    .md-book .slot-kind { margin-bottom: 12px; font-size: var(--fs-md); }
+    .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 12px; }
+    .md-book .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 118px; min-height: 92px; color: var(--white); }
+    .md-book .slot > * { padding-left: 18px; }
+    .md-book .slot > b { padding: 0; font-size: calc(var(--fs-2xl) + 4px); }
+    .md-book .slot :is(small, span, em) { color: var(--white); font-size: var(--fs-md); }
+    .md-book .slot em { font-weight: 700; }
+    .md-book .slot.off { opacity: 0.75; }
+    .md-book a.slot:hover { --stub: var(--white); color: var(--beta-navy); }
+    .md-book a.slot:hover > * { color: var(--beta-navy); }
+    .md-note { margin-top: 18px; }
+    #md-slots .m a { text-decoration: underline; text-underline-offset: 4px; }
+    /* Chưa có suất, không thấy phim, mất mạng: bỏ các ô trống */
+    .md-card:is(.noshow, .none) .md-book { min-height: 0; }
+    .md-card:is(.noshow, .none) #md-slots { min-height: 0; }
+    .md-card:is(.noshow, .none) :is(.md-top > div, #md-date, #md-book-btn), .md-card.none :is(.md-poster, .md-tags, #md-pills, #md-book-title) { display: none; }
+    .md-card.none { display: block; padding: 40px 32px; }
+    main:has(.md-card.none) .md-main { display: none; }
+    .md-card.none .md-book { margin-top: 0; padding-top: 0; border-top: 0; }
+    /* Máy bật giảm trong suốt hoặc trình duyệt cũ: nền đặc */
+    @media (prefers-reduced-transparency: reduce) { .glass::before, .glass.liquid::before { background: var(--beta-ink); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass::before { background: rgba(4, 32, 61, 0.86); } }
     .md-sec { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--slate-200); }
     .md-sec > h2 { margin-bottom: 24px; }
+    .md-sec:first-child { margin-top: 0; border-top: 0; }
     .md-rv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
-    @media (max-width: 1100px) { .md-in { grid-template-columns: 240px minmax(0, 1fr); gap: 0 32px; } .md-poster { margin-bottom: -60px; } .md-book { margin-left: 272px; } .md-info h1 { font-size: calc(var(--fs-2xl) + 8px); } }
-    @media (max-width: 800px) { .md-poster { margin-bottom: 28px; } .md-book { margin-left: 0; } }
+    @media (max-width: 1100px) { .md-card { grid-template-columns: 220px minmax(0, 1fr); gap: 0 28px; } .md-info h1 { font-size: calc(var(--fs-2xl) + 8px); } }
     @media (max-width: 640px) {
-      .md-in { grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; min-height: 0; padding-top: 18px; padding-bottom: 24px; }
-      .md-poster { margin: 0; }
+      .md-in { padding: 16px 12px 20px; }
+      .md-card { grid-template-columns: 116px minmax(0, 1fr); gap: 0 16px; padding: 14px; }
       .md-info { display: contents; }
       .md-info > * { grid-column: 1 / -1; }
-      .md-info > .md-head { grid-column: 2; grid-row: 1; align-self: center; min-height: 198px; }
+      .md-info > .md-head { grid-column: 2; grid-row: 1; align-self: center; min-height: 174px; }
       .md-info > .md-cta { order: 1; }
       .md-info > #md-meta { order: 2; }
       .md-info h1 { font-size: calc(var(--fs-xl) + 2px); }
@@ -69,10 +113,13 @@
       .md-cta .btn-on-dark { flex: 1; padding: 8px 10px; }
       .md-main { padding-bottom: 48px; }
       .md-main h2 { font-size: var(--fs-xl); }
-      .md-book { padding-top: 24px; }
+      .md-book { order: 3; margin-top: 20px; padding-top: 20px; }
+      .md-book h2 { font-size: var(--fs-2xl); }
       .md-top > div { flex: 1 0 100%; }
-      .md-book .day-btn { flex-basis: 74px; }
-      #md-date { margin-right: -20px; }
+      #md-date { display: flex; margin-right: -14px; }
+      .md-book .day-btn { flex: 1 0 88px; min-height: 84px; }
+      .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+      .md-book .slot { min-height: 80px; }
       .md-sec { margin-top: 36px; padding-top: 28px; }
       .md-sec > h2 { margin-bottom: 16px; }
     }
@@ -125,7 +172,8 @@
   <!-- Nền là poster của chính phim; dữ liệu do js/movie-detail.js điền từ /api/catalog -->
   <main>
     <section class="md-hero" aria-labelledby="md-title">
-      <div class="container md-in">
+      <div class="md-bg" id="md-bg" aria-hidden="true"></div>
+      <div class="container md-in"><div class="glass md-card" id="md-card">
         <div class="md-poster"><img id="md-poster" src="images/logo-white-official.png" alt="" width="400" height="633"></div>
         <div class="md-info">
           <div class="md-head">
@@ -143,21 +191,21 @@
             <button type="button" class="btn btn-on-dark btn-lg" id="md-trailer-btn" hidden>Xem trailer</button>
           </div>
         </div>
-      </div>
+        <!-- Lịch chiếu thật theo rạp và ngày -->
+        <section class="md-book" id="booking-area" aria-labelledby="md-book-title">
+          <div class="md-top">
+            <h2 id="md-book-title">Lịch chiếu</h2>
+            <div><label for="md-cinema">Rạp</label><select id="md-cinema" class="form-input"></select></div>
+          </div>
+          <div class="day-row" id="md-date" role="group" aria-label="Chọn ngày xem phim"></div>
+          <div id="md-slots" aria-live="polite"><div class="skel skel-slots"><span class="sr-only">Đang tải suất chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
+          <p class="m md-note" id="md-note" hidden>Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
+        </section>
+      </div></div>
+      <svg width="0" height="0" style="position: absolute;" aria-hidden="true"><filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="liquid-map" x="0" y="0" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="90" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     </section>
 
     <div class="container md-main">
-      <!-- Lịch chiếu thật theo rạp và ngày -->
-      <section class="md-book" id="booking-area" aria-labelledby="md-book-title">
-        <div class="md-top">
-          <h2 id="md-book-title">Lịch chiếu</h2>
-          <div><label for="md-cinema">Rạp</label><select id="md-cinema" class="form-input"></select></div>
-        </div>
-        <div class="day-row" id="md-date" role="group" aria-label="Chọn ngày xem phim"></div>
-        <div id="md-slots" aria-live="polite"><div class="skel skel-slots"><span class="sr-only">Đang tải suất chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
-        <p class="m md-note" id="md-note" hidden>Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
-      </section>
-
       <!-- Đánh giá phim: chỉ khách đã soát vé mới đánh giá được -->
       <section class="md-sec" id="reviews" aria-labelledby="rv-title">
         <div class="md-rv-head"><h2 id="rv-title">Đánh giá từ khán giả đã xem</h2><div class="m" id="rv-avg"></div></div>
