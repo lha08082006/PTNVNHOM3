@@ -376,7 +376,7 @@ const Pay = {
   comboCard(k, c, qty) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
     return `<section class="card combo-card${qty ? " on" : ""}" id="combo-${e(k)}">
-      <img class="combo-img" src="${e(c.img)}" alt="" width="320" height="200" loading="lazy" data-fallback="images/combos/combo-solo.svg">
+      <img class="combo-img" src="${e(c.img)}" alt="" width="320" height="200" loading="lazy" data-fallback="images/combos/combo-solo.webp">
       <div class="combo-body">
         <h2>${e(c.name)}${c.badge ? ` <span class="badge badge-format">${e(c.badge)}</span>` : ""}</h2>
         <p class="m">${e(c.desc || "")}</p>

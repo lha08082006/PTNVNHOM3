@@ -26,16 +26,16 @@ insert into movies (id, title, short_title, age, meta, poster, format, badge, du
 on conflict (id) do nothing;
 
 insert into combos (id, name, price, description, image, badge, active, sort) values
-  ('solo-snack', 'Combo Solo Snack', 85000, '01 bắp ngọt lớn + 01 nước ngọt lớn + 01 snack.', 'images/combos/combo-solo-snack.svg', null, true, 2),
-  ('twin', 'Combo Bắp Hai Vị', 79000, '01 bắp lớn nửa phô mai nửa caramel + 01 nước ngọt lớn.', 'images/combos/combo-twin.svg', 'Mới', true, 1),
-  ('twin-couple', 'Combo Bắp Hai Vị Đôi', 99000, '01 bắp lớn nửa phô mai nửa caramel + 02 nước ngọt lớn. Hợp cho 2 người.', 'images/combos/combo-twin-couple.svg', 'Mới', true, 4),
-  ('couple-snack', 'Combo Couple Snack', 105000, '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn + 01 snack.', 'images/combos/combo-couple-snack.svg', null, true, 5),
-  ('corn-sweet', 'Bắp Rang Vị Ngọt', 55000, '01 bắp ngọt lớn.', 'images/combos/corn-sweet.svg', null, true, 8),
-  ('corn-cheese', 'Bắp Rang Phô Mai', 65000, '01 bắp phô mai lớn.', 'images/combos/corn-cheese.svg', null, true, 9),
-  ('corn-caramel', 'Bắp Rang Caramel', 65000, '01 bắp caramel lớn.', 'images/combos/corn-caramel.svg', null, true, 10),
-  ('drink-soda', 'Nước Ngọt Lớn', 35000, '01 ly nước ngọt lớn (Coca / Sprite / Fanta).', 'images/combos/drink-soda.svg', null, true, 11),
-  ('drink-water', 'Nước Suối', 15000, '01 chai nước suối.', 'images/combos/drink-water.svg', null, true, 12),
-  ('snack', 'Snack Khoai Tây', 20000, '01 gói snack khoai tây.', 'images/combos/snack-potato.svg', null, true, 13)
+  ('solo-snack', 'Combo Solo Snack', 85000, '01 bắp ngọt lớn + 01 nước ngọt lớn + 01 snack.', 'images/combos/combo-solo-snack.webp', null, true, 2),
+  ('twin', 'Combo Bắp Hai Vị', 79000, '01 bắp lớn nửa phô mai nửa caramel + 01 nước ngọt lớn.', 'images/combos/combo-twin.webp', 'Mới', true, 1),
+  ('twin-couple', 'Combo Bắp Hai Vị Đôi', 99000, '01 bắp lớn nửa phô mai nửa caramel + 02 nước ngọt lớn. Hợp cho 2 người.', 'images/combos/combo-twin-couple.webp', 'Mới', true, 4),
+  ('couple-snack', 'Combo Couple Snack', 105000, '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn + 01 snack.', 'images/combos/combo-couple-snack.webp', null, true, 5),
+  ('corn-sweet', 'Bắp Rang Vị Ngọt', 55000, '01 bắp ngọt lớn.', 'images/combos/corn-sweet.webp', null, true, 8),
+  ('corn-cheese', 'Bắp Rang Phô Mai', 65000, '01 bắp phô mai lớn.', 'images/combos/corn-cheese.webp', null, true, 9),
+  ('corn-caramel', 'Bắp Rang Caramel', 65000, '01 bắp caramel lớn.', 'images/combos/corn-caramel.webp', null, true, 10),
+  ('drink-soda', 'Nước Ngọt Lớn', 35000, '01 ly nước ngọt lớn (Coca / Sprite / Fanta).', 'images/combos/drink-soda.webp', null, true, 11),
+  ('drink-water', 'Nước Suối', 15000, '01 chai nước suối.', 'images/combos/drink-water.webp', null, true, 12),
+  ('snack', 'Snack Khoai Tây', 20000, '01 gói snack khoai tây.', 'images/combos/snack-potato.webp', null, true, 13)
 on conflict do nothing;
 
 -- Thứ tự thực đơn: combo trước, món lẻ sau
