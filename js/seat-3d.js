@@ -239,7 +239,7 @@ void main(){
         size -= 6;
       } while ((lines.length > 3 || lines.some((t) => g.measureText(t).width > w)) && size > 26);
       g.shadowColor = rgb('--beta-ink', 0.8); g.shadowBlur = 18;
-      lines.forEach((t, i) => g.fillText(t, x, H / 2 + (i - (lines.length - 1) / 2) * (size + 6) * 1.12));
+      lines.forEach((t, i) => g.fillText(t, x, H / 2 + (i - (lines.length - 1) / 2) * (size + 6) * 1.2));
       g.shadowBlur = 0;
     };
     return new Promise((done) => {
