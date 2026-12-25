@@ -293,11 +293,14 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
     });
 
     // ===== Đợt 8 + 9: điện thoại – menu ☰, tìm rạp không dấu, trang Rạp; Mua vé nhanh 4 bước =====
-    await step('Điện thoại: mở menu ☰, tìm "my dinh" ra Beta Mỹ Đình, mở trang rạp có suất chiếu', async () => {
-      const m = await browser.newPage();
+    await step('Điện thoại: mở menu ☰, tìm "my dinh" ra Beta Mỹ Đình (máy chủ báo bận một lần thì tự tải lại), mở trang rạp có suất chiếu', async () => {
+      const m = await browser.newPage(); let busy = false;
       await m.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
       await m.setRequestInterception(true);
-      m.on('request', r => EXTERNAL.test(r.url()) ? r.abort() : r.continue());
+      m.on('request', r => {
+        if (busy && /action=cinemas$/.test(r.url())) { busy = false; return r.respond({ status: 429, contentType: 'application/json', body: '{"ok":false}' }); }
+        return EXTERNAL.test(r.url()) ? r.abort() : r.continue();
+      });
       m.on('pageerror', e => errors.push(e.message));
       await m.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       await m.waitForSelector('.hdr-burger', { visible: true });
@@ -307,35 +310,39 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(items.includes('rap.html') && items.includes('schedule.html'), 'Menu thiếu mục: ' + items.join(','));
       await m.keyboard.press('Escape');
       await m.waitForFunction(() => !document.body.classList.contains('drawer-open'));
+      await m.evaluate(() => sessionStorage.clear()); busy = true;   // quên danh sách rạp đã nhớ để phải hỏi máy chủ
       await m.$eval('.hdr-search', el => el.click());
       await m.waitForSelector('#ss-q', { visible: true });
       await m.type('#ss-q', 'my dinh');
       expect(await m.$eval('#ss-q', el => el.value) === 'my dinh', 'Ô tìm kiếm làm mất chữ khi khách gõ ngay sau khi mở');
-      await m.waitForFunction(() => /Mỹ Đình/.test(document.getElementById('ss-list').innerText), { timeout: 8000 });
+      expect(!busy, 'Ô tìm kiếm chưa hỏi danh sách rạp');
+      const stuck = (at) => async (e) => { throw new Error(at + ': ' + e.message + ' – ' + await m.evaluate(() => [location.href, 'con trỏ ở ' + ((document.activeElement || {}).id || (document.activeElement || {}).className), ((document.getElementById('ss-list') || {}).innerText || '').slice(0, 160)].join(' | '))); };
+      await m.waitForFunction(() => /Mỹ Đình/.test(document.getElementById('ss-list').innerText), { timeout: 8000 }).catch(stuck('chờ kết quả tìm'));
       await m.keyboard.press('Enter');
-      await m.waitForFunction(() => /rap\.html\?id=beta-my-dinh/.test(location.href), { timeout: 8000 });
+      await m.waitForFunction(() => /rap\.html\?id=beta-my-dinh/.test(location.href), { timeout: 8000 }).catch(stuck('bấm Enter mở trang rạp'));
       await m.waitForFunction(() => document.querySelectorAll('#rd-shows .rd-times a').length > 0, { timeout: 10000 });
       const over = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(over <= 2, 'Trang rạp tràn ngang ' + over + 'px');
       await m.close();
     });
 
-    await step('Trang chủ: Mua vé nhanh Phim → Rạp → Ngày → Suất vào thẳng trang chọn ghế', async () => {
+    await step('Trang chủ: một ô chọn rạp ở đầu trang, đổi rạp thì lịch và khung mua vé đổi theo; Mua vé nhanh Phim → Ngày → Suất vào thẳng trang chọn ghế', async () => {
       await p.bringToFront(); // tab nền không chạy requestAnimationFrame -> waitForFunction treo
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       await p.waitForFunction(() => document.querySelectorAll('#qb-movie option[value]:not([value=""])').length > 0, { timeout: 8000 });
       // Giờ chiếu hôm nay theo rạp đang chọn, dẫn thẳng tới sơ đồ ghế; đổi rạp thì giờ và khung mua vé cùng đổi
       await p.waitForSelector('#timeline a[href^="seats.html?showtime="]', { timeout: 8000 });
-      const other = await p.$$eval('#mv-cinema option', os => os.map(o => o.value).find(v => v !== document.getElementById('mv-cinema').value));
-      await p.select('#mv-cinema', other);
-      await p.waitForFunction((id) => document.getElementById('qb-cinema').value === id && !document.querySelector('#timeline.wait') && document.querySelector('#timeline a[href^="seats.html?showtime="]'), { timeout: 8000 }, other);
+      const TOP = 'select.cinema-select-official';
+      const pickers = await p.$$eval('select', ss => ss.filter(s => [...s.options].some(o => o.value === 'beta-my-dinh')).map(s => s.className));
+      expect(pickers.length === 1 && /cinema-select-official/.test(pickers[0]), 'Trang chủ phải có đúng một ô chọn rạp, ở đầu trang: ' + pickers.join(' | '));
+      const [other, otherName] = await p.$eval(TOP, s => { const o = [...s.options].find(x => x.value !== s.value); return [o.value, o.textContent.replace(/ \(.*/, '')]; });
+      await p.select(TOP, other);
+      expect(/\/home/.test(p.url()), 'Đổi rạp ở trang chủ không được rời trang: ' + p.url());
+      await p.waitForFunction((name) => [...document.querySelectorAll('.at-cinema')].every(x => x.textContent === name) && !document.querySelector('#timeline.wait') && document.querySelector('#timeline a[href^="seats.html?showtime="]'), { timeout: 8000 }, otherName);
       const own = await p.evaluate(async (id) => { const r = await (await fetch('/api/catalog?action=showtimes&days=7&cinema=' + id)).json(); const ids = new Set(r.showtimes.map(s => s.id)); return [...document.querySelectorAll('#timeline a[href^="seats.html?showtime="]')].every(a => ids.has(new URL(a.href).searchParams.get('showtime'))); }, other);
       expect(own, 'Giờ chiếu trên trang chủ không thuộc rạp vừa chọn');
       await p.select('#qb-movie', 'suzume');
-      const qbState = () => p.evaluate(() => ['qb-movie', 'qb-cinema', 'qb-date', 'qb-time'].map(id => { const e = document.getElementById(id); return id + '=' + e.value + (e.disabled ? '(khóa)' : '') + '[' + e.options.length + ': ' + (e.options[0] || {}).textContent + ']'; }).join(' '));
-      await p.waitForFunction(() => !document.getElementById('qb-cinema').disabled && document.querySelectorAll('#qb-cinema option').length > 1, { timeout: 8000 }).catch(async (e) => { throw new Error(e.message + ' – ' + await qbState()); });
-      const cin = await p.$$eval('#qb-cinema option', os => os.map(o => o.value).find(Boolean));
-      await p.select('#qb-cinema', cin);
+      const qbState = () => p.evaluate(() => ['qb-movie', 'qb-date', 'qb-time'].map(id => { const e = document.getElementById(id); return id + '=' + e.value + (e.disabled ? '(khóa)' : '') + '[' + e.options.length + ': ' + (e.options[0] || {}).textContent + ']'; }).join(' '));
       await p.waitForFunction(() => [...document.querySelectorAll('#qb-time option')].some(o => o.value && !o.disabled), { timeout: 8000 }).catch(async (e) => { throw new Error('suất: ' + e.message + ' – ' + await qbState()); });
       const t = await p.$$eval('#qb-time option', os => (os.find(o => o.value && !o.disabled) || {}).value);
       expect(t, 'Không có suất còn ghế');

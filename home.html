@@ -54,8 +54,9 @@
     /* ---- Mua vé nhanh: một dải liền dưới mặt tiền ---- */
     .quick-buy { background: var(--beta-navy-dark); color: var(--white); }
     .qb-toggle { display: none; }
-    .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.35fr 1.1fr 1.15fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
+    .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.1fr 1.4fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
     .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-lg)/1.2 var(--font-display); }
+    .qb-name small { display: block; margin-top: 3px; font: 400 var(--fs-sm)/1.4 var(--font-main); }
     .qb-fields label { display: block; margin-bottom: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
     .qb-fields .form-input { border-color: transparent; }
     .qb-fields select.need { box-shadow: 0 0 0 3px var(--beta-gold); }
@@ -76,10 +77,10 @@
 
     /* ---- Lịch hôm nay: phim xếp hàng, giờ xếp cột, mỗi cuống vé dài đúng thời lượng phim ---- */
     .today { padding-top: 56px; }
-    .today-pick { position: relative; display: flex; align-items: center; min-width: 0; }
-    .today-pick select { max-width: 100%; min-height: 48px; padding: 0 40px 0 0; border: 0; border-bottom: 3px solid var(--beta-navy); border-radius: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' fill='none' stroke='%23005198' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center; color: var(--beta-navy); font: 700 var(--fs-2xl)/1.2 var(--font-display); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
     .today-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; margin-bottom: 22px; }
-    .today-head h2 { color: var(--slate-900); font: 700 var(--fs-2xl)/1.2 var(--font-display); padding-bottom: 7px; }
+    .today-head h2 { color: var(--slate-900); font: 700 var(--fs-2xl)/1.2 var(--font-display); }
+    .today-head .at-cinema { display: inline-block; color: var(--beta-navy); }
+    .today-head > a { margin-left: auto; }
     .today-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
     .tl { --h: 1; position: relative; min-height: 420px; }
     .tl-hours, .tl-row { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
@@ -141,11 +142,6 @@
     #home-posts .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
     @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } .tl-list { display: none; } }
-    @media (max-width: 1180px) and (min-width: 901px) {
-      .qb-name { display: none; }
-      .qb-fields { grid-template-columns: 1.5fr 1.2fr 1.1fr 1.3fr auto; }
-      .qb-hint { grid-column: 1 / -1; }
-    }
     @media (max-width: 900px) {
       .movie-tab-btn { font-size: var(--fs-xl); }
 
@@ -157,14 +153,12 @@
       .qb-toggle[aria-expanded="true"] > :last-child { transform: rotate(180deg); }
       .qb-name { display: none; }
       .qb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 18px; }
-      .qb-fields > :nth-child(2), .qb-fields > :nth-child(5), .qb-fields .btn, .qb-hint { grid-column: 1 / -1; }
+      .qb-fields > :nth-child(2), .qb-fields .btn, .qb-hint { grid-column: 1 / -1; }
       .quick-buy:not(.open) .qb-fields { display: none; }
 
       .today { padding-top: 36px; }
       .today-head { margin-bottom: 14px; }
-      .today-head h2, .today-pick select { font-size: var(--fs-xl); }
-      .today-pick { flex: 1 1 100%; }
-      .today-pick select { width: 100%; }
+      .today-head h2 { font-size: var(--fs-xl); }
       .today-head > a { display: none; }
       .tl-board, .tl.wait .tl-hours { display: none; }
       .tl.wait .tl-row { min-height: 76px; background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 100% 56px no-repeat; }
@@ -251,11 +245,10 @@
 
     <section class="quick-buy" id="quick-buy" aria-labelledby="qb-title">
       <div class="container">
-        <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small>Chọn suất, tới thẳng sơ đồ ghế</small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
+        <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small class="at-cinema"></small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
         <div class="qb-fields" id="qb-fields">
-          <h2 class="qb-name" id="qb-title">Mua vé nhanh</h2>
+          <h2 class="qb-name" id="qb-title">Mua vé nhanh<small class="at-cinema"></small></h2>
           <div><label for="qb-movie">Phim</label><select class="form-input" id="qb-movie"><option value="">Đang tải…</option></select></div>
-          <div><label for="qb-cinema">Rạp</label><select class="form-input" id="qb-cinema" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-date">Ngày</label><select class="form-input" id="qb-date" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-time">Suất chiếu</label><select class="form-input" id="qb-time" disabled><option value="">Chọn phim trước</option></select></div>
           <button type="button" class="btn btn-primary" id="qb-go">Chọn ghế</button>
@@ -270,8 +263,7 @@
     <!-- Lịch trong ngày của rạp đang chọn (js/home.js điền). Máy tính: bảng theo giờ. Điện thoại: danh sách theo giờ -->
     <section class="container today" id="today" aria-labelledby="today-title">
       <div class="today-head">
-        <h2 id="today-title">Hôm nay ở</h2>
-        <label class="today-pick"><span class="sr-only">Giờ chiếu tại rạp</span><select id="mv-cinema"><option>Đang tải rạp…</option></select></label>
+        <h2><span id="today-title">Hôm nay ở</span> <span class="at-cinema"></span></h2>
         <a href="schedule.html">Xem lịch các ngày khác</a>
       </div>
       <div class="tl wait" id="timeline"><div class="tl-hours"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div></div>
