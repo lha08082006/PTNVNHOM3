@@ -384,13 +384,14 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       expect(r.bank === '' && !r.agree && r.name === '' && num(r.amount) === x.total, 'Biểu mẫu nhận tiền chọn sẵn thay khách: ' + JSON.stringify(r));
       await p.goto(B + '/underpay.html?order=BC0000000001', { waitUntil: 'networkidle2' });
       await p.waitForFunction(() => /Chưa mở được đơn này/.test(document.querySelector('main').textContent), { timeout: 8000 });
-      // Bước chọn suất: ngày nào trên dải cũng có suất, bấm ô suất mới mở nút Chọn ghế
+      // Bước chọn suất: ngày nào trên dải cũng có suất, bấm ô suất là sang thẳng bước Ghế, không có thẻ tóm tắt
       await p.goto(B + '/booking.html?movie=' + x.movie, { waitUntil: 'networkidle2' });
-      await p.waitForSelector('#showtime-groups button.slot', { timeout: 8000 });
+      await p.waitForSelector('#showtime-groups a.slot', { timeout: 8000 });
       await p.$eval('#date-selector .day-btn:last-child', el => el.click());
-      await p.waitForFunction(() => document.querySelector('#date-selector .day-btn:last-child').getAttribute('aria-pressed') === 'true' && document.querySelector('#showtime-groups button.slot'), { timeout: 8000 });
-      await p.$eval('#showtime-groups button.slot', el => el.click());
-      expect(await p.evaluate(() => /seats\.html\?showtime=/.test(document.getElementById('btn-submit-seats').href) && document.querySelector('#showtime-groups .slot').getAttribute('aria-pressed') === 'true'), 'Chọn suất không mở nút Chọn ghế');
+      await p.waitForFunction(() => document.querySelector('#date-selector .day-btn:last-child').getAttribute('aria-pressed') === 'true' && document.querySelector('#showtime-groups a.slot'), { timeout: 8000 });
+      expect(await p.evaluate(() => !document.getElementById('btn-submit-seats') && !/\d đ/.test(document.getElementById('showtime-groups').textContent)), 'Bước chọn suất còn thẻ tóm tắt hoặc còn ghi giá');
+      await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.$eval('#showtime-groups a.slot', el => el.click())]);
+      expect(/\/seats(\.html)?\?showtime=/.test(p.url()), 'Bấm suất không sang bước Ghế: ' + p.url());
     });
 
     // ===== Đợt 10: Quản lý sửa phim + thêm banner trong admin -> trang chủ hiện đúng =====

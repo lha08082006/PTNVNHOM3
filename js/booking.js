@@ -7,10 +7,8 @@ let cinemaId = params.get('cinema') || '';
 let CINEMAS = [];
 let today = '';
 let selectedDate = '';
-let selected = null;
 
 const addDays = (date, n) => { const [y, m, d] = date.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
-const cinemaName = () => (CINEMAS.find(c => c.id === cinemaId) || {}).name || '';
 
 function renderMovie(m) {
   document.getElementById('detail-movie-title').textContent = m.shortTitle || m.title;
@@ -20,10 +18,9 @@ function renderMovie(m) {
   document.getElementById('bk-bg').style.backgroundImage = 'url("' + String(m.poster).replace(/["\\\n]/g, '') + '")';
   const show = (id, html) => { const el = document.getElementById(id); el.innerHTML = html; el.hidden = !html; };
   show('bk-syn', esc(m.synopsis));
-  show('bk-facts', [['Đạo diễn', m.director], ['Diễn viên', m.cast]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''));
+  show('bk-facts', [['Đạo diễn', m.director], ['Diễn viên', m.cast], ['Phân loại', m.age_note]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''));
   show('bk-more', (m.trailer ? `<button type="button" class="btn" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}"><i class="ph-play" aria-hidden="true"></i> Xem trailer</button>` : '')
     + `<a class="btn" href="phim/${encodeURIComponent(movieKey)}">Chi tiết phim</a>`);
-  document.getElementById('summary-movie').textContent = m.shortTitle || m.title;
   Pay.flowHead({ back: '/phim/' + encodeURIComponent(movieKey) });
 }
 
@@ -45,35 +42,9 @@ function renderNext(n) {
   box.innerHTML = `<span>Ngày này còn ít suất. Ngày ${label} có ${showsOn(next)} suất để chọn.</span><button type="button" class="btn" data-on-click="pickDay('${next}')">Xem ngày ${label}</button>`;
 }
 
-function updateSummary() {
-  document.getElementById('summary-cinema').textContent = cinemaName();
-  const btn = document.getElementById('btn-submit-seats');
-  if (selected) {
-    document.getElementById('summary-showtime').textContent = selected.date_label + ' · ' + selected.time;
-    document.getElementById('summary-end').textContent = selected.end_time || '—';
-    document.getElementById('summary-format').textContent = selected.format;
-    document.getElementById('summary-available-count').textContent = selected.seats_free;
-    document.getElementById('summary-price').textContent = selected.prices && selected.prices.standard ? 'từ ' + Pay.vnd(selected.prices.standard) : '—';
-    btn.href = 'seats.html?showtime=' + encodeURIComponent(selected.id);
-    btn.removeAttribute('aria-disabled');
-    btn.textContent = 'Chọn ghế';
-  } else {
-    document.getElementById('summary-showtime').textContent = 'Chưa chọn suất';
-    document.getElementById('summary-end').textContent = '—';
-    document.getElementById('summary-format').textContent = '—';
-    document.getElementById('summary-available-count').textContent = '—';
-    document.getElementById('summary-price').textContent = '—';
-    btn.removeAttribute('href');
-    btn.setAttribute('aria-disabled', 'true');
-    btn.textContent = 'Chọn suất chiếu trước';
-  }
-}
-
 async function loadShowtimes() {
   const box = document.getElementById('showtime-groups');
   box.innerHTML = Pay.skel('slots', 6, 'Đang tải suất chiếu…');
-  selected = null;
-  updateSummary();
   document.getElementById('bk-next').hidden = true;
   try {
     const r = await Pay.catalog('showtimes', { movie: movieKey, cinema: cinemaId, date: selectedDate });
@@ -81,17 +52,10 @@ async function loadShowtimes() {
     if (!r.showtimes.length) { box.innerHTML = '<p class="m">Rạp chưa có suất chiếu phim này trong ngày đã chọn. Vui lòng chọn ngày hoặc rạp khác.</p>'; return; }
     const byFormat = {};
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots">${Pay.slots(list, true, true)}</div></div>`).join('');
-    window.__showtimes = r.showtimes;
+    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots">${Pay.slots(list, true)}</div></div>`).join('');
   } catch (e) {
     box.innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được suất chiếu (${esc(e.message)}).</p>`;
   }
-}
-
-function pickShowtime(id) {
-  selected = (window.__showtimes || []).find(s => s.id === id) || null;
-  document.querySelectorAll('#showtime-groups .slot[data-id]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-  updateSummary();
 }
 
 (async function init() {
@@ -109,7 +73,6 @@ function pickShowtime(id) {
     if (!params.get('cinema') && CINEMAS[0] && fav.includes(CINEMAS[0].id)) cinemaId = CINEMAS[0].id;
     if (!CINEMAS.length) {
       document.getElementById('showtime-groups').innerHTML = '<p class="m">Phim chưa có lịch chiếu sắp tới. Lịch được mở bán dần, bạn quay lại sau nhé.</p>';
-      updateSummary();
       return;
     }
     if (!CINEMAS.some(c => c.id === cinemaId)) cinemaId = CINEMAS[0] ? CINEMAS[0].id : '';

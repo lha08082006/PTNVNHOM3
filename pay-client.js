@@ -359,14 +359,12 @@ const Pay = {
   partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
   // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
-  // pick = true: ô là nút bấm, chưa rời trang (bước Chọn suất). Trang tự khai báo hàm pickShowtime(mã suất)
-  pickSlot(id) { window.pickShowtime(id); },
-  // lite: ô chỉ ghi giờ chiếu và số ghế trống (trang Chọn suất, lha yêu cầu 25/12/2026); giờ hết và giá nằm ở thẻ Tóm tắt
-  slots(list, pick, lite) {
+  // lite: ô chỉ ghi giờ chiếu và số ghế trống (trang Chọn suất, lha yêu cầu 25/12/2026); giá từng loại ghế xem ở bước Ghế
+  slots(list, lite) {
     const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
-    return list.map((s) => Pay.slot(s, !lite && (pick ? true : p.size > 1), pick, lite)).join("");
+    return list.map((s) => Pay.slot(s, !lite && p.size > 1, lite)).join("");
   },
-  slot(st, showPrice, pick, lite) {
+  slot(st, showPrice, lite) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const time = `<b>${e(st.time)}</b>${st.end_time && !lite ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
     if (st.seats_free <= 0) return `<span class="slot off${lite ? " lite" : ""}">${time}<span>Hết vé</span></span>`;
@@ -374,8 +372,7 @@ const Pay = {
     const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
     const cls = `class="slot${low ? " low" : ""}${lite ? " lite" : ""}" title="${e(tip)}"`;
     const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
-    return pick ? `<button type="button" ${cls} data-id="${e(st.id)}" aria-pressed="false" data-on-click="Pay.pickSlot('${e(st.id)}')">${body}</button>`
-      : `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
+    return `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
   comboQty(k, step) { window.updateQty(k, step); },
