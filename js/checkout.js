@@ -1,6 +1,6 @@
 // js/checkout.js - mã của checkout.html (tách khỏi <script> inline: CSP không cho chạy script viết thẳng trong HTML)
 // Giá combo / ghế / voucher lấy từ catalog.js – cùng nguồn với máy chủ khi tạo đơn.
-// Bắp nước chọn ở bước trước (combo.html), trang này chỉ hiện lại; số lượng nằm trong địa chỉ trang.
+// Bắp nước chọn ở bước trước (combo.html) hoặc thêm ở mục gợi ý của trang này; số lượng nằm trong địa chỉ trang.
 const COMBOS = {};
 let voucherCode = null;
 let SHOWTIME = null; // suất chiếu thật (database)
@@ -40,22 +40,57 @@ function parseParams() {
   Pay.setAge(document.getElementById('summary-movie-age'), movie.age);
   if (movie.age && movie.age !== 'P') document.getElementById('terms-age-label').textContent = ' (' + movie.age + ')';
   document.getElementById('summary-movie-poster').src = movie.poster;
+  Pay.backdrop(movie.poster);
   document.getElementById('summary-cinema-hall').textContent = [SHOWTIME.cinema, SHOWTIME.room].filter(Boolean).join(' · ');
-  document.getElementById('summary-showtime').textContent = SHOWTIME.date_label + ' · ' + SHOWTIME.time;
-  document.getElementById('summary-format').textContent = SHOWTIME.format || '';
+  document.getElementById('summary-time').textContent = SHOWTIME.time;
+  document.getElementById('summary-date').textContent = SHOWTIME.date_label;
+  document.getElementById('summary-seats').textContent = selectedSeatsStr.split(',').map(s => s.trim()).filter(Boolean).join(', ');
+  document.getElementById('summary-format').textContent = SHOWTIME.format || '2D';
+  document.getElementById('summary-cells').hidden = false;
 
   // Ghế
   document.getElementById('summary-seat-label').textContent = seatLabel;
   document.getElementById('summary-seat-amount').textContent = Pay.vnd(baseSeatPrice);
 
-  // Các bước đã qua và nút sửa bắp nước giữ nguyên ghế, loại vé, món đã chọn
+  pickMore();
+  syncLinks();
+  calcTotal();
+}
+
+// Các bước đã qua, nút sửa bắp nước và địa chỉ trang giữ đúng ghế, loại vé, món đang chọn
+function syncLinks() {
   const qty = Object.fromEntries(Object.entries(COMBOS).filter(([, c]) => c.qty).map(([k, c]) => [k, c.qty]));
   const url = Pay.flowUrls(SHOWTIME, { seats: selectedSeatsStr, types: typeCounts, combos: qty });
   Pay.flowHead({ back: url.combo, steps: [url.booking, url.seats, url.combo] });
-  const edit = document.getElementById('btn-edit-combos');
-  edit.href = url.combo;
-  edit.textContent = Object.keys(qty).length ? 'Sửa bắp nước' : 'Thêm bắp nước';
+  document.getElementById('btn-edit-combos').href = url.combo;
+  history.replaceState(null, '', url.checkout);
+}
 
+// Gợi ý hai món đang bán mà khách chưa chọn, hợp với số người xem; Quản lý đổi thực đơn thì lấy món đang bán khác
+let MORE = [];
+function pickMore() {
+  const people = selectedSeatsStr.split(',').filter(Boolean).reduce((n, id) => n + (id.includes('-') ? 2 : 1), 0);
+  const fit = { 1: ['solo', 'sausage'], 2: ['couple', 'sausage'], 3: ['party', 'couple'] }[people] || ['family', 'party'];
+  MORE = [...new Set([...fit, ...Object.keys(COMBOS)])].filter(k => COMBOS[k] && !COMBOS[k].qty).slice(0, 4);
+  renderMore();
+}
+function renderMore(focus) {
+  const e = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  document.getElementById('more-combos').hidden = !MORE.length;
+  document.getElementById('more-list').innerHTML = MORE.map(k => {
+    const c = COMBOS[k], name = e(c.name), act = (d) => `data-on-click="addCombo('${e(k)}', ${d})"`;
+    return `<li data-k="${e(k)}"><img src="${e(c.img)}" alt="" width="92" height="92" data-fallback="images/combos/combo-solo.svg"><div><b>${name}</b><span class="m">${e(c.desc || '')}</span>
+      <div class="co-buy"><strong>${Pay.vnd(c.price)}</strong>${c.qty
+    ? `<span class="qty" role="group" aria-label="Số lượng ${name}"><button type="button" class="qty-btn" aria-label="Bớt ${name}" ${act(-1)}>−</button><b aria-live="polite">${c.qty}</b><button type="button" class="qty-btn" aria-label="Thêm ${name}" ${act(1)}>+</button></span>`
+    : `<button type="button" class="btn" aria-label="Thêm ${name}" ${act(1)}>Thêm</button>`}</div></div></li>`;
+  }).join('');
+  if (focus) { const b = document.querySelector(`#more-list li[data-k="${focus}"] button:last-of-type`); if (b) b.focus({ preventScroll: true }); }
+}
+function addCombo(k, d) {
+  if (!COMBOS[k]) return;
+  COMBOS[k].qty = Math.max(0, Math.min(BetaCatalog.MAX_COMBO_QTY, COMBOS[k].qty + d));
+  renderMore(k);
+  syncLinks();
   calcTotal();
 }
 
@@ -138,7 +173,7 @@ function calcTotal() {
   document.getElementById('summary-points-row').hidden = !pointsUsed;
   document.getElementById('summary-points-amount').textContent = '-' + Pay.vnd(pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE) + ' (' + pointsUsed.toLocaleString('vi-VN') + ' điểm)';
   const finalTotal = Math.max(0, afterVoucher - pointsUsed * BetaCatalog.LOYALTY.POINT_VALUE);
-  document.getElementById('summary-total-amount').textContent = Pay.vnd(finalTotal);
+  Pay.setPrice(document.getElementById('summary-total-amount'), finalTotal);
   return finalTotal;
 }
 

@@ -64,12 +64,43 @@
     t.focus({ preventScroll: true });
   });
 
+  // Mép kính bẻ cong hình nền như thấu kính. Chỉ Chromium nhận bộ lọc SVG trong backdrop-filter; Safari, Firefox dùng kính mờ thường
+  function liquidGlass(el) {
+    if (!window.ResizeObserver || !(navigator.userAgentData || /Chrome\//.test(navigator.userAgent))) return;
+    let was = '';
+    const draw = () => {
+      const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+      if (!w || !h || was === w + 'x' + h) return;
+      was = w + 'x' + h;
+      // Bản đồ lệch hình tính ở nửa độ phân giải: kênh R lệch ngang, G lệch dọc, 128 là đứng yên
+      const cw = Math.ceil(w / 2), ch = Math.ceil(h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) / 2 || 0, cw / 2, ch / 2), rim = 22;
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d'), px = g.createImageData(cw, ch), d = px.data;
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const qx = Math.abs(x + 0.5 - cw / 2) - (cw / 2 - r), qy = Math.abs(y + 0.5 - ch / 2) - (ch / 2 - r);
+        const ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy);
+        const depth = r - len - Math.min(Math.max(qx, qy), 0);   // khoảng cách từ điểm này vào tới mép kính
+        let nx = 0, ny = 0;
+        if (len > 0) { nx = ox / len; ny = oy / len; } else if (qx > qy) nx = 1; else ny = 1;
+        const bend = Math.pow(Math.max(0, 1 - depth / rim), 2) * 127, i = (y * cw + x) * 4;
+        d[i] = 128 - Math.sign(x + 0.5 - cw / 2) * nx * bend; d[i + 1] = 128 - Math.sign(y + 0.5 - ch / 2) * ny * bend; d[i + 2] = 128; d[i + 3] = 255;
+      }
+      g.putImageData(px, 0, 0);
+      const map = $('liquid-map');
+      map.setAttribute('href', cv.toDataURL()); map.setAttribute('width', w); map.setAttribute('height', h);
+      el.classList.add('liquid');
+    };
+    new ResizeObserver(draw).observe(el);
+  }
+
   const fmtDate = (d) => d ? d.split('-').reverse().join('/') : '';
   const renderMovie = (m) => {
     document.title = (m.shortTitle || m.title) + ' - Lịch chiếu & đặt vé | Beta Cinemas';
     $('md-title').textContent = m.title;
     const poster = m.poster || 'images/logo.png';
     $('md-poster').src = poster;
+    $('md-bg').innerHTML = `<img src="${esc(poster)}" alt="">`;
+    liquidGlass($('md-card'));
     $('md-poster').alt = 'Poster phim ' + (m.shortTitle || m.title);
     Pay.setAge($('md-age'), m.age);
     if (m.badge) { $('md-format').hidden = false; $('md-format').textContent = m.badge; }
@@ -122,6 +153,7 @@
     const m = movies.find((x) => x.key === key) || (!key && movies[0]);
     if (!m) {
       $('md-title').textContent = 'Không tìm thấy phim';
+      $('md-card').classList.add('none');
       $('md-slots').innerHTML = '<p class="m">Phim không tồn tại hoặc đã ngừng chiếu. <a href="schedule.html">Xem lịch chiếu các phim khác</a>.</p>';
       return;
     }
@@ -133,8 +165,7 @@
     const has = new Set(week.map((s) => s.cinema_id));
     const cinemas = (cn.cinemas || []).filter((c) => has.has(c.id));
     if (!cinemas.length) {
-      $('md-cinema').parentElement.hidden = true;
-      $('md-date').hidden = true;
+      $('md-card').classList.add('noshow');
       $('md-slots').innerHTML = '<p class="m" style="margin-bottom: 12px;">' + (m.status === 'SOON' ? 'Phim sắp khởi chiếu, lịch chiếu sẽ được cập nhật sớm.' : 'Phim chưa có suất chiếu trong 30 ngày tới.') + '</p><div id="md-watch"></div>';
       document.dispatchEvent(new CustomEvent('md:noshow', { detail: m }));
       return;
@@ -145,7 +176,7 @@
     $('md-cinema').onchange = renderDays;
     renderDays();
   } catch (e) {
-    if ($('md-title').textContent === 'Đang tải phim…') $('md-title').textContent = 'Không tải được thông tin phim';
+    if ($('md-title').textContent === 'Đang tải phim…') { $('md-title').textContent = 'Không tải được thông tin phim'; $('md-card').classList.add('none'); }
     $('md-slots').innerHTML = '<p class="m">Không kết nối được máy chủ. <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></p>';
   }
 })();
