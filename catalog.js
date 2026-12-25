@@ -201,9 +201,19 @@
   // Combo bắp nước: tên, mô tả, ảnh dùng chung cho trang Combo, Thanh toán, Giá vé và máy chủ
   const COMBOS = {
     solo:    { name: 'Combo Solo', price: 69000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combos/combo-solo.svg', badge: 'Tiết kiệm' },
+    twin: { name: 'Combo Bắp Hai Vị', price: 79000, desc: '01 bắp lớn nửa phô mai nửa caramel + 01 nước ngọt lớn.', img: 'images/combos/combo-twin.svg', badge: 'Mới' },
+    'solo-snack': { name: 'Combo Solo Snack', price: 85000, desc: '01 bắp ngọt lớn + 01 nước ngọt lớn + 01 snack.', img: 'images/combos/combo-solo-snack.svg' },
     couple:  { name: 'Combo Couple', price: 89000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combos/combo-couple.svg', badge: 'Bán chạy nhất' },
+    'twin-couple': { name: 'Combo Bắp Hai Vị Đôi', price: 99000, desc: '01 bắp lớn nửa phô mai nửa caramel + 02 nước ngọt lớn. Hợp cho 2 người.', img: 'images/combos/combo-twin-couple.svg', badge: 'Mới' },
+    'couple-snack': { name: 'Combo Couple Snack', price: 105000, desc: '01 bắp lớn vị phô mai hoặc caramel + 02 nước ngọt lớn + 01 snack.', img: 'images/combos/combo-couple-snack.svg' },
     party:   { name: 'Combo Party Gold', price: 129000, desc: '02 bắp lớn + 03 nước ngọt lớn + 01 snack. Hợp cho nhóm 3 người.', img: 'images/combos/combo-party.svg' },
     family:  { name: 'Combo Siêu Nhóm (Family)', price: 139000, desc: '02 bắp lớn + 04 nước ngọt lớn. Hợp cho nhóm 4 người hoặc gia đình.', img: 'images/combos/combo-family.svg' },
+    'corn-sweet': { name: 'Bắp Rang Vị Ngọt', price: 55000, desc: '01 bắp ngọt lớn.', img: 'images/combos/corn-sweet.svg' },
+    'corn-cheese': { name: 'Bắp Rang Phô Mai', price: 65000, desc: '01 bắp phô mai lớn.', img: 'images/combos/corn-cheese.svg' },
+    'corn-caramel': { name: 'Bắp Rang Caramel', price: 65000, desc: '01 bắp caramel lớn.', img: 'images/combos/corn-caramel.svg' },
+    'drink-soda': { name: 'Nước Ngọt Lớn', price: 35000, desc: '01 ly nước ngọt lớn (Coca / Sprite / Fanta).', img: 'images/combos/drink-soda.svg' },
+    'drink-water': { name: 'Nước Suối', price: 15000, desc: '01 chai nước suối.', img: 'images/combos/drink-water.svg' },
+    snack: { name: 'Snack Khoai Tây', price: 20000, desc: '01 gói snack khoai tây.', img: 'images/combos/snack-potato.svg' },
     sausage: { name: 'Xúc Xích Nướng Phô Mai', price: 25000, desc: '01 que xúc xích nướng phô mai, sốt mù tạt mật ong.', img: 'images/combos/combo-sausage.svg' }
   };
   // Ảnh dùng chung cũ còn lưu trong database: thay bằng hình riêng của từng món; Quản lý tải ảnh thật lên thì dùng ảnh đó
