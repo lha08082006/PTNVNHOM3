@@ -25,6 +25,9 @@ async function call(name, { method = 'GET', query = {}, body = {}, token, header
 }
 
 const results = [];
+// Suất thử tính theo giờ đang chạy: tránh phút chia hết cho 5 để không trùng suất mẫu (09:30, 12:15…) ở bất kỳ giờ nào
+const offSeed = (ms) => new Date(Math.floor(ms / 60000) % 5 ? ms : ms - 60000);
+
 async function test(name, fn) {
   try { await fn(); results.push(['✓', name]); } catch (e) { results.push(['✗', name + ' → ' + e.message]); }
 }
@@ -411,7 +414,7 @@ async function test(name, fn) {
     assert.strictEqual(mv.status, 200, JSON.stringify(mv.data));
     assert.strictEqual(mv.data.movie.id, 'phim-thu-nghiem');
     // Suất chiếu 25 phút nữa (giờ VN, đã mở soát vé), giá riêng
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 25 * 60000).toISOString());
+    const soon = CatalogDB.vnParts(offSeed(Date.now() + 25 * 60000).toISOString());
     const sc = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time, price_standard: 60000 });
     assert.strictEqual(sc.data.created, 1, JSON.stringify(sc.data));
     const dup = await ql.post({ action: 'showtime_create', movie_id: 'phim-thu-nghiem', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date: soon.date, times: soon.time });
@@ -553,7 +556,7 @@ async function test(name, fn) {
     const CatalogDB = require('../lib/catalog-db');
     const ql = asStaff(await staffLogin('quanly@beta.local'));
     const quay = asStaff(await staffLogin('quay@beta.local'));
-    const soon = CatalogDB.vnParts(new Date(Date.now() + 28 * 60000).toISOString());
+    const soon = CatalogDB.vnParts(offSeed(Date.now() + 28 * 60000).toISOString());
     const mk = await ql.post({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-my-dinh', date: soon.date, times: soon.time, room: 'Phòng 09' });
     assert.strictEqual(mk.data.created, 1, JSON.stringify(mk.data));
     const st = (await call('catalog', { query: { action: 'showtimes', cinema: 'beta-my-dinh', movie: 'suzume', date: soon.date } })).data.showtimes.find(s => s.time === soon.time);
@@ -2088,7 +2091,7 @@ async function test(name, fn) {
   const C12 = require('../lib/catalog-db');
   const as12 = async (who) => { await require('../lib/throttle').reset('s:' + who + '@beta.local'); return asStaff(await staffLogin(who + '@beta.local')); };
   const regis12 = async (n) => (await call('auth', { method: 'POST', headers: { 'x-forwarded-for': '10.12.0.' + n }, query: { action: 'register' }, body: { full_name: 'Khach Muoi Hai', email: `d12${n}@test.vn`, phone: '09120000' + String(n).padStart(2, '0'), password: 'Matkhau2026' } })).data;
-  const show12 = (extra = {}) => S12.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-nha-trang', starts_at: new Date(Date.now() + 26 * 3600e3).toISOString(), format: '2D', room: 'Phòng 21', active: true, ...extra });
+  const show12 = (extra = {}) => S12.insert('showtimes', { movie_id: 'suzume', cinema_id: 'beta-nha-trang', starts_at: offSeed(Date.now() + 26 * 3600e3).toISOString(), format: '2D', room: 'Phòng 21', active: true, ...extra });
   const buy12 = async (token, st, seats, body = {}) => { const r = await call('create-order', { method: 'POST', token, body: { showtime_id: st.id, seats, ...body } }); assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };
   const sim12 = (c, scenario = 'OK', extra = {}) => call('simulate-payment', { method: 'POST', body: { scenario, order_code: c, ...extra } });
   const ok12 = (r) => { assert.strictEqual(r.status, 200, JSON.stringify(r.data)); return r.data; };

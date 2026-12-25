@@ -57,7 +57,8 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.goto(B + '/home.html', { waitUntil: 'networkidle2' });
       const lg = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login', email: 'quanly@beta.local', password: 'beta-admin' }) });
       expect(lg.status === 200, 'Quản lý không đăng nhập được');
-      const soon = new Date(Date.now() + 7 * 3600e3 + 25 * 60000);
+      let ms = Date.now() + 7 * 3600e3 + 25 * 60000; if (Math.floor(ms / 60000) % 5 === 0) ms -= 60000; // tránh trùng suất mẫu (09:30, 12:15…)
+      const soon = new Date(ms);
       const date = soon.toISOString().slice(0, 10), time = soon.toISOString().slice(11, 16);
       const r = await api('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + lg.data.token }, body: JSON.stringify({ action: 'showtime_create', movie_id: 'suzume', cinema_id: 'beta-thanh-xuan', room: 'Phòng thử', date, times: time }) });
       expect(r.status === 200 && r.data.created === 1, 'Không tạo được suất: ' + JSON.stringify(r.data));
