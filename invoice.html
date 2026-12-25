@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
 
   <link rel="stylesheet" href="css/prototype-theme.css">
@@ -29,11 +29,10 @@
     .iv-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 24px; padding-bottom: 18px; border-bottom: 2px solid var(--beta-navy); }
     .iv-head > div:first-child { display: flex; align-items: center; gap: 16px; }
     .iv-head img { height: 44px; }
-    .iv-head h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .iv-head h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
     .iv dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 18px 0; }
     .iv dt { color: var(--slate-600); font-size: var(--fs-xs); }
     .iv dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-    .iv .mono { font-family: monospace; }
     .iv-table { width: 100%; border-collapse: collapse; }
     .iv-table th { padding: 10px 12px; background: var(--slate-100); color: var(--slate-700); font-size: var(--fs-xs); text-align: left; }
     .iv-table td { padding: 11px 12px; border-bottom: 1px solid var(--slate-200); }
@@ -122,8 +121,8 @@
       </header>
 
       <dl>
-        <div><dt>Mã đơn</dt><dd class="mono" id="page-inv-code"></dd></div>
-        <div><dt>Số hóa đơn</dt><dd class="mono"><span id="page-inv-number"></span> · <span id="page-inv-symbol"></span></dd></div>
+        <div><dt>Mã đơn</dt><dd id="page-inv-code"></dd></div>
+        <div><dt>Số hóa đơn</dt><dd><span id="page-inv-number"></span> · <span id="page-inv-symbol"></span></dd></div>
         <div><dt>Khách hàng</dt><dd id="page-inv-customer-name"></dd></div>
         <div><dt>Số điện thoại</dt><dd id="page-inv-customer-phone"></dd></div>
         <div><dt>Email nhận vé</dt><dd id="page-inv-customer-email"></dd></div>
@@ -151,7 +150,7 @@
 
       <!-- Đơn đang hoàn tiền: các bước lấy từ hồ sơ thật (o.refund.steps) -->
       <div class="iv-note" id="page-inv-refund-steps-section" style="display: none;">
-        <b>Tiến trình hoàn tiền</b> <span class="mono" id="page-inv-refund-ref-code"></span>
+        <b>Tiến trình hoàn tiền</b> <span id="page-inv-refund-ref-code"></span>
         <div id="page-inv-refund-steps"></div>
         <a class="link" id="page-inv-refund-link" href="order.html">Theo dõi hồ sơ hoàn tiền</a>
       </div>
@@ -162,7 +161,7 @@
                 <rect x="0" y="0" width="3" height="50"/><rect x="6" y="0" width="2" height="50"/><rect x="11" y="0" width="4" height="50"/><rect x="18" y="0" width="2" height="50"/><rect x="23" y="0" width="5" height="50"/><rect x="31" y="0" width="2" height="50"/><rect x="36" y="0" width="3" height="50"/><rect x="42" y="0" width="4" height="50"/><rect x="49" y="0" width="2" height="50"/><rect x="54" y="0" width="5" height="50"/><rect x="62" y="0" width="3" height="50"/><rect x="68" y="0" width="2" height="50"/><rect x="73" y="0" width="4" height="50"/><rect x="80" y="0" width="3" height="50"/><rect x="86" y="0" width="2" height="50"/><rect x="91" y="0" width="5" height="50"/><rect x="99" y="0" width="2" height="50"/><rect x="104" y="0" width="4" height="50"/><rect x="111" y="0" width="3" height="50"/><rect x="117" y="0" width="2" height="50"/><rect x="122" y="0" width="5" height="50"/><rect x="130" y="0" width="3" height="50"/><rect x="136" y="0" width="2" height="50"/><rect x="141" y="0" width="4" height="50"/><rect x="148" y="0" width="3" height="50"/><rect x="154" y="0" width="2" height="50"/><rect x="159" y="0" width="5" height="50"/><rect x="167" y="0" width="2" height="50"/><rect x="172" y="0" width="4" height="50"/><rect x="179" y="0" width="3" height="50"/><rect x="185" y="0" width="2" height="50"/><rect x="190" y="0" width="5" height="50"/><rect x="198" y="0" width="3" height="50"/><rect x="204" y="0" width="2" height="50"/><rect x="209" y="0" width="4" height="50"/><rect x="216" y="0" width="3" height="50"/><rect x="222" y="0" width="2" height="50"/><rect x="227" y="0" width="5" height="50"/><rect x="235" y="0" width="2" height="50"/><rect x="240" y="0" width="4" height="50"/><rect x="247" y="0" width="3" height="50"/><rect x="253" y="0" width="2" height="50"/><rect x="258" y="0" width="5" height="50"/><rect x="266" y="0" width="3" height="50"/><rect x="272" y="0" width="2" height="50"/><rect x="277" y="0" width="4" height="50"/><rect x="284" y="0" width="3" height="50"/><rect x="290" y="0" width="2" height="50"/><rect x="295" y="0" width="5" height="50"/><rect x="303" y="0" width="2" height="50"/><rect x="308" y="0" width="4" height="50"/><rect x="315" y="0" width="3" height="50"/><rect x="321" y="0" width="2" height="50"/><rect x="326" y="0" width="5" height="50"/><rect x="334" y="0" width="3" height="50"/><rect x="340" y="0" width="2" height="50"/><rect x="345" y="0" width="4" height="50"/><rect x="352" y="0" width="3" height="50"/><rect x="358" y="0" width="2" height="50"/><rect x="363" y="0" width="5" height="50"/><rect x="371" y="0" width="2" height="50"/><rect x="376" y="0" width="4" height="50"/>
               </g>
         </svg>
-        <div id="page-inv-barcode-text" class="mono" style="font-weight: 800; letter-spacing: 2px;"></div>
+        <div id="page-inv-barcode-text" style="font-weight: 800; letter-spacing: 2px;"></div>
         <p class="m">Cần hóa đơn giá trị gia tăng, bạn gửi yêu cầu ở <a class="link" id="page-inv-order-link" href="account.html">trang theo dõi đơn</a>.</p>
       </div>
     </article>

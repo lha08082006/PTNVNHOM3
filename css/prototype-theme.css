@@ -54,9 +54,10 @@
   --seat-double-line: #a82a5b;
   --seat-sold: #dfe6ee;
 
-  /* Chữ: Phudu (chữ biển hiệu) cho tên phim, tên trang, giờ chiếu; Be Vietnam Pro cho mọi thứ còn lại */
+  /* Chữ: cả web chỉ dùng Be Vietnam Pro. --font-display dành cho chữ lớn (tên phim, tên trang, giờ chiếu, giá tiền).
+     Chữ lớn có thể xuống dòng thì giãn dòng từ 1.2: dấu tiếng Việt chồng (Ế, Ộ) thấp hơn mức này sẽ chạm dòng trên */
   --font-main: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Phudu', 'Be Vietnam Pro', 'Arial Narrow', Arial, sans-serif;
+  --font-display: var(--font-main);
   --fs-xs: 12px;
   --fs-sm: 14px;
   --fs-md: 16px;
@@ -225,7 +226,7 @@ button, input, select, textarea { font-family: inherit; }
    ========================================================================== */
 
 /* Chữ biển hiệu: tên phim, tên trang, tên mục, giờ chiếu */
-.display { font-family: var(--font-display); font-weight: 800; line-height: 1.12; }
+.display { font-family: var(--font-display); font-weight: 800; line-height: 1.2; }
 
 /* Nút: cam cho việc chính của màn hình, xanh cho việc thứ hai, nền nhạt cho việc phụ */
 .btn {
@@ -301,8 +302,8 @@ button, input, select, textarea { font-family: inherit; }
 .movie-rank { left: 0; border-radius: 0 var(--radius-sm) 0 0; }
 .movie-rating { right: 0; border-radius: var(--radius-sm) 0 0; }
 .movie-rating i { color: var(--beta-gold); }
-.movie-title-official { margin: 14px 0 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.15 var(--font-display); }
-.movie-title-official a { display: -webkit-box; overflow: hidden; padding-top: 2px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.movie-title-official { margin: 14px 0 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.2 var(--font-display); }
+.movie-title-official a { display: -webkit-box; overflow: hidden; padding-top: 2px; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .movie-title-official a:hover { color: var(--beta-navy); }
 .movie-meta-official { color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
 .movie-meta-official b { display: block; color: var(--beta-navy); }
@@ -361,7 +362,7 @@ h1, h2, h3 { text-wrap: balance; }
 .day-btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .day-btn:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .day-btn span { display: block; margin-bottom: 4px; color: var(--slate-600); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
-.day-btn b { font: 700 var(--fs-xl)/1 var(--font-display); }
+.day-btn b { font: 700 calc(var(--fs-lg) + 2px)/1 var(--font-display); }
 .day-btn:hover { background: var(--beta-blue-line); }
 .day-btn[aria-pressed="true"] { background: var(--beta-navy); color: var(--white); }
 .day-btn[aria-pressed="true"] span { color: var(--white); }
@@ -381,7 +382,7 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .slot::after { content: ''; position: absolute; top: 12px; bottom: 12px; left: calc(var(--cut) - 1px); border-left: 2px dotted currentColor; opacity: 0.35; }
 .slot > * { grid-column: 2; padding-left: 14px; }
-.slot > b { grid-area: auto; position: absolute; inset: 0 auto 0 0; display: grid; width: var(--cut); padding: 0; place-items: center; font: 800 var(--fs-xl)/1 var(--font-display); }
+.slot > b { grid-area: auto; position: absolute; inset: 0 auto 0 0; display: grid; width: var(--cut); padding: 0; place-items: center; font: 800 calc(var(--fs-lg) + 2px)/1 var(--font-display); }
 .slot small, .slot > span { overflow: hidden; padding-right: 8px; text-overflow: ellipsis; color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .slot em { color: var(--beta-navy); font-size: var(--fs-xs); font-style: normal; font-weight: 700; }
 button.slot { font-family: var(--font-main); cursor: pointer; }
@@ -397,13 +398,14 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 @media (max-width: 640px) {
   .slots { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
   .slot { --cut: 68px; }
+  .slot > b { font-size: calc(var(--fs-lg) - 1px); }
   .slot > * { padding-right: 4px; padding-left: 9px; }
 }
 
 /* Khung trang nội dung: tên trang nằm trên mảng xanh liền với đầu trang, nội dung trên nền trắng */
 .page { padding-top: 0; padding-bottom: 72px; }
 .page-title, .page-lead, .page-band { background: var(--beta-navy); box-shadow: 0 0 0 100vmax var(--beta-navy); clip-path: inset(-1px -100vmax 0); color: var(--white); }
-.page-title { padding: 32px 0 36px; font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+.page-title { padding: 32px 0 36px; font: 800 var(--fs-3xl)/1.2 var(--font-display); }
 .page-title:has(+ .page-lead:not([hidden])) { padding-bottom: 10px; }
 .page-lead { margin: 0 0 32px; padding: 0 0 36px; font-size: var(--fs-md); line-height: 1.6; }
 .page-lead::after { content: ''; display: block; max-width: 75ch; }
@@ -427,7 +429,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .page-band .btn-heart[aria-pressed="true"] i { color: var(--beta-gold); }
 .panel { padding: 28px 0; border-top: 1px solid var(--slate-200); }
 :is(.page-title, .page-lead) + .panel, .page-title + [hidden] + .panel { padding-top: 0; border-top: 0; }
-.panel > h2 { margin: 0 0 6px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+.panel > h2 { margin: 0 0 6px; color: var(--slate-900); font: 800 var(--fs-xl)/1.2 var(--font-display); }
 .panel > h2 + .m { max-width: 80ch; margin-bottom: 14px; }
 
 /* Bảng của khách: trên điện thoại mỗi hàng thành một thẻ, tên cột lấy từ data-label (không phải kéo ngang) */
@@ -465,7 +467,7 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .combo-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 14px 0 0; }
 .combo-body h2 { font: 800 var(--fs-lg)/1.2 var(--font-display); color: var(--slate-900); }
 .combo-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: auto; padding-top: 10px; }
-.combo-price { color: var(--slate-900); font: 700 var(--fs-xl)/1.1 var(--font-display); white-space: nowrap; }
+.combo-price { color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); white-space: nowrap; }
 .combo-qty { display: flex; align-items: center; gap: 6px; }
 .combo-qty b { min-width: 28px; text-align: center; font-size: var(--fs-md); }
 .combo-card.on .combo-qty b { color: var(--beta-orange); }
@@ -477,8 +479,9 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
   .combo-img { flex: none; width: 116px; height: 116px; }
   .combo-body { min-height: 116px; padding: 0; }
   .combo-body .m { font-size: var(--fs-xs); }
-  .combo-price { font-size: var(--fs-lg); }
-  .combo-buy { padding-top: 4px; }
+  .combo-price { font-size: calc(var(--fs-md) + 2px); }
+  .combo-buy { gap: 4px 6px; padding-top: 4px; }
+  .combo-qty { gap: 4px; }
 }
 
 /* Thẻ tin / ưu đãi (Pay.postCard()): ảnh ngang hay vuông đều hiện trọn vẹn, chữ trong ảnh không bị cắt */
@@ -521,9 +524,9 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
 .footer-official-bottom { display: flex; align-items: center; gap: 8px 32px; padding-right: 300px; color: var(--slate-200); font-size: var(--fs-xs); }
 
 /* Tên mục trong trang */
-.sec-title { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+.sec-title { color: var(--slate-900); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
 .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; }
-.sec-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+.sec-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
 .sec-head > a { display: inline-flex; align-items: center; min-height: 44px; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 /* Lưới nhiều cột */
@@ -871,9 +874,9 @@ html:has(body.flow) { scroll-padding-bottom: 170px; }
 .flow-logo { flex: none; margin-right: 14px; }
 .flow-logo img { width: auto; height: 42px; }
 .flow-name { flex: 1; min-width: 0; padding: 8px 0; }
-.flow-name h1 { overflow: hidden; padding-top: 2px; font: 800 var(--fs-xl)/1.15 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+.flow-name h1 { overflow: hidden; padding-top: 2px; font: 800 var(--fs-xl)/1.2 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
 .flow-name p { overflow: hidden; min-height: 1.5em; font-size: var(--fs-sm); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
-.flow-clock { flex: none; padding: 7px 10px 5px; border-radius: var(--radius-sm); background: var(--white); color: var(--color-danger); font: 800 var(--fs-xl)/1 var(--font-display); }
+.flow-clock { flex: none; min-width: calc(2.9em + 20px); padding: 6px 10px; text-align: center; border-radius: var(--radius-sm); background: var(--white); color: var(--color-danger); font: 800 var(--fs-xl)/1 var(--font-display); }
 .flow-head .lang-toggle { flex: none; }
 
 /* Bốn bước: bước đang làm là ô trắng nối liền xuống nội dung, như tab hồ sơ */
@@ -929,9 +932,9 @@ body.flow .combo-card .qty-btn:hover { background: var(--beta-navy); }
 .qr-frame { position: relative; width: 232px; height: 232px; padding: 10px; border: 2px solid var(--beta-navy); border-radius: var(--radius-md); background: var(--white); }
 .qr-frame img { width: 100%; height: 100%; object-fit: contain; }
 #qr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; }
-.gw-amount { display: flex; align-items: baseline; gap: 10px; }
-.gw-amount strong { font: 800 var(--fs-2xl)/1.1 var(--font-display); }
-/* Chữ "đ" sau số tiền viết bằng Phudu (Pay.priceHtml()) */
+.gw-amount { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 10px; }
+.gw-amount strong { font: 800 var(--fs-2xl)/1.2 var(--font-display); white-space: nowrap; }
+/* Chữ "đ" sau số tiền cỡ lớn, nhỏ hơn con số (Pay.priceHtml()) */
 .vnd { font: 700 0.72em/1 var(--font-main); }
 .gw-tip { max-width: 340px; font-size: var(--fs-xs); }
 .gw-keep { display: flex; gap: 8px; margin-top: 8px; color: var(--color-warning); font-size: var(--fs-sm); line-height: 1.5; }
@@ -963,17 +966,17 @@ body.flow.cine { isolation: isolate; background: var(--beta-ink); }
 .bill-cells { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 14px 34px; margin-top: 18px; }
 .bill-cells dt { color: var(--slate-600); font-size: var(--fs-xs); }
 .bill-cells dd { color: var(--slate-900); font-weight: 700; line-height: 1.4; }
-.bill-cells .big dd { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+.bill-cells .big dd { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
 .bill-cells > .big:not(:nth-child(3)) dd { white-space: nowrap; }
 .bill-cells > .wide { grid-column: 1 / -1; }
 @media (max-width: 640px) {
   .bill-top, .bill-end { padding: 16px; }
   .bill-top { grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; align-items: start; }
   .bill h2 { font-size: var(--fs-xl); }
-  .bill-cells { grid-column: 1 / -1; gap: 10px 22px; margin-top: 14px; }
+  .bill-cells { grid-column: 1 / -1; gap: 10px 18px; margin-top: 14px; }
   .bill-top > div { display: contents; }
   .bill-top h2 { align-self: center; }
-  .bill-cells .big dd { font-size: var(--fs-xl); }
+  .bill-cells .big dd { font-size: calc(var(--fs-lg) + 2px); }
 }
 
 /* Đơn đang xử lý (Pay.orderCard()): phim, suất, ghế và các dòng tiền thật của đơn */
@@ -1016,10 +1019,10 @@ body.flow .quick-dock-widget { bottom: 190px !important; }
   .flow-name h1:has(+ p:empty), .flow-name:has(p:empty) + .lang-toggle { grid-row: 1 / span 2; align-self: center; }
   .flow-bar > :nth-last-child(2):not(.flow-name) { grid-column: 3; grid-row: 1; }
   .flow-head .lang-toggle { grid-column: 4; grid-row: 1; height: 32px; }
-  .flow-clock { padding: 6px 8px 4px; }
+  .flow-clock { min-width: calc(2.9em + 16px); padding: 5px 8px; }
   .flow-bar { min-height: 60px; }
   .flow-steps { padding-right: 8px; padding-left: 8px; }
-  .flow-name h1, .flow-clock, .flow-total { font-size: var(--fs-lg); }
+  .flow-name h1, .flow-clock { font-size: calc(var(--fs-md) + 2px); }
   .flow-total { font-size: var(--fs-xl); }
   .flow-main { padding-top: 16px; }
   .flow-foot > .container { flex-wrap: wrap; }

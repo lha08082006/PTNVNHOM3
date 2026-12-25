@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
@@ -21,13 +21,13 @@
     .member-card-head { display: flex; align-items: center; gap: 12px; }
     .card-rank-badge { padding: 5px 12px; border-radius: var(--radius-sm); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; }
     .member-card-id { font-size: var(--fs-sm); }
-    .member-card-id span { font-family: monospace; letter-spacing: 1px; }
+    .member-card-id span { letter-spacing: 1px; }
     .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; flex-wrap: wrap; margin-top: 12px; }
-    .member-card-body h1 { font: 800 var(--fs-3xl)/1.02 var(--font-display); overflow-wrap: anywhere; }
+    .member-card-body h1 { font: 800 var(--fs-3xl)/1.2 var(--font-display); overflow-wrap: anywhere; }
     .member-card-body p { margin-top: 8px; font-size: var(--fs-sm); }
     .member-stats { display: flex; gap: 44px; margin: 0; }
     .member-stats dt { font-size: var(--fs-sm); }
-    .member-stats dd { margin: 0; font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; }
+    .member-stats dd { margin: 0; font: 800 var(--fs-2xl)/1.2 var(--font-display); white-space: nowrap; }
     #member-spend { color: var(--beta-gold); }
 
     /* Menu bên trái và khung nội dung */
@@ -37,7 +37,7 @@
     .account-nav-btn i { font-size: var(--fs-lg); }
     .account-nav-btn:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
     .account-nav-btn.active { border-color: var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-navy); color: var(--white); }
-    .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 800 var(--fs-xl)/1.15 var(--font-display); }
+    .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 800 var(--fs-xl)/1.2 var(--font-display); }
     .acc-box + .acc-box { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--slate-200); }
 
     /* Đơn hàng: hàng lọc, thẻ đơn */
@@ -52,11 +52,11 @@
     .oi-main > * { grid-column: 1; }
     /* Giờ chiếu là thứ khách tìm trước tiên trong danh sách vé */
     .oi-when { grid-column: 2; grid-row: 1 / span 3; color: var(--slate-600); font-size: var(--fs-sm); text-align: right; }
-    .oi-when b { display: block; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .oi-when b { display: block; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
     .oi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-    .oi-code { font-family: monospace; font-size: var(--fs-sm); color: var(--slate-600); }
+    .oi-code { font-size: var(--fs-sm); color: var(--slate-600); }
     .oi-top .badge { white-space: normal; }
-    .order-history-item h3 { margin: 8px 0 4px; font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .order-history-item h3 { margin: 8px 0 4px; font: 800 var(--fs-xl)/1.2 var(--font-display); }
     .order-history-item h3 a { color: var(--slate-900); text-decoration: none; }
     /* Cả thẻ mở trang theo dõi đơn; các nút nằm trên lớp này */
     .order-history-item h3 a::after { content: ''; position: absolute; inset: 0; }
@@ -80,7 +80,7 @@
       .member-card-head { flex-wrap: wrap; gap: 6px 10px; }
       .member-card-body h1 { font-size: var(--fs-2xl); }
       .member-stats { width: 100%; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); }
-      .member-stats dd { font-size: var(--fs-xl); }
+      .member-stats dd { font-size: calc(var(--fs-lg) + 1px); }
       .filter-search-box { flex: 1 1 100%; }
       .order-history-item { grid-template-columns: 76px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; }
       .oi-main { display: block; }

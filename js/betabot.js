@@ -211,7 +211,7 @@ function renderReconcileFlow() {
   const defaultTx = currentActiveOrder ? ('FT' + currentActiveOrder.code.replace(/\D/g, '').slice(-8)) : '';
 
   appendBotMessage(`
-        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:var(--beta-navy); font-family:monospace;">#${codeVal}</span>:</strong></p>
+        <p><strong>Nhập thông tin chuyển khoản để đối soát cho đơn <span style="color:var(--beta-navy); ">#${codeVal}</span>:</strong></p>
         <div class="form-subcard" id="form-reconcile-box">
           <label class="chat-field">
             Mã giao dịch ngân hàng (Mã FT... / Mã tham chiếu / Ký hiệu chuẩn chi)
@@ -274,7 +274,7 @@ async function submitReconcile() {
                 </div>
                 <div style="display:flex; justify-content:space-between; font-size:var(--fs-sm); margin-bottom: 8px;">
                   <span style="color:var(--slate-600);">Mã GD ngân hàng:</span>
-                  <strong style="font-family:monospace;">${txid}</strong>
+                  <strong>${txid}</strong>
                 </div>
                 <a href="${res.ticket_url || 'ticket.html?order=' + res.code}" class="btn btn-success btn-sm" style="width: 100%;">
                   <i class=ph-ticket aria-hidden=true></i> Mở Vé Xem Phim Ngay →
@@ -375,8 +375,8 @@ async function renderRefundTracker(code) {
   appendBotMessage(`
         <strong style="font-size: var(--fs-md); color: var(--beta-navy);">TIẾN ĐỘ HOÀN TIỀN</strong>
         <div class="form-subcard" style="margin-top: 8px;">
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm);"><span style="color:var(--slate-600);">Đơn hàng:</span><strong style="color:var(--beta-navy); font-family:monospace;">#${escapeHtml(code)}</strong></div>
-          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Hồ sơ hoàn:</span><strong style="font-family:monospace;">${escapeHtml(r.code || '')}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm);"><span style="color:var(--slate-600);">Đơn hàng:</span><strong style="color:var(--beta-navy); ">#${escapeHtml(code)}</strong></div>
+          <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Hồ sơ hoàn:</span><strong>${escapeHtml(r.code || '')}</strong></div>
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Số tiền hoàn:</span><strong style="color:var(--beta-orange); font-size:var(--fs-md);">${vnd(r.amount)}</strong></div>
           ${r.reason_label ? `<div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Lý do:</span><strong style="text-align: right;">${escapeHtml(r.reason_label)}</strong></div>` : ''}
           <div style="display:flex; justify-content:space-between; gap: 8px; font-size:var(--fs-sm); margin-top:4px;"><span style="color:var(--slate-600);">Trạng thái:</span><strong style="text-align: right;">${r.counter_method && r.status !== 'DONE' ? 'Chờ bạn nhận lại tiền tại quầy' : escapeHtml(REFUND_STATUS_VI[r.status] || r.status || '')}</strong></div>
@@ -519,7 +519,7 @@ function renderOrderContextGreeting(order) {
               </div>
               <div style="text-align: right;">
                 <div style="font-size: var(--fs-xs); color: var(--slate-600);">Mã đơn hàng:</div>
-                <strong style="font-family: monospace; font-size: var(--fs-md); color: var(--beta-navy);">${order.code}</strong>
+                <strong style="font-size: var(--fs-md); color: var(--beta-navy);">${order.code}</strong>
               </div>
             </div>
 

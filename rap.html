@@ -12,27 +12,27 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
     /* Trang Rạp: danh bạ theo tỉnh thành, tên rạp cỡ biển hiệu, mỗi rạp một hàng */
     .rap-wrap { min-height: 100vh; padding-bottom: 72px; }
     .rap-head { padding: 32px 0 28px; }
-    .rap-head h1 { font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+    .rap-head h1 { font: 800 var(--fs-3xl)/1.2 var(--font-display); }
     .rap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 44px; margin-top: 20px; }
     .rap-tools .chip { min-height: 44px; }
     .rap-msg { min-height: 20px; margin: 0 0 -20px; }
     .rap-sec { display: grid; grid-template-columns: 276px minmax(0, 1fr); padding: 36px 0 28px; border-top: 1px solid var(--slate-200); }
     .rap-sec:first-child { border-top: 0; }
-    .rap-group { align-self: start; padding-right: 32px; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .rap-group { align-self: start; padding-right: 32px; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
     .rap-group small { display: block; margin-top: 6px; color: var(--slate-600); font: 400 var(--fs-sm)/1.4 var(--font-main); }
     .rap-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--slate-200); }
     .rap-card:first-child { padding-top: 0; border-top: 0; }
     .rap-card:has(> a img) { grid-template-columns: 200px minmax(0, 1fr) auto; }
     .rap-card > a img { width: 200px; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-200); aspect-ratio: 16 / 9; }
     .rap-body { display: grid; gap: 4px; min-width: 0; }
-    .rap-body h3 { font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rap-body h3 { font: 800 var(--fs-xl)/1.2 var(--font-display); }
     .rap-body h3 a { color: var(--slate-900); }
     .rap-body h3 a:hover { color: var(--beta-navy); }
     .rap-line { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); line-height: 1.5; }
@@ -51,10 +51,10 @@
     .rd-img { order: 2; }
     .rd-img img { width: 100%; height: 100%; min-height: 220px; border-radius: var(--radius-sm); object-fit: cover; }
     .rd-info { display: flex; flex-direction: column; gap: 6px; }
-    .rd-info h1 { margin-bottom: 6px; font: 800 calc(var(--fs-3xl) + 8px)/1.02 var(--font-display); }
+    .rd-info h1 { margin-bottom: 6px; font: 800 calc(var(--fs-3xl) + 8px)/1.2 var(--font-display); }
     .rd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; align-items: start; }
-    .rd-grid h2 { margin-bottom: 14px; color: var(--slate-900); font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rd-grid h2 { margin-bottom: 14px; color: var(--slate-900); font: 800 var(--fs-xl)/1.2 var(--font-display); }
     .rd-grid aside section { padding: 24px 0; border-top: 1px solid var(--slate-200); }
     .rd-grid aside section:first-child { padding-top: 0; border-top: 0; }
     .rd-grid aside p { font-size: var(--fs-sm); line-height: 1.65; }
@@ -71,7 +71,7 @@
     .rd-movie:first-child { border-top: 0; }
     .rd-movie > a { grid-row: 1 / span 2; }
     .rd-movie img { width: 84px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 400 / 600; }
-    .rd-movie h3 { margin-bottom: 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.15 var(--font-display); }
+    .rd-movie h3 { margin-bottom: 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.2 var(--font-display); }
     .rd-movie h3 a:hover { color: var(--beta-navy); }
     .rd-times { margin-top: 8px; }
     @media (max-width: 960px) {

@@ -291,7 +291,7 @@ const Pay = {
 
   // Đơn bắp nước (Đợt 2) không có phim: trả "phim giả" để các trang hiển thị chung một khung
   FNB_MOVIE: { title: "ĐƠN BẮP NƯỚC", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
-  // Số tiền cỡ lớn: chữ Phudu chỉ có chữ hoa nên "đ" viết bằng chữ thường của web
+  // Số tiền cỡ lớn: chữ "đ" nhỏ hơn con số
   priceHtml: (n) => Pay.vnd(n).replace("đ", '<small class="vnd">đ</small>'),
   setPrice(el, n) { el.innerHTML = Pay.priceHtml(n); },
   // Nền trang trả tiền: poster của phim phóng to, làm mờ (body.flow.cine). Không có poster thì giữ nền xanh đậm

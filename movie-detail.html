@@ -17,7 +17,7 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
@@ -42,7 +42,7 @@
     .md-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 12px; }
     .md-tags .badge-format { background: rgba(4, 32, 61, 0.6); color: var(--white); }
     #md-soon { background: var(--beta-gold); color: var(--beta-ink); }
-    .md-info h1 { max-width: 17em; font: 800 calc(var(--fs-3xl) + 8px)/1.06 var(--font-display); }
+    .md-info h1 { max-width: 17em; font: 800 calc(var(--fs-3xl) + 8px)/1.2 var(--font-display); }
     #md-pills { min-height: 26px; margin-top: 12px; }
     .md-syn { max-width: 68ch; margin-top: 16px; line-height: 1.7; }
     .md-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; max-width: 68ch; margin-top: 16px; font-size: var(--fs-sm); }
@@ -53,11 +53,11 @@
     .md-cta .btn-on-dark { background: rgba(4, 32, 61, 0.3); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(255, 255, 255, 0.2); color: var(--white); }
     .md-cta .btn-on-dark:hover { background: var(--white); color: var(--beta-navy); }
     .md-main { padding-bottom: 80px; }
-    .md-main h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+    .md-main h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
 
     /* Lịch chiếu cỡ lớn: máy tính xếp mỗi tuần một hàng bảy ngày, điện thoại vuốt ngang */
     .md-book { grid-column: 1 / -1; min-width: 0; min-height: 420px; margin-top: 28px; padding-top: 26px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
-    .md-book h2 { font: 800 var(--fs-3xl)/1.1 var(--font-display); }
+    .md-book h2 { font: 800 var(--fs-3xl)/1.2 var(--font-display); }
     .md-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
     .md-top > div { display: flex; flex: 0 1 420px; align-items: center; gap: 12px; }
     .md-top label { flex: none; font-weight: 700; }
@@ -65,7 +65,7 @@
     #md-date { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 26px; }
     .md-book .day-btn { max-width: none; min-height: 88px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.11); color: var(--white); }
     .md-book .day-btn span { margin-bottom: 6px; color: inherit; font-size: var(--fs-sm); }
-    .md-book .day-btn b { font-size: var(--fs-2xl); }
+    .md-book .day-btn b { font-size: calc(var(--fs-xl) + 6px); }
     .md-book .day-btn:hover { background: rgba(4, 32, 61, 0.5); }
     .md-book .day-btn[aria-pressed="true"] { background: var(--white); color: var(--beta-navy); }
     #md-slots { min-height: 128px; }
@@ -73,9 +73,9 @@
     .md-book :is(.slot-kind, .slot-kind span, .m) { color: var(--white); }
     .md-book .slot-kind { margin-bottom: 12px; font-size: var(--fs-md); }
     .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 12px; }
-    .md-book .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 118px; min-height: 92px; color: var(--white); }
+    .md-book .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 132px; min-height: 92px; color: var(--white); }
     .md-book .slot > * { padding-left: 18px; }
-    .md-book .slot > b { padding: 0; font-size: calc(var(--fs-2xl) + 4px); }
+    .md-book .slot > b { padding: 0; font-size: var(--fs-2xl); }
     .md-book .slot :is(small, span, em) { color: var(--white); font-size: var(--fs-md); }
     .md-book .slot em { font-weight: 700; }
     .md-book .slot.off { opacity: 0.75; }
@@ -118,6 +118,7 @@
       .md-top > div { flex: 1 0 100%; }
       #md-date { display: flex; margin-right: -14px; }
       .md-book .day-btn { flex: 1 0 88px; min-height: 84px; }
+      .md-book .day-btn b { font-size: var(--fs-xl); }
       .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
       .md-book .slot { min-height: 80px; }
       .md-sec { margin-top: 36px; padding-top: 28px; }

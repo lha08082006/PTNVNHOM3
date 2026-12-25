@@ -93,7 +93,7 @@ async function saveTicketImage() {
     BetaBarcode.draw(g, barText, P, y, W - 2 * P, 150);
     y += 150 + 44;
     g.textAlign = 'center';
-    g.fillStyle = '#0f172a'; g.font = '800 24px "Courier New", monospace';
+    g.fillStyle = '#0f172a'; g.font = font(800, 24);
     g.fillText(txt('ticket-barcode-num'), W / 2, y); y += 32;
     g.fillStyle = '#64748b'; g.font = font(500, 14);
     g.fillText(txt('ticket-scan-hint') + '. Mỗi vé chỉ dùng được một lần.', W / 2, y); y += 22;

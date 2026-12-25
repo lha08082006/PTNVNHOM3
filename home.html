@@ -21,10 +21,10 @@
   <meta property="og:image" content="https://ptnvnhom3betacinemas.vercel.app/images/logo-official.png">
   <link rel="icon" href="images/icon-ticket.png">
   
-  <!-- Google Fonts: Montserrat & Be Vietnam Pro chuẩn nhận diện Beta Cinemas -->
+  <!-- Google Fonts: Be Vietnam Pro, font duy nhất của web -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
@@ -55,7 +55,7 @@
     .quick-buy { background: var(--beta-navy-dark); color: var(--white); }
     .qb-toggle { display: none; }
     .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.2fr 1.1fr 1.3fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
-    .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-xl)/1.05 var(--font-display); }
+    .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .qb-fields label { display: block; margin-bottom: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
     .qb-fields .form-input { border-color: transparent; }
     .qb-fields select.need { box-shadow: 0 0 0 3px var(--beta-gold); }
@@ -77,9 +77,9 @@
     /* ---- Lịch hôm nay: phim xếp hàng, giờ xếp cột, mỗi cuống vé dài đúng thời lượng phim ---- */
     .today { padding-top: 56px; }
     .today-pick { position: relative; display: flex; align-items: center; min-width: 0; }
-    .today-pick select { max-width: 100%; min-height: 48px; padding: 0 40px 0 0; border: 0; border-bottom: 3px solid var(--beta-navy); border-radius: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' fill='none' stroke='%23005198' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.1 var(--font-display); text-overflow: ellipsis; appearance: none; cursor: pointer; }
+    .today-pick select { max-width: 100%; min-height: 48px; padding: 0 40px 0 0; border: 0; border-bottom: 3px solid var(--beta-navy); border-radius: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' fill='none' stroke='%23005198' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); text-overflow: ellipsis; appearance: none; cursor: pointer; }
     .today-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; margin-bottom: 22px; }
-    .today-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); padding-bottom: 7px; }
+    .today-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.2 var(--font-display); padding-bottom: 7px; }
     .today-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
     .tl { --h: 1; position: relative; min-height: 420px; }
     .tl-hours, .tl-row { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
@@ -90,12 +90,12 @@
     .tl-row { align-items: center; min-height: 84px; border-top: 1px solid var(--slate-200); }
     .tl-film { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; align-items: center; padding-right: 20px; }
     .tl-film img { grid-row: 1 / span 2; width: 44px; height: 64px; border-radius: 2px; object-fit: cover; }
-    .tl-film b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-film b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.2 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .tl-film:hover b { color: var(--beta-navy); }
     .tl-film small { align-self: start; margin-top: 3px; font-size: var(--fs-xs); }
     .tl-lane { height: calc(var(--n) * 60px); background: repeating-linear-gradient(90deg, var(--slate-200) 0 1px, transparent 1px calc(100% / var(--h))); }
     .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: min(var(--x) * 100%, 100% - 148px); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
-    .tl .slot b { font-size: var(--fs-lg); }
+    .tl .slot b { font-size: calc(var(--fs-md) + 2px); }
     .tl .slot > * { padding-left: 11px; }
     .tl-now { position: absolute; top: 22px; bottom: 0; left: calc(276px + var(--x) * (100% - 276px)); z-index: 1; width: 3px; background: var(--beta-orange); pointer-events: none; }
     .tl-now span { position: absolute; top: -20px; left: 0; padding: 4px 7px; border-radius: 2px 2px 2px 0; background: var(--beta-orange); color: var(--white); font: 700 var(--fs-xs)/1 var(--font-main); white-space: nowrap; }
@@ -108,7 +108,7 @@
     .tl-hour li + li { border-top: 1px solid var(--slate-200); }
     .tl-hour a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 76px; padding: 8px 0; }
     .tl-hour img { grid-row: 1 / span 2; width: 40px; height: 58px; border-radius: 2px; object-fit: cover; }
-    .tl-hour b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-hour b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.2 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .tl-hour small { align-self: start; color: var(--slate-600); font-size: var(--fs-xs); }
     .tl-hour small.low { color: var(--color-danger); font-weight: 700; }
     .tl-more { width: 100%; margin-top: 4px; }
@@ -117,7 +117,7 @@
     .home-movies { padding-top: 72px; padding-bottom: 80px; }
     .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
     .mv-tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; }
-    .movie-tab-btn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; cursor: pointer; }
+    .movie-tab-btn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 800 var(--fs-2xl)/1.2 var(--font-display); white-space: nowrap; cursor: pointer; }
     .movie-tab-btn:hover { color: var(--beta-navy); }
     .movie-tab-btn.active { color: var(--beta-navy); box-shadow: inset 0 -4px 0 var(--beta-navy); }
     .movie-tab-btn small { font-size: var(--fs-md); font-weight: 600; vertical-align: super; }
@@ -172,9 +172,10 @@
     @media (max-width: 640px) {
       .mn-card { grid-template-columns: 52px minmax(0, 1fr); }
       .mn-card .btn { grid-column: 1 / -1; margin-top: 8px; }
+      .mn-card h2 { white-space: normal; }
       .mv-bar { flex-wrap: wrap; margin-bottom: 18px; }
-      .mv-tabs { flex: 1 1 100%; gap: 0 16px; }
-      .movie-tab-btn { font-size: calc(var(--fs-md) + 1px); }
+      .mv-tabs { flex: 1 1 100%; gap: 0 14px; }
+      .movie-tab-btn { font-size: calc(var(--fs-md) - 1px); }
       .movie-tab-btn small { font-size: var(--fs-xs); }
       .mv-filter { position: static; }
       .genre-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 9101; width: auto; max-height: 76vh; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: var(--radius-md) var(--radius-md) 0 0; }
