@@ -99,16 +99,42 @@ function seatRun(id, need) {
 }
 const clearHint = () => document.querySelectorAll('.r i.p').forEach(el => el.classList.remove('p'));
 
-// Góc nhìn mô phỏng: đặt mắt ở vị trí ghế, chiếu bốn góc màn hình lên khung hình. Khoảng cách lấy theo thứ tự hàng, không phải số đo thật của phòng
+// Phòng chiếu dựng từ sơ đồ ghế, đơn vị gần bằng mét: x sang phải, y lên cao, z lùi xa màn hình.
+// Khoảng cách lấy theo thứ tự hàng và cột, không phải số đo thật của phòng. Dùng chung cho hình nhỏ và bản 3D (js/seat-3d.js)
+function roomSpace() {
+  const W = 0.72, AISLE = 1.1, PITCH = 1.15, STEP = 0.34, seats = [];
+  const wide = (x) => x.type === 'sweetbox' ? W * 2 + 0.1 : W;
+  const rowW = (x) => x.n * wide(x) + (x.gaps || []).filter(g => g < x.n).length * AISLE;
+  const most = Math.max(...LAYOUT.rows.map(rowW)), X = most / 2 + 1.3, w = X * 2 * 0.86, h = w / 2, first = w * 0.72;
+  const rows = LAYOUT.rows.map((x, ri) => {
+    const z = first + ri * PITCH, y = ri * STEP, aisles = [];
+    let left = -rowW(x) / 2;
+    for (let k = 1; k <= x.n; k++) {
+      if (!(x.off || []).includes(k)) seats.push({ id: seatIdOf(x, k), type: x.type, ri, x: left + wide(x) / 2, y, z, w: wide(x) });
+      left += wide(x);
+      if ((x.gaps || []).includes(k) && k < x.n) { aisles.push(left + AISLE / 2); left += AISLE; }
+    }
+    return { y, z, aisles };
+  });
+  const end = rows[rows.length - 1], y = 1.1 + h / 2;
+  return {
+    seats, rows, X, back: end.z + 1.6, eye: 1.18, top: Math.max(1.1 + h + 0.7, end.y + 2.9), most,
+    screen: { x: 0, y, z: 0.15, w, h }, floorAt: (z) => rows.reduce((a, r) => (r.z - 0.72 <= z ? r.y : a), 0)
+  };
+}
+
+// Góc nhìn mô phỏng: đặt mắt ở vị trí ghế, quay về giữa màn hình rồi chiếu bốn góc màn hình lên khung hình
+let VIEW_ID = '';
 function drawView(id) {
-  const fig = document.getElementById('seat-view'), at = id && seatSpot(id);
+  const fig = document.getElementById('seat-view'), room = id && roomSpace(), at = room && room.seats.find(x => x.id === id);
   fig.hidden = !at;
+  VIEW_ID = at ? id : '';
   if (!at) return;
-  const last = Math.max(1, LAYOUT.rows.length - 1), deep = at.ri / last;
-  const side = ((at.k - 0.5) / at.row.n - 0.5) * 2;           // -1 trái ngoài cùng, 0 giữa, 1 phải ngoài cùng
-  const ex = side * 0.5, ez = 0.8 + deep * 1.05, ey = -0.08;   // đơn vị: bề ngang màn hình
-  const yaw = Math.atan2(-ex, ez), f = 150;
-  const raw = [[-0.5, 0.21], [0.5, 0.21], [0.5, -0.21], [-0.5, -0.21]].map(([x, y]) => {
+  const last = Math.max(1, LAYOUT.rows.length - 1), deep = at.ri / last, S = room.screen;
+  const side = at.x / (room.most / 2);           // -1 trái ngoài cùng, 0 giữa, 1 phải ngoài cùng
+  const ex = at.x / S.w, ez = (at.z - S.z) / S.w, ey = (at.y + room.eye - S.y) / S.w, hh = S.h / S.w / 2;   // đơn vị: bề ngang màn hình
+  const mid = Math.abs(at.x) < 1, yaw = mid ? 0 : Math.atan2(-ex, ez), f = 112;   // ghế sát trục giữa: nhìn thẳng
+  const raw = [[-0.5, hh], [0.5, hh], [0.5, -hh], [-0.5, -hh]].map(([x, y]) => {
     const dx = x - ex, X = dx * Math.cos(yaw) - ez * Math.sin(yaw), Z = ez * Math.cos(yaw) + dx * Math.sin(yaw);
     return [(X / Z) * f, -((y - ey) / Z) * f];
   });
@@ -124,7 +150,28 @@ function drawView(id) {
   }
   document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--beta-navy-dark)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
   document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
-  document.getElementById('sv-text').textContent = (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình') + (Math.abs(side) < 0.35 ? ', chính giữa' : side < 0 ? ', lệch trái' : ', lệch phải');
+  // "Chính giữa" chỉ khi ghế nằm sát trục giữa phòng (hai ghế hai bên lối đi giữa), để chữ khớp với hình
+  document.getElementById('sv-text').textContent = (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình')
+    + (mid ? ', chính giữa' : (Math.abs(at.x) / (room.most / 2) < 0.55 ? ', hơi lệch ' : ', lệch ') + (side < 0 ? 'trái' : 'phải'));
+}
+
+// Bấm vào hình góc nhìn: mở phòng chiếu 3D (js/seat-3d.js, chỉ tải khi cần)
+let load3D = null;
+async function openView3D() {
+  const id = VIEW_ID, btn = document.getElementById('sv-open');
+  if (!id) return;
+  btn.setAttribute('aria-busy', 'true');
+  try {
+    load3D = load3D || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/seat-3d.js'; s.onload = ok; s.onerror = () => { s.remove(); load3D = null; no(new Error('net')); }; document.head.appendChild(s); });
+    await load3D;
+    const mv = (SHOWTIME && SHOWTIME.movie) || {}, mine = new Set(selectedSeats.map(s => s.id));
+    const ok = await window.openSeat3D({
+      id, room: roomSpace(), text: document.getElementById('sv-text').textContent, poster: mv.poster || '', title: mv.title || 'Beta Cinemas',
+      stateOf: (x) => mine.has(x) ? 'mine' : seatFree(x) ? 'free' : 'taken'
+    });
+    if (!ok) alert('Thiết bị này không hiển thị được hình 3D.');
+  } catch (e) { alert('Chưa tải được góc nhìn 3D. Kiểm tra kết nối mạng rồi thử lại.'); }
+  btn.removeAttribute('aria-busy');
 }
 function bindSeats() {
 document.querySelectorAll('.r i[data-id]').forEach(seat => {
