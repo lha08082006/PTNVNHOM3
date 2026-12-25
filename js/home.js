@@ -101,13 +101,18 @@ async function myNext() {
 // ===== Phim nổi bật: một phim, nền là poster của chính phim đó, thông tin nằm trên tấm kính lỏng =====
 function renderHero() {
   const m = HOME.hero, st = HOME.stats[m.key], detail = 'phim/' + encodeURIComponent(m.key);
+  // Mục nào Quản lý chưa nhập trong admin thì không hiện
+  const facts = [['Khởi chiếu', m.release_date ? m.release_date.split('-').reverse().join('/') : ''], ['Đạo diễn', m.director], ['Diễn viên', m.cast], ['Ngôn ngữ', m.language]].filter(([, v]) => v);
   hEl('hero-bg').innerHTML = `<img src="${hEsc(m.poster)}" alt="">`;
   hEl('hero-card').innerHTML = `<a class="fac-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img src="${hEsc(m.poster)}" alt="" width="400" height="633" fetchpriority="high"></a>
     <div class="fac-main"><div class="fac-head"><div class="fac-top">${Pay.ageBadge(m.age)}${m.status === 'SOON' ? '<b>Sắp chiếu</b>' : st && st.rank && st.rank <= 3 ? `<b>Bán chạy thứ ${st.rank} tuần này</b>` : ''}</div>
       <h2${m.title.length > 26 ? ' class="long"' : ''}><a href="${detail}">${hEsc(m.title)}</a></h2>
       <p class="fac-meta">${[genresOf(m).join(', '), m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + hEsc(x) + '</span>').join(', ')}</p></div>
+      ${m.synopsis ? `<p class="fac-syn">${hEsc(m.synopsis)}</p>` : ''}
+      ${facts.length ? `<dl class="fac-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${hEsc(v)}</dd></div>`).join('')}</dl>` : ''}
       <div class="fac-cta"><a class="btn btn-primary btn-lg" href="booking.html?movie=${encodeURIComponent(m.key)}">${m.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a>${m.trailer ? `<button type="button" class="btn btn-lg" data-trailer="${hEsc(m.trailer)}" data-title="${hEsc(m.title)}">Xem trailer</button>` : ''}</div></div>
     <div class="fac-shows" id="hero-shows"></div>`;
+  HOME.heroDay = '';
   hEl('hero').classList.remove('loading');
   heroShows();
   liquidGlass(hEl('hero-card'));
@@ -140,29 +145,34 @@ function liquidGlass(el) {
   };
   new ResizeObserver(draw).observe(el);
 }
-// Suất gần nhất còn ghế ở rạp khách đang chọn: chạm một lần là tới sơ đồ ghế. Rạp đó chưa chiếu phim này thì gợi ý rạp khác
+// Lịch chiếu của phim nổi bật ở rạp đang chọn: chọn ngày trước, rồi tới các suất của ngày đó. Rạp đó chưa chiếu phim này thì gợi ý rạp khác
 async function heroShows() {
   const m = HOME.hero, c = HOME.cinema;
   if (!m || !c) return;
-  const open = (s) => s.movie_key === m.key && s.seats_free !== 0;
-  let title = `<span>Suất gần nhất tại</span> <b>${hEsc(c.name)}</b>`, list = [], today = '', other = false;
+  let list = [], today = '', other = false;
   try {
-    const r = await showsOf(c.id);
-    today = r.today; list = r.list.filter(open).slice(0, 4);
-    if (!list.length && m.status !== 'SOON') {
-      const all = await showsOfMovie(m.key);
-      const near = new Map();
-      all.filter(open).forEach((s) => { if (!near.has(s.cinema_id)) near.set(s.cinema_id, s); });
-      list = [...near.values()].slice(0, 4); other = true;
-      title = 'Suất gần nhất ở các rạp';
-    }
+    const r = await showsOf(c.id), mine = (s) => s.movie_key === m.key;
+    today = r.today; list = r.list.filter(mine);
+    if (!list.length && m.status !== 'SOON') { list = await showsOfMovie(m.key); other = true; }
   } catch (e) { return; }
   const box = hEl('hero-shows');
-  if (HOME.cinema !== c || !box) return;   // khách đã đổi rạp trong lúc tải
-  box.innerHTML = list.length
-    ? `<p>${title}</p><div class="slots">${list.map((s) => `<a class="slot" href="seats.html?showtime=${encodeURIComponent(s.id)}"><b>${hEsc(s.time)}</b>${other ? `<small>${hEsc(s.cinema.replace(/^Beta /, ''))}</small><span>${hEsc(dayLabel(s, today))}</span>` : `<small>${hEsc(dayLabel(s, today))}</small><span>Còn ${s.seats_free} ghế</span>`}</a>`).join('')}</div>`
-    : m.status === 'SOON' && m.release_date ? `<p>Khởi chiếu <b>${hEsc(m.release_date.split('-').reverse().join('/'))}</b></p>`
-      : '<p>Phim chưa có suất chiếu trong 7 ngày tới.</p>';
+  if (HOME.cinema !== c || HOME.hero !== m || !box) return;   // khách đã đổi rạp trong lúc tải
+  if (!list.length) {
+    box.innerHTML = m.status === 'SOON' ? '<p>Phim sắp khởi chiếu, lịch chiếu sẽ được cập nhật sớm.</p>' : '<p>Phim chưa có suất chiếu trong 7 ngày tới.</p>';
+    return;
+  }
+  box.innerHTML = `<p>${other ? 'Lịch chiếu ở các rạp khác' : `<span>Lịch chiếu tại</span> <b>${hEsc(c.name)}</b>`}</p><div class="day-row" role="group" aria-label="Chọn ngày chiếu"></div><div class="slots" aria-live="polite"></div>`;
+  const days = [...new Set(list.map((s) => s.date))].sort();
+  const pick = (d) => {
+    HOME.heroDay = d;   // đổi rạp thì vẫn giữ ngày khách đã chọn
+    Pay.dayStrip(box.querySelector('.day-row'), days, d, today, pick);
+    const of = list.filter((s) => s.date === d), first = new Map();
+    of.forEach((s) => { if (s.seats_free > 0 && !first.has(s.cinema_id)) first.set(s.cinema_id, s); });
+    box.querySelector('.slots').innerHTML = !other ? Pay.slots(of)
+      : [...first.values()].map((s) => `<a class="slot" href="seats.html?showtime=${encodeURIComponent(s.id)}"><b>${hEsc(s.time)}</b><small>${hEsc(s.cinema.replace(/^Beta /, ''))}</small><span>Còn ${s.seats_free} ghế</span></a>`).join('') || '<p>Ngày này đã hết vé. Bạn chọn ngày khác nhé.</p>';
+  };
+  const free = list.find((s) => s.seats_free > 0);
+  pick(days.includes(HOME.heroDay) ? HOME.heroDay : (free || list[0]).date);
 }
 // ===== Danh sách phim: nhóm phim và thể loại =====
 const inTab = (card, tab) => (card.dataset.tab || 'now').split(' ').includes(tab);

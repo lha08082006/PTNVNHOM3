@@ -7,76 +7,94 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   if (typeof window !== 'undefined') root.BetaCatalog = C;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
-  // trailer: link mặc định của phim có sẵn; Quản lý nhập link khác ở admin > Danh mục > Phim thì link đó được dùng (lib/catalog-db.js)
+  // trailer, director, cast, synopsis: thông tin mặc định của phim có sẵn; Quản lý nhập nội dung khác ở admin > Danh mục > Phim thì nội dung đó được dùng (lib/catalog-db.js)
   const MOVIES = {
     'an-mang-karaoke': {
       title: 'ÁN MẠNG KARAOKE', shortTitle: 'Án Mạng Karaoke', age: 'T16',
       meta: 'Trinh thám, Hài hước, Bí ẩn · 96 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/an-mang-karaoke-kc-30-10-2026-kt-chuan-114723-300926-76.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=aV4qtcKmkQo'
+      trailer: 'https://www.youtube.com/watch?v=aV4qtcKmkQo',
+      director: 'Hoàng Lê', cast: 'Đoàn Thiên Ân, Vân Dung, Đại Nghĩa',
+      synopsis: 'Chuyến nghỉ dưỡng ở homestay biệt lập trên núi thành ác mộng khi bà Thủy, người mê hát karaoke, bị sát hại ngay đêm đầu tiên. Mọi người trên núi đều thành nghi phạm, và mỗi lời khai lại làm lộ thêm một mâu thuẫn giữa những người có mặt.'
     },
     'linh-gioi-dai-chien': {
       title: 'LINH GIỚI ĐẠI CHIẾN: THẦN SƯ CHUNG QUỲ', shortTitle: 'Linh Giới Đại Chiến', age: 'T18',
       meta: 'Hành động, Giả tưởng, Thần thoại · 128 phút · Tiếng Trung - Phụ đề Tiếng Việt',
       poster: 'images/400x633-145627-230926-40.jpg',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=mJ2pu6FazEA'
+      trailer: 'https://www.youtube.com/watch?v=mJ2pu6FazEA',synopsis: 'Qua nhiều thế hệ, gia tộc Chung Quỳ gìn giữ hòa bình giữa loài người và yêu quái. Rồi một người trong gia tộc được thợ săn yêu huyền thoại cứu sống và đưa đi.'
     },
     'quy-an-tang-4': {
       title: 'QUỶ ĂN TẠNG 4: LỜI NGUYỀN TRỞ LẠI', shortTitle: 'Quỷ Ăn Tạng 4', age: 'T18',
       meta: 'Kinh dị, Bí ẩn, Giật gân · 115 phút · Tiếng Thái - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-quy-an-tang-4-132603-280926-92.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=7eRbgbj_AfM'
+      trailer: 'https://www.youtube.com/watch?v=7eRbgbj_AfM',
+      director: 'Narit Yuvaboon, Thanadet Pradit, Chalit Krileadmongkon', cast: 'Nadech Kugimiya, Bow Maylada Susri, Ongart Cheamcharoenpornkul',
+      synopsis: 'Thập niên 1960, người lính trẻ Yak cùng đội cứu hộ tiến vào rừng cấm Khao Khwang tìm một tiểu đội mất tích. Thứ chờ họ là Hổ Tinh, sinh vật biết giả giọng và mạo danh đồng đội, khiến cả đội quay sang nghi ngờ lẫn nhau.'
     },
     'trai-buon-nguoi': {
       title: 'TRẠI BUÔN NGƯỜI: VÙNG CẤM BIÊN GIỚI', shortTitle: 'Trại Buôn Người', age: 'T16',
       meta: 'Tâm lý, Tội phạm, Gay cấn · 118 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/media_images_2026_09_15_official-poster-trai-buon-nguoi-final-142318-150926-62.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=TUzx32ejTlY'
+      trailer: 'https://www.youtube.com/watch?v=TUzx32ejTlY',
+      director: 'Toni Dương Bảo Anh', cast: 'Steven Nguyễn, Trầm Minh Hoàng, Huỳnh Minh Kiên',
+      synopsis: 'Đi cứu em gái bị lừa bán ở vùng biên giới, Ny cùng người bạn thân Báu cũng rơi vào một sào huyệt lừa đảo khép kín. Họ phải cùng những nạn nhân khác tìm cách chống trả và trốn thoát.'
     },
     'blue-lock': {
       title: 'BLUE LOCK: THE MOVIE - EPISODE NAGI', shortTitle: 'Blue Lock: Episode Nagi', age: 'P',
       meta: 'Hoạt hình, Thể thao, Anime · 95 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_28_091026-blue-lock-170502-280926-25.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=8VMMDfAYi34'
+      trailer: 'https://www.youtube.com/watch?v=8VMMDfAYi34',
+      cast: 'Nobunaga Shimazaki, Yūma Uchida, Kazuki Ura',
+      synopsis: 'Nagi thờ ơ với mọi thứ trừ trò chơi điện tử, cho đến khi Mikage rủ vào đội bóng và nhận ra tài năng hiếm có của cậu. Cả hai được gọi vào Blue Lock, nơi các tiền đạo đánh cược tương lai để trở thành người giỏi nhất.'
     },
     'ut-lan-2': {
       title: 'ÚT LAN 2', shortTitle: 'Út Lan 2', age: 'T16',
       meta: 'Tâm lý, Tình cảm, Hài kịch · 114 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/ul2-main-dam-hoi-digital-094550-140926-42.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=TpwGd81RSKk'
+      trailer: 'https://www.youtube.com/watch?v=TpwGd81RSKk',
+      director: 'Trần Trọng Dần', cast: 'Phương Nam, Kiều Oanh, Kim Phương',
+      synopsis: 'Sau khi con rắn hai đầu xuất hiện, một ngôi làng ven sông liên tiếp có người chết bí ẩn. Những bí mật bị chôn vùi dần lộ ra, gắn với tục luyện máu rắn và nghi thức Hà Bá đón dâu của miền sông nước Nam Bộ.'
     },
     'suzume': {
       title: 'KHÓA CHẶT CỬA NÀO SUZUME', shortTitle: 'Khóa Chặt Cửa Nào Suzume', age: 'P',
       meta: 'Hoạt hình, Giả tưởng, Anime · 121 phút · Tiếng Nhật - Phụ đề Tiếng Việt',
       poster: 'images/poster-khoa-chat-cua-nao-suzum-1-092028-280926-82.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=EWLo2IF_NPU'
+      trailer: 'https://www.youtube.com/watch?v=EWLo2IF_NPU',
+      director: 'Makoto Shinkai', cast: 'Nanoka Hara, Hokuto Matsumura, Eri Fukatsu',
+      synopsis: 'Cô nữ sinh 17 tuổi Suzume gặp chàng trai lạ Souta và cùng cậu đi khắp Nhật Bản để đóng những cánh cửa ở nơi bỏ hoang, ngăn một thế lực siêu nhiên khổng lồ gây ra động đất.'
     },
     'ca-voi-nuot-chung': {
       title: 'CÁ VOI NUỐT CHỬNG', shortTitle: 'Cá Voi Nuốt Chửng', age: 'T13',
       meta: 'Sinh tồn, Hành động, Viễn tưởng · 98 phút · Tiếng Anh - Phụ đề Tiếng Việt',
       poster: 'images/media_images_2026_09_21_ca-voi-nuot-chung-091717-210926-56.webp',
       format: '2D Phụ đề Tiếng Việt', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=ZyGPPlhPI8M'
+      trailer: 'https://www.youtube.com/watch?v=ZyGPPlhPI8M',
+      cast: 'Austin Abrams, Josh Brolin, Elisabeth Shue',
+      synopsis: 'Sau khi cha qua đời, Jay Gardiner lặn xuống vùng biển ngoài khơi California để tìm hài cốt của ông, rồi bị một con cá voi nuốt chửng và phải tìm cách sống sót.'
     },
     'me-min': {
       title: 'MẸ MÌN: LỜI NGUYỀN HUYẾT NGẢI', shortTitle: 'Mẹ Mìn', age: 'T18',
       meta: 'Kinh dị, Tâm lý, Giật gân · 105 phút · Tiếng Việt - Phụ đề Tiếng Anh',
       poster: 'images/me-min-teaser-poster-dkkc-23102026-132757-170926-76.webp',
       format: '2D Phụ đề Tiếng Anh', badge: '2D PHỤ ĐỀ',
-      trailer: 'https://www.youtube.com/watch?v=mTylSVV6zSo'
+      trailer: 'https://www.youtube.com/watch?v=mTylSVV6zSo',
+      director: 'Jack Carry On (Trịnh Tài Việt)', cast: 'Minh Hằng, Rima Thanh Vy, Khương Lê, Nhật Kim Anh',
+      synopsis: 'Mẹ Mìn có thể ban điều ước, nhưng mỗi điều ước là một giao kèo có giá phải trả. Zoe, cô gái mồ côi khao khát nổi tiếng, và Hiếu, chàng trai nợ nần chồng chất, cùng tìm đến để đổi đời.'
     },
     'shaun-the-sheep': {
       title: 'SHAUN THE SHEEP: CHUYẾN PHIÊU LƯU NGOÀI HÀNH TINH', shortTitle: 'Shaun The Sheep', age: 'P',
       meta: 'Hoạt hình, Phiêu lưu, Hài hước · 86 phút · Không thoại - Bản quyền Aardman',
       poster: 'images/media_images_2026_10_05_161026-shaun-the-sheep-152403-051026-14.webp',
-      format: '2D Lồng Tiếng', badge: '2D LỒNG TIẾNG'
+      format: '2D Lồng Tiếng', badge: '2D LỒNG TIẾNG',
+      cast: 'Justin Fletcher, John Sparkes, Kate Harbour',
+      synopsis: 'Đàn cừu đang háo hức chuẩn bị Halloween thì bác chủ trang trại lỡ tay phá hỏng cả vườn bí ngô. Shaun phải tìm cách cứu lấy ngày hội, còn trang trại thì sắp có một vị khách quái lạ.'
     }
   };
   // Mã phim cũ còn nằm trong các liên kết đã chia sẻ -> trỏ về phim tương ứng

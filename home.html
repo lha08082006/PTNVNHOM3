@@ -47,10 +47,10 @@
       content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
       box-shadow: inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.65), inset -1px -1px 1px rgba(255, 255, 255, 0.35), inset 0 0 26px rgba(255, 255, 255, 0.14), 0 18px 50px rgba(4, 32, 61, 0.35);
     }
-    .fac-card { display: grid; grid-template-columns: 264px minmax(0, 1fr) 404px; gap: 0 36px; align-items: stretch; min-height: 458px; padding: 20px 36px 20px 20px; }
+    .fac-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 36px; align-items: start; padding: 20px; }
     .fac-poster { display: block; overflow: hidden; border-radius: calc(var(--radius-glass) / 2); }
-    .fac-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .fac-main { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 12px 0; }
+    .fac-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .fac-main { display: flex; flex-direction: column; justify-content: center; align-self: stretch; min-width: 0; padding: 4px 16px 4px 0; }
     .fac-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; }
     .fac-top b { font-size: var(--fs-sm); }
     .fac-main h2 { margin: 14px 0 12px; font: 800 var(--fs-3xl)/1.04 var(--font-display); }
@@ -58,18 +58,28 @@
     .fac-main h2 a { display: -webkit-box; overflow: hidden; padding-top: 6px; color: var(--white); -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
     .fac-main h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
     .fac-meta { font-size: var(--fs-md); }
-    .fac-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    .fac-syn { display: -webkit-box; max-width: 75ch; margin-top: 14px; overflow: hidden; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .fac-facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 18px; font-size: var(--fs-sm); line-height: 1.5; }
+    .fac-facts > div { max-width: 44ch; }
+    .fac-facts dt { font-size: var(--fs-xs); }
+    .fac-facts dd { margin: 0; font-weight: 600; }
+    .fac-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
     .fac-cta .btn-primary { min-width: 168px; }
     .fac-cta .btn:not(.btn-primary) { background: rgba(4, 32, 61, 0.3); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(255, 255, 255, 0.2); color: var(--white); }
     .fac-cta .btn:not(.btn-primary):hover { background: var(--white); color: var(--beta-navy); }
-    .fac-shows { align-self: center; min-width: 0; }
-    .fac-shows > p { margin-bottom: 12px; font-size: var(--fs-sm); }
-    .fac-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .fac-shows .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 70px; min-height: 72px; color: var(--white); }
-    .fac-shows .slot > :is(small, span) { color: var(--white); }
+    .fac-shows { grid-column: 1 / -1; min-width: 0; min-height: 218px; margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.28); }
+    .fac-shows > p { margin-bottom: 12px; font-size: var(--fs-md); }
+    .fac-shows .day-row { margin-bottom: 12px; }
+    .fac-shows .day-btn { max-width: none; background: rgba(255, 255, 255, 0.11); color: var(--white); }
+    .fac-shows .day-btn span { color: inherit; }
+    .fac-shows .day-btn:hover { background: rgba(4, 32, 61, 0.5); }
+    .fac-shows .day-btn[aria-pressed="true"] { background: var(--white); color: var(--beta-navy); }
+    .fac-shows .slot { --stub: rgba(255, 255, 255, 0.11); color: var(--white); }
+    .fac-shows .slot > :is(small, span, em) { color: var(--white); }
+    .fac-shows .slot.off { opacity: 0.75; }
     .fac-shows a.slot:hover { --stub: var(--white); color: var(--beta-navy); }
     .fac-shows a.slot:hover > * { color: var(--beta-navy); }
-    .facade.loading { min-height: 546px; }
+    .facade.loading { min-height: 696px; }
     .facade.loading .fac-card { visibility: hidden; }
     .fac-card:has(.fac-fail) { display: block; padding: 48px; }
     .fac-fail { max-width: 620px; }
@@ -180,7 +190,6 @@
 
     @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } .tl-list { display: none; } }
     @media (max-width: 1180px) and (min-width: 901px) {
-      .fac-card { grid-template-columns: 220px minmax(0, 1fr) 330px; gap: 0 28px; padding-right: 24px; }
       .fac-main h2 { font-size: calc(var(--fs-2xl) + 8px); }
       .fac-main h2.long { font-size: var(--fs-2xl); }
       .qb-name { display: none; }
@@ -188,7 +197,7 @@
       .qb-hint { grid-column: 1 / -1; }
     }
     @media (max-width: 900px) {
-      /* Tấm kính xếp dọc: poster cạnh tên phim, rồi nút, rồi giờ chiếu */
+      /* Tấm kính xếp dọc: poster cạnh tên phim, rồi nút, rồi ngày và giờ chiếu */
       .fac-in { padding: 16px 12px 20px; }
       .fac-card { grid-template-columns: 116px minmax(0, 1fr); gap: 0 16px; min-height: 0; padding: 14px; }
       .fac-poster { height: 176px; }
@@ -196,11 +205,15 @@
       .fac-head { align-self: center; min-width: 0; }
       .fac-main h2, .fac-main h2.long { margin: 8px 0 6px; font-size: calc(var(--fs-xl) + 2px); }
       .fac-meta { font-size: var(--fs-sm); }
-      .fac-shows { grid-column: 1 / -1; order: 1; margin-top: 16px; }
-      .fac-shows .slot { min-height: 60px; }
-      .fac-cta { grid-column: 1 / -1; order: 2; flex-wrap: nowrap; margin-top: 14px; }
+      .fac-syn { grid-column: 1 / -1; font-size: var(--fs-sm); }
+      .fac-facts { display: none; }
+      .fac-shows { min-height: 0; margin-top: 16px; padding-top: 14px; }
+      .fac-shows > p { font-size: var(--fs-sm); }
+      .fac-shows .day-row { margin-right: -14px; }
+      .fac-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fac-cta { grid-column: 1 / -1; flex-wrap: nowrap; margin-top: 14px; }
       .fac-cta .btn { flex: 1; min-width: 0; padding-right: 10px; padding-left: 10px; }
-      .facade.loading { min-height: 470px; }
+      .facade.loading { min-height: 540px; }
       .fac-card:has(.fac-fail) { padding: 24px 20px; }
       .fac-fail h2 { font-size: var(--fs-2xl); }
 
@@ -241,8 +254,6 @@
     }
     @media (max-width: 374px) {
       .fac-shows .slots { grid-template-columns: 1fr; }
-      .fac-shows .slot { min-height: 48px; }
-      .fac-shows .slot:nth-child(n+4) { display: none; }
       .qb-toggle small { display: none; }
       .mv-tabs { gap: 0 10px; }
       .movie-tab-btn { font-size: var(--fs-sm); }
