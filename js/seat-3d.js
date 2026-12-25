@@ -39,7 +39,7 @@ void main(){
   float edge=pow(1.-max(dot(n,V),0.),3.);
   vec3 amb=mix(vec3(.12,.145,.2),vec3(.8,.73,.64),h)*(.72+.28*n.y);
   vec3 col=base*(amb+I*.95);
-  float in1=smoothstep(-.25,.2,ru.x)*smoothstep(1.25,.8,ru.x)*smoothstep(-.3,.2,ru.y)*smoothstep(1.3,.8,ru.y)*step(R.z,-.02);
+  float in1=smoothstep(.02,.4,ru.x)*smoothstep(.98,.6,ru.x)*smoothstep(.02,.4,ru.y)*smoothstep(.98,.6,ru.y)*step(R.z,-.02);
   float g=m>3.5?.3:m>2.5?.05:.07;
   col+=tx*in1*(g+edge*.3)*length(vc.rgb)*mix(1.,.4,h);
   col+=l[1]*edge*.1*length(vc.rgb)*smoothstep(-.2,.7,n.y);
