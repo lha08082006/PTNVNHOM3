@@ -49,12 +49,12 @@
     .r i:focus-visible { z-index: 2; }
 
     /* Trạng thái ghế: không chỉ khác màu mà khác cả dấu (số trắng viền trắng, dấu ×, gạch chéo) */
-    .r i.s { background: var(--beta-orange); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--beta-orange); color: var(--white); font-weight: 800; }
+    .r i.s { background: var(--beta-orange); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--beta-orange); color: var(--white); font-weight: 700; }
     .r i.x { background: var(--seat-sold); box-shadow: none; color: var(--slate-600); font-size: 0; cursor: not-allowed; }
     .r i.x::after { content: '×'; font-size: var(--fs-md); font-weight: 600; }
     .r i.h { background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px); box-shadow: none; color: var(--slate-900); cursor: not-allowed; }
 
-    .seat-legends { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 12px; }
+    .seat-legends { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin: 16px 0 8px; }
     .seat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; list-style: none; color: var(--slate-700); font-size: var(--fs-xs); }
     @media (max-width: 640px) { .seat-legends { flex-direction: column; margin: 12px -12px 0; } .seat-legend { gap: 8px 10px; } }
     .seat-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

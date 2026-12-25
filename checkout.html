@@ -65,8 +65,7 @@
     .pm { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 2px solid var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-blue-soft); font-size: var(--fs-sm); }
     .pm input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--beta-navy); }
     .pm b { display: block; font-size: var(--fs-md); }
-    .co-soon summary { width: fit-content; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
-    .co-soon ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; list-style: none; }
+    .co-soon ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; list-style: none; }
     .co-soon li { padding: 6px 12px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); color: var(--slate-600); font-size: var(--fs-sm); }
     .m.co-policy { color: var(--white); font-size: var(--fs-sm); line-height: 1.6; }
     .co-policy a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
@@ -74,7 +73,7 @@
     .co-pay { display: flex; flex-direction: column; gap: 12px; }
     .co-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .co-total span { font-weight: 700; }
-    .co-total strong { color: var(--slate-900); font: 800 var(--fs-2xl)/1 var(--font-display); white-space: nowrap; }
+    .co-total strong { color: var(--slate-900); font: 700 var(--fs-2xl)/1 var(--font-display); white-space: nowrap; }
     #terms-msg { color: var(--color-danger); font-size: var(--fs-sm); font-weight: 600; }
     /* Điện thoại: ô đồng ý, tổng tiền và nút luôn nằm ở đáy màn hình */
     @media (max-width: 900px) {
@@ -98,7 +97,7 @@
       <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-white-official.png" alt="Beta Cinemas"></a>
       <div class="flow-name">
         <h1><span id="flow-title">Thanh toán</span></h1>
-        <p id="flow-sub" data-hold>Ghế được giữ 10 phút khi bạn bấm Thanh toán</p>
+        <p id="flow-sub" data-hold>Ghế được giữ 10 phút khi bấm Thanh toán</p>
       </div>
       <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
     </div>
@@ -170,7 +169,7 @@
           <input type="radio" name="payment_method" value="vietqr" checked>
           <span><b>Chuyển khoản VietQR</b> <span class="m">Quét mã bằng ứng dụng ngân hàng bất kỳ</span></span>
         </label>
-        <details class="co-soon">
+        <details class="fold co-soon">
           <summary>Phương thức khác (sắp có)</summary>
           <ul data-no-i18n><li>MoMo</li><li>ZaloPay</li><li>VNPay</li><li>ATM NAPAS</li><li>Visa / Mastercard</li></ul>
         </details>

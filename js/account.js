@@ -253,7 +253,7 @@ async function loadMyMovies() {
             <img src="${esc(x.poster || 'images/logo-official.png')}" alt="" loading="lazy" style="width: 46px; height: 68px; object-fit: cover; border-radius: var(--radius-sm); background: var(--slate-200);">
             <div style="flex: 1; min-width: 0;"><b style="font-size: var(--fs-sm);">${esc(x.title)}</b>
               <div style="font-size: var(--fs-xs); color: var(--slate-600);">${esc(x.cinema)} · ${esc(x.show_time)} ${esc(x.show_date)}</div></div>
-            ${x.my_rating ? `<span style="color: var(--color-warning); font-weight: 800;" aria-label="Bạn chấm ${x.my_rating} sao">${'★'.repeat(x.my_rating)}</span>` : `<a class="btn btn-outline btn-sm" href="phim/${encodeURIComponent(x.movie_key)}#reviews">Đánh giá</a>`}
+            ${x.my_rating ? `<span style="color: var(--color-warning); font-weight: 700;" aria-label="Bạn chấm ${x.my_rating} sao">${'★'.repeat(x.my_rating)}</span>` : `<a class="btn btn-outline btn-sm" href="phim/${encodeURIComponent(x.movie_key)}#reviews">Đánh giá</a>`}
           </div>`).join('') : '<p style="color: var(--slate-600); font-size: var(--fs-sm);">Chưa có phim đã xem (tính khi vé được soát tại rạp).</p>';
   } catch (e) { document.getElementById('mv-favs').innerHTML = '<p style="color: var(--color-danger);">' + esc(e.message) + '</p>'; }
 }
@@ -268,7 +268,7 @@ async function loadPoints() {
     const vnd = Pay.vnd;
     document.getElementById('member-tier').textContent = 'HẠNG ' + p.tier.label.toUpperCase();
     document.getElementById('member-points').textContent = p.balance.toLocaleString('vi-VN');
-    const box = (label, value, sub) => `<div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px;"><div style="font-size: var(--fs-xs); color: var(--slate-600); text-transform: uppercase;">${label}</div><div style="font-size: var(--fs-xl); font-weight: 800; color: var(--beta-navy);">${value}</div><div style="font-size: var(--fs-xs); color: var(--slate-600);">${sub}</div></div>`;
+    const box = (label, value, sub) => `<div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 14px;"><div style="font-size: var(--fs-xs); color: var(--slate-600); text-transform: uppercase;">${label}</div><div style="font-size: var(--fs-xl); font-weight: 700; color: var(--beta-navy);">${value}</div><div style="font-size: var(--fs-xs); color: var(--slate-600);">${sub}</div></div>`;
     document.getElementById('pt-summary').innerHTML =
       box('Điểm hiện có', p.balance.toLocaleString('vi-VN'), '= ' + vnd(p.balance_value) + ' khi trả tiền') +
       box('Hạng', p.tier.label, p.tier_until ? 'Giữ đến ' + p.tier_until.split('-').reverse().join('/') : 'Tích ' + p.tier.ticket + '% vé, ' + p.tier.fnb + '% bắp nước') +
@@ -291,7 +291,7 @@ async function loadPoints() {
       ? `<table style="width: 100%; border-collapse: collapse; font-size: var(--fs-sm);"><thead><tr style="text-align: left; color: var(--slate-600);"><th style="padding: 6px;">Ngày</th><th style="padding: 6px;">Nội dung</th><th style="padding: 6px; text-align: right;">Điểm</th></tr></thead><tbody>${
           p.history.map(h => `<tr style="border-top: 1px solid var(--slate-100);"><td style="padding: 6px; white-space: nowrap;">${new Date(h.at).toLocaleDateString('vi-VN')}</td>
                 <td style="padding: 6px;"><b>${esc(h.kind_label)}</b>${h.order_code ? ' · ' + esc(h.order_code) : ''}<div style="color: var(--slate-600); font-size: var(--fs-xs);">${esc(h.note)}${h.expires_at && h.points > 0 ? ' · hạn ' + new Date(h.expires_at).toLocaleDateString('vi-VN') : ''}</div></td>
-                <td style="padding: 6px; text-align: right; font-weight: 800; color: ${h.points > 0 ? 'var(--color-success)' : 'var(--color-danger)'};">${h.points > 0 ? '+' : ''}${h.points.toLocaleString('vi-VN')}</td></tr>`).join('')}</tbody></table>`
+                <td style="padding: 6px; text-align: right; font-weight: 700; color: ${h.points > 0 ? 'var(--color-success)' : 'var(--color-danger)'};">${h.points > 0 ? '+' : ''}${h.points.toLocaleString('vi-VN')}</td></tr>`).join('')}</tbody></table>`
       : '<p style="color: var(--slate-600); font-size: var(--fs-sm);">Chưa có điểm. Đặt vé để bắt đầu tích điểm.</p>';
   } catch (e) {
     document.getElementById('pt-history').innerHTML = '<p style="color: var(--color-danger);">Không tải được điểm: ' + esc(e.message) + '</p>';

@@ -47,8 +47,11 @@ async function timeline() {
       <div class="tl-lane" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
   }).join('');
   const nowD = new Date(Date.now() + 7 * 3600e3), now = nowD.getUTCHours() + nowD.getUTCMinutes() / 60;
-  const line = day === r.today && now >= lo && now <= hi ? `<div class="tl-now" style="--x:${((now - lo) / h).toFixed(4)}" aria-hidden="true"><span>Bây giờ</span></div>` : '';
-  const hours = Array.from({ length: h }, (_, i) => `<span style="--x:${(i / h).toFixed(4)}">${String((lo + i) % 24).padStart(2, '0')}:00</span>`).join('');
+  const isNow = day === r.today && now >= lo && now <= hi;
+  const line = isNow ? `<div class="tl-now" style="--x:${((now - lo) / h).toFixed(4)}" aria-hidden="true"><span>Bây giờ</span></div>` : '';
+  // Nhãn "Bây giờ" nằm trên hàng giờ: mốc giờ bị nhãn che thì bỏ chữ
+  const under = (t) => isNow && t > now - 0.3 && t < now + 0.95;
+  const hours = Array.from({ length: h }, (_, i) => `<span style="--x:${(i / h).toFixed(4)}">${under(lo + i) ? '' : String((lo + i) % 24).padStart(2, '0') + ':00'}</span>`).join('');
   const byHour = new Map();
   shows.forEach((x) => { const k = Math.floor(x.a); if (!byHour.has(k)) byHour.set(k, []); byHour.get(k).push(x.s); });
   let n = 0;

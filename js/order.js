@@ -205,7 +205,7 @@ async function loadInvoice(o) {
           <div class="full"><button class="btn btn-secondary" type="submit">${q ? 'Cập nhật thông tin' : 'Gửi yêu cầu xuất hóa đơn'}</button></div>
         </form>` : '';
   // Chưa có yêu cầu nào: thu gọn, khách cần thì mở
-  card.innerHTML = q ? `<h2>Hóa đơn điện tử</h2>${info}${form && `<details${wasOpen ? ' open' : ''}><summary style="font-size: var(--fs-md);">Sửa thông tin xuất hóa đơn</summary>${form}</details>`}` : `<details${wasOpen ? ' open' : ''}><summary>Xuất hóa đơn công ty hoặc cá nhân</summary>${form}</details>`;
+  card.innerHTML = q ? `<h2>Hóa đơn điện tử</h2>${info}${form && `<details class="fold"${wasOpen ? ' open' : ''}><summary>Sửa thông tin xuất hóa đơn</summary>${form}</details>`}` : `<details class="fold big"${wasOpen ? ' open' : ''}><summary>Xuất hóa đơn công ty hoặc cá nhân</summary>${form}</details>`;
   const f = document.getElementById('inv-form');
   if (!f) return;
   const sync = () => f.querySelectorAll('.co').forEach((x) => { x.style.display = f.bt.value === 'COMPANY' ? '' : 'none'; });

@@ -286,11 +286,11 @@ const Pay = {
   getMovie(key) {
     const k = String(key || "").trim().toLowerCase();
     const m = Pay._movies[k] || this.MOVIES[k];
-    return m || { title: "PHIM ĐANG CẬP NHẬT", shortTitle: "Phim đang cập nhật", age: "", meta: "", poster: "images/400x633-145627-230926-40.jpg", format: "2D", badge: "2D" };
+    return m || { title: "Phim đang cập nhật", shortTitle: "Phim đang cập nhật", age: "", meta: "", poster: "images/400x633-145627-230926-40.jpg", format: "2D", badge: "2D" };
   },
 
   // Đơn bắp nước (Đợt 2) không có phim: trả "phim giả" để các trang hiển thị chung một khung
-  FNB_MOVIE: { title: "ĐƠN BẮP NƯỚC", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
+  FNB_MOVIE: { title: "Đơn bắp nước", shortTitle: "Đơn bắp nước", age: "", meta: "Nhận tại quầy trong 30 ngày", poster: "images/combo.webp", format: "Nhận tại quầy", badge: "BẮP NƯỚC" },
   // Số tiền cỡ lớn: chữ "đ" nhỏ hơn con số
   priceHtml: (n) => Pay.vnd(n).replace("đ", '<small class="vnd">đ</small>'),
   setPrice(el, n) { el.innerHTML = Pay.priceHtml(n); },

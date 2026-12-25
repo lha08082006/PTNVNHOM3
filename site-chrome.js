@@ -354,7 +354,7 @@
         if (!s || box.querySelector('[data-pm="' + m.id + '"]')) return;
         var b = document.createElement('span');
         b.setAttribute('data-pm', m.id);
-        b.style.cssText = s[1] + ';padding:4px 8px;border-radius:4px;font-size:var(--fs-xs);font-weight:800';
+        b.style.cssText = s[1];
         b.textContent = s[0];
         box.appendChild(b);
       });

@@ -281,7 +281,7 @@ function renderTypes() {
     const canAdd = code !== 'ADULT' && adults > 0 && !(code === 'STUDENT' && n >= 1);
     return `<div style="border: 1.5px solid ${n ? 'var(--beta-orange)' : 'var(--slate-200)'}; border-radius: var(--radius-sm); padding: 10px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: center;">
           <div style="min-width: 0;">
-            <b style="font-size: var(--fs-sm);">${esc(t.label)}</b>${t.off ? ` <span style="color: var(--color-success); font-weight: 800; font-size: var(--fs-xs);">−${Pay.vnd(t.off)}</span>` : ''}
+            <b style="font-size: var(--fs-sm);">${esc(t.label)}</b>${t.off ? ` <span style="color: var(--color-success); font-weight: 700; font-size: var(--fs-xs);">−${Pay.vnd(t.off)}</span>` : ''}
             ${t.note ? `<div class="m" style="font-size: var(--fs-xs); line-height: 1.4;">${esc(t.note)}</div>` : ''}
           </div>
           ${code === 'ADULT' ? `<b style="font-size: var(--fs-md); min-width: 24px; text-align: center;" aria-label="Số vé người lớn">${n}</b>` : `
@@ -419,7 +419,7 @@ async function markTakenSeats() {
   const mv = Pay.getMovie(SHOWTIME.movie_key), back = Pay.flowUrls(SHOWTIME).booking;
   Pay.flowHead({
     title: mv.shortTitle || mv.title, age: mv.age, back, steps: [back],
-    sub: [SHOWTIME.cinema, SHOWTIME.room, SHOWTIME.date_label, SHOWTIME.time].filter(Boolean).join(' · ')
+    sub: [SHOWTIME.time + ' ' + SHOWTIME.date_label, SHOWTIME.cinema, SHOWTIME.room].filter(Boolean).join(' · ')
   });
   PRICES = SHOWTIME.prices;
   if (SHOWTIME.layout) LAYOUT = SHOWTIME.layout;

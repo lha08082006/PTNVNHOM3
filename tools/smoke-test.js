@@ -1365,7 +1365,7 @@ async function test(name, fn) {
   await test('Đợt 5: trang /phim/<mã> có sẵn tiêu đề, mô tả, ảnh chia sẻ, dữ liệu có cấu trúc', async () => {
     const r = await call('movie-page', { query: { slug: 'suzume' }, headers: { host: 'beta.test', 'x-forwarded-proto': 'https' } });
     assert.strictEqual(r.status, 200);
-    assert.ok(/<title>KHÓA CHẶT CỬA NÀO SUZUME - Lịch chiếu &amp; đặt vé \| Beta Cinemas<\/title>/.test(r.body));
+    assert.ok(/<title>Khóa Chặt Cửa Nào Suzume - Lịch chiếu &amp; đặt vé \| Beta Cinemas<\/title>/.test(r.body));
     assert.ok(r.body.includes('<link rel="canonical" href="https://beta.test/phim/suzume">'));
     assert.ok(r.body.includes('property="og:image" content="https://beta.test/images/'));
     const ld = JSON.parse(r.body.match(/<script type="application\/ld\+json" id="ld-movie">(.*?)<\/script>/)[1]);
@@ -2907,6 +2907,9 @@ async function test(name, fn) {
   await test('Giao diện: tên phim ngắn phải là một phần của tên đầy đủ (không hiện tên khác giữa các trang)', async () => {
     const C = require('../catalog');
     assert.strictEqual(C.shortTitleOf('KHÓA CHẶT CỬA NÀO SUZUME', 'Suzume No Tojimari'), 'Khóa Chặt Cửa Nào Suzume');
+    // Admin gõ tên phim bằng chữ hoa thì web vẫn hiện một cách viết; số La Mã, 3D, 4DX giữ nguyên; tên đã viết thường thì không đụng tới
+    assert.strictEqual(C.titleOf('ROCKY III: BẢN CHIẾU 3D'), 'Rocky III: Bản Chiếu 3D');
+    assert.strictEqual(C.titleOf('Blue Lock: The Movie'), 'Blue Lock: The Movie');
     assert.strictEqual(C.shortTitleOf('BLUE LOCK: THE MOVIE - EPISODE NAGI', 'Blue Lock: Episode Nagi'), 'Blue Lock: Episode Nagi');
     const films = (await call('catalog', { query: { action: 'movies' } })).data.movies;
     const words = (s) => s.toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean);

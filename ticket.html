@@ -24,8 +24,8 @@
     .tk-code { display: flex; order: 3; flex-direction: column; justify-content: center; padding: 24px; text-align: center; }
     #ticket-barcode { min-height: 128px; }
     #ticket-barcode svg { width: 100%; height: 128px; }
-    #ticket-barcode-num { margin-top: 8px; color: var(--slate-900); font: 800 var(--fs-lg)/1.4 var(--font-main); letter-spacing: 2px; }
-    #ticket-checkin-state { margin-top: 6px; color: var(--color-warning); font-size: var(--fs-sm); font-weight: 800; }
+    #ticket-barcode-num { margin-top: 8px; color: var(--slate-900); font: 700 var(--fs-lg)/1.4 var(--font-main); letter-spacing: 2px; }
+    #ticket-checkin-state { margin-top: 6px; color: var(--color-warning); font-size: var(--fs-sm); font-weight: 700; }
     .tk-lock { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
 
     /* Đường xé vé: hai nửa vòng tròn cùng màu nền trang ở hai mép */
@@ -35,11 +35,11 @@
 
     .tk-body { display: flex; order: 2; flex-direction: column; gap: 14px; padding: 26px 34px 14px 28px; }
     .tk-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .tk-title h2 { font-size: calc(var(--fs-xl) + 4px); line-height: 1.2; }
+    .tk-title h2 { font-size: var(--fs-xl); }
     .tk-title .badge { flex: none; margin-top: 4px; }
     .tk-cells { display: flex; gap: 8px 28px; }
     .tk-cells dt { color: var(--slate-600); font-size: var(--fs-xs); }
-    .tk-cells dd { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.2 var(--font-display); }
+    .tk-cells dd { color: var(--beta-navy); font: 700 var(--fs-2xl)/1.2 var(--font-display); }
     .tk-cells.many { flex-wrap: wrap; }
     .tk-cells.many > :last-child { flex: 1 0 100%; }
     .tk-place { font-size: var(--fs-sm); line-height: 1.6; }
@@ -49,9 +49,6 @@
     .tk-note { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--color-warning-soft); font-size: var(--fs-sm); line-height: 1.5; }
     .tk-note.done { background: var(--color-success-soft); }
     .tk-more { margin-top: auto; }
-    .tk-more summary { display: flex; align-items: center; min-height: 44px; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
-    .tk-more summary::after { content: '+'; margin-left: auto; font-size: var(--fs-lg); }
-    .tk-more[open] summary::after { content: '−'; }
     .tk-more dd { font-size: var(--fs-sm); text-align: right; }
 
     .tk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
@@ -69,7 +66,7 @@
       .tk-tear::after { inset: 0 -14px; background: radial-gradient(circle 14px at 14px 14px, var(--beta-navy) 13.5px, transparent 14px), radial-gradient(circle 14px at calc(100% - 14px) 14px, var(--beta-navy) 13.5px, transparent 14px); }
       .tk-body { padding: 6px 20px 12px; }
       .tk-cells { justify-content: space-between; gap: 8px 12px; }
-      .tk-cells dd { font-size: calc(var(--fs-xl) + 2px); }
+      .tk-cells dd { font-size: var(--fs-xl); }
       .tk-acts { margin-top: 14px; }
       .tk-acts .btn { flex: 1; padding-right: 12px; padding-left: 12px; }
       .tk-links { flex: 1 0 100%; justify-content: center; }
@@ -144,7 +141,7 @@
           <p class="tk-note" id="ticket-special-note" hidden></p>
           <p class="tk-note" id="excess-refund-banner" hidden></p>
 
-          <details class="tk-more" id="ticket-more">
+          <details class="fold tk-more" id="ticket-more">
             <summary>Chi tiết vé</summary>
             <dl>
               <div class="pay-row"><dt>Mã đơn</dt><dd id="ticket-order-code-foot" data-no-i18n>—</dd></div>

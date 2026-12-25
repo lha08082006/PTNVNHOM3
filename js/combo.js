@@ -55,7 +55,7 @@ function recalcTotal() {
     return;
   }
   const m = Pay.getMovie(st.movie_key);
-  Pay.flowHead({ sub: [m.shortTitle || m.title, st.date_label, st.time].join(' · ') });
+  Pay.flowHead({ sub: [st.time + ' ' + st.date_label, m.shortTitle || m.title].join(' · ') });
   document.getElementById('combo-seat-summary').textContent = 'Ghế ' + selectedSeatsStr.split(/\s*,\s*/).join(', ');
   renderComboGrid();
   recalcTotal();

@@ -190,10 +190,10 @@ function triggerQuickAction(action) {
         appendBotMessage(`
             <p>Thông tin vé xem phim gần nhất của bạn:</p>
             <div class="form-subcard" style="border-left: 4px solid var(--color-success);">
-              <div style="font-weight: 800; color: var(--beta-navy);">ĐƠN HÀNG #${o.code}</div>
+              <div style="font-weight: 700; color: var(--beta-navy);">ĐƠN HÀNG #${o.code}</div>
               <div style="font-size: var(--fs-sm);">Phim: <strong>${m.title}</strong></div>
               <div style="font-size: var(--fs-sm);">Ghế: <strong>${(o.seats || []).join(', ')}</strong> • Suất: <strong>${o.show_time} (${o.show_date})</strong></div>
-              <div style="font-size: var(--fs-sm); color: var(--beta-orange); font-weight: 800;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
+              <div style="font-size: var(--fs-sm); color: var(--beta-orange); font-weight: 700;">Tổng tiền: ${Pay.vnd(o.total)} (${o.status_label})</div>
               <a href="ticket.html?order=${encodeURIComponent(o.code)}" class="btn btn-primary btn-sm" style="margin-top: 6px;">Xem Vé Điện Tử (Barcode) →</a>
             </div>`);
       } catch (e) {
@@ -512,10 +512,10 @@ function renderOrderContextGreeting(order) {
           <div class="form-subcard" style="border-left: 4px solid var(--beta-navy); background: var(--slate-50); padding: 14px 16px; margin: 10px 0;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
               <div>
-                <span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-size: var(--fs-xs); font-weight: 800; padding: 3px 8px; border-radius: var(--radius-sm);">
+                <span class="badge" style="background: var(--beta-blue-soft); color: var(--beta-navy); border: 1px solid var(--beta-blue-line); font-size: var(--fs-xs); font-weight: 700; padding: 3px 8px; border-radius: var(--radius-sm);">
                   <i class=ph-hourglass-medium aria-hidden=true></i> ĐÃ TIẾP NHẬN BÁO CÁO - ĐANG XỬ LÝ HOÀN TIỀN
                 </span>
-                <h4 style="font-size: var(--fs-md); font-weight: 800; color: var(--slate-900); margin-top: 6px;">${order.movieTitle}</h4>
+                <h4 style="font-size: var(--fs-md); font-weight: 700; color: var(--slate-900); margin-top: 6px;">${order.movieTitle}</h4>
               </div>
               <div style="text-align: right;">
                 <div style="font-size: var(--fs-xs); color: var(--slate-600);">Mã đơn hàng:</div>

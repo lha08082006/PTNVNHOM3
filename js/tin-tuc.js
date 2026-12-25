@@ -34,7 +34,7 @@
               </div>
             </div>`;
     } catch (e) {
-      box.innerHTML = `<h1 class="page-title">Không tìm thấy bài viết</h1><p class="m">Bài viết không tồn tại hoặc ưu đãi đã kết thúc.</p><p><a class="btn btn-outline" href="tin-tuc.html">Xem tin & ưu đãi khác</a></p>`;
+      box.innerHTML = `<h1 class="page-title">Không tìm thấy bài viết</h1><p class="m">Bài viết không tồn tại hoặc ưu đãi đã kết thúc.</p><p style="margin-top: 16px;"><a class="btn btn-outline" href="tin-tuc.html">Xem tin & ưu đãi khác</a></p>`;
     }
     return;
   }
