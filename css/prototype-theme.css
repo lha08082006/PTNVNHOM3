@@ -577,10 +577,11 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
   align-items: center;
   flex-direction: row-reverse;
   gap: 12px;
-  pointer-events: auto;
+  pointer-events: none;   /* khung rộng bằng cả thanh đang ẩn: không được chặn nút của trang nằm bên dưới */
 }
 
 .quick-dock-fab {
+  pointer-events: auto;
   width: 52px;
   height: 52px;
   border-radius: 50%;
