@@ -381,7 +381,7 @@ h1, h2, h3 { text-wrap: balance; }
 .day-btn[aria-pressed="true"] { background: var(--beta-navy); color: var(--white); }
 .day-btn[aria-pressed="true"] :is(span, small) { color: var(--white); }
 
-/* Suất chiếu là một cuống vé (Pay.slot()): giờ bắt đầu ở phần cuống, giờ kết thúc và số ghế trống ở phần thân.
+/* Suất chiếu là một cuống vé (Pay.slot()): giờ chiếu ở phần cuống, số ghế trống ở phần thân.
    Hình vé vẽ ở ::before để viền chọn bằng bàn phím không bị khuyết theo */
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 10px; }
 .slot {
@@ -389,10 +389,10 @@ h1, h2, h3 { text-wrap: balance; }
   position: relative; isolation: isolate; display: grid; grid-template-columns: var(--cut) minmax(0, 1fr); align-content: center; align-items: center; min-height: 60px; padding: 6px 0;
   border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-900); line-height: 1.4; text-align: left;
 }
-/* Ô chỉ có giờ và số ghế (Pay.slots(danh sách, true)): hai chữ to ngang nhau, không ghi giờ kết thúc */
-.slot.lite { --cut: 104px; min-height: 68px; }
-.slot.lite > b { font-size: var(--fs-xl); }
-.slot.lite > span { font-size: var(--fs-sm); font-weight: 600; }
+/* Mọi ô suất chỉ có giờ và số ghế trống. Khung rộng (không có lớp stack): hai chữ to ngang nhau */
+.slots:where(:not(.stack)) .slot { --cut: 104px; min-height: 68px; }
+.slots:where(:not(.stack)) .slot > b { font-size: var(--fs-xl); }
+.slots:where(:not(.stack)) .slot > span { font-size: var(--fs-sm); font-weight: 600; }
 .slot::before {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--radius-sm); background: var(--stub); transition: background var(--transition-fast);
   -webkit-mask: radial-gradient(circle 7px at var(--cut) 0, transparent 96%, black) top / 100% 51% no-repeat, radial-gradient(circle 7px at var(--cut) 100%, transparent 96%, black) bottom / 100% 51% no-repeat;
@@ -401,12 +401,12 @@ h1, h2, h3 { text-wrap: balance; }
 .slot::after { content: ''; position: absolute; top: 12px; bottom: 12px; left: calc(var(--cut) - 1px); border-left: 2px dotted currentColor; opacity: 0.35; }
 .slot > * { grid-column: 2; padding-left: 14px; }
 .slot > b { grid-area: auto; position: absolute; inset: 0 auto 0 0; display: grid; width: var(--cut); padding: 0; place-items: center; font: 700 var(--fs-lg)/1 var(--font-display); }
-.slot small, .slot > span { overflow: hidden; padding-right: 8px; text-overflow: ellipsis; color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slot > span { overflow: hidden; padding-right: 8px; text-overflow: ellipsis; color: var(--slate-600); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.slot { font-family: var(--font-main); cursor: pointer; }
 a.slot:hover, button.slot:not([aria-pressed="true"]):hover { --stub: var(--beta-navy); color: var(--white); }
 a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(--white); }
 .slot[aria-pressed="true"] { --stub: var(--beta-orange); color: var(--white); }
-.slot[aria-pressed="true"] :is(small, span) { color: var(--white); }
+.slot[aria-pressed="true"] span { color: var(--white); }
 /* Chỗ hẹp: giờ nằm trên, số ghế nằm dưới. Đặt lớp stack ở khung chứa các ô */
 .stack .slot { --cut: -20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 56px; padding: 4px 6px; text-align: center; }
 .stack .slot > * { padding: 0; font-size: var(--fs-xs); font-weight: 400; }
@@ -421,13 +421,13 @@ a.slot:hover > *, button.slot:not([aria-pressed="true"]):hover > * { color: var(
   .slots { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
   .slot { --cut: 70px; }
   .slot > * { padding-right: 2px; padding-left: 9px; }
-  .slot small, .slot > span { padding-right: 0; }
+  .slot > span { padding-right: 0; }
   /* Lớp m-stack: điện thoại xếp ba ô một hàng, mỗi ô chỉ có giờ chiếu và số ghế */
   .m-stack { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
   .m-stack .slot { --cut: -20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 60px; padding: 4px; text-align: center; }
   .m-stack .slot > * { padding: 0; font-size: var(--fs-xs); font-weight: 400; }
   .m-stack .slot > b { position: static; display: block; width: auto; font-size: var(--fs-lg); font-weight: 700; }
-  .m-stack .slot::after, .m-stack .slot small { display: none; }
+  .m-stack .slot::after { display: none; }
 }
 
 /* Khung trang nội dung: tên trang nằm trên mảng xanh liền với đầu trang, nội dung trên nền trắng */

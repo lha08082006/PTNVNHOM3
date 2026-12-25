@@ -359,15 +359,14 @@ const Pay = {
   partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
   // Ô không ghi giá (lha yêu cầu 25/12/2026): đầu nhóm đã có "vé từ ...", giá từng loại ghế xem ở bước Ghế
-  // lite: bỏ cả giờ kết thúc, chỉ còn giờ chiếu và số ghế trống (Chọn suất, chi tiết rạp, lịch hôm nay ở trang chủ)
-  slots(list, lite) { return list.map((s) => Pay.slot(s, lite)).join(""); },
-  slot(st, lite) {
+  slots(list) { return list.map((s) => Pay.slot(s)).join(""); },
+  slot(st) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const time = `<b>${e(st.time)}</b>${st.end_time && !lite ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
-    if (st.seats_free <= 0) return `<span class="slot off${lite ? " lite" : ""}">${time}<span>Hết vé</span></span>`;
+    const time = `<b>${e(st.time)}</b>`;
+    if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
-    const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
-    const cls = `class="slot${low ? " low" : ""}${lite ? " lite" : ""}" title="${e(tip)}"`;
+    const tip = [st.end_time ? "Kết thúc " + st.end_time : "", st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
+    const cls = `class="slot${low ? " low" : ""}" title="${e(tip)}"`;
     const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>`;
     return `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
   },

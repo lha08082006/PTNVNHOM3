@@ -44,9 +44,8 @@
     .sch-syn { display: -webkit-box; overflow: hidden; margin-top: 10px; font-size: var(--fs-sm); line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
     @media (min-width: 641px) { .few .sch-syn { -webkit-line-clamp: 6; } }   /* ít suất: để giới thiệu dài hơn cho kín thẻ */
     .sch-times { margin-top: auto; padding-top: 16px; }
-    .sch-times .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .sch-times .slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
     .sch-times .slot { --stub: var(--white); }
-    @media (min-width: 641px) { .sch-times .slot { --cut: 70px; } .sch-times .slot > :not(b) { padding-left: 12px; } }
     .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-md); background: var(--slate-200); aspect-ratio: 400 / 600; }
     .sch-poster img { width: 100%; height: 100%; object-fit: cover; }
     .sch-poster .badge { position: absolute; top: 12px; left: 12px; padding: 5px 10px; }
@@ -55,7 +54,7 @@
     .sch-meta { margin-top: 8px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
     .sch-times > .slots + .slot-kind { margin-top: 18px; }
     .sch-note { margin-top: 20px; }
-    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-list:has(.sch-card) { grid-template-columns: minmax(0, 1fr); } .sch-times .slots { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); } }
+    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-list:has(.sch-card) { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 640px) {
       .sch { padding-bottom: 40px; }
       .sch-head { padding: 18px 0 12px; }
@@ -130,7 +129,7 @@
       <div class="chip-row" id="fmt-chips" role="group" aria-label="Lọc theo định dạng"></div>
     </div>
     <div class="sch-list" id="sch-list"><div class="skel skel-rows" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
-    <p class="m sch-note">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
+    <p class="m sch-note">Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->

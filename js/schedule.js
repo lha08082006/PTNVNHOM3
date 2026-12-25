@@ -129,7 +129,7 @@ function drawShowtimes() {
         ${m.synopsis ? `<p class="sch-syn">${esc(m.synopsis)}</p>` : ''}</div>
       <div class="sch-times">${Object.entries(byFormat).map(([fmt, x]) => {
         const p = x.map(s => s.prices && s.prices.standard).filter(Boolean);
-        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots m-stack">${Pay.slots(x)}</div>`;
+        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots stack m-stack">${Pay.slots(x)}</div>`;
       }).join('')}</div></div>
     </article>`;
   }).join('');

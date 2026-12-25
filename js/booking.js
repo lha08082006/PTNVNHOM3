@@ -52,7 +52,7 @@ async function loadShowtimes() {
     if (!r.showtimes.length) { box.innerHTML = '<p class="m">Rạp chưa có suất chiếu phim này trong ngày đã chọn. Vui lòng chọn ngày hoặc rạp khác.</p>'; return; }
     const byFormat = {};
     r.showtimes.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots m-stack">${Pay.slots(list, true)}</div></div>`).join('');
+    box.innerHTML = Object.entries(byFormat).map(([fmt, list]) => `<div><h3>${esc(fmt)}</h3><div class="slots m-stack">${Pay.slots(list)}</div></div>`).join('');
   } catch (e) {
     box.innerHTML = `<p class="m" style="color: var(--color-danger);">Không tải được suất chiếu (${esc(e.message)}).</p>`;
   }
@@ -70,7 +70,12 @@ async function loadShowtimes() {
     // Rạp yêu thích (đã lưu ở trang Lịch chiếu) lên đầu danh sách
     let fav = []; try { fav = JSON.parse(localStorage.getItem('BETA_FAV_CINEMAS') || '[]'); } catch (e) {}
     CINEMAS = cn.cinemas.filter(c => showing.has(c.id)).sort((a, b) => fav.includes(b.id) - fav.includes(a.id));
-    if (!params.get('cinema') && CINEMAS[0] && fav.includes(CINEMAS[0].id)) cinemaId = CINEMAS[0].id;
+    // Mở sẵn rạp đang chọn ở đầu trang nếu rạp đó chiếu phim này, không thì rạp yêu thích
+    if (!params.get('cinema')) {
+      let saved = ''; try { saved = localStorage.getItem('BETA_CINEMA') || ''; } catch (e) { /* bỏ qua */ }
+      if (CINEMAS.some(c => c.id === saved)) cinemaId = saved;
+      else if (CINEMAS[0] && fav.includes(CINEMAS[0].id)) cinemaId = CINEMAS[0].id;
+    }
     if (!CINEMAS.length) {
       document.getElementById('showtime-groups').innerHTML = '<p class="m">Phim chưa có lịch chiếu sắp tới. Lịch được mở bán dần, bạn quay lại sau nhé.</p>';
       return;

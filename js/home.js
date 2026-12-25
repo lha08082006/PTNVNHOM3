@@ -46,7 +46,7 @@ async function timeline() {
     xs.forEach((x) => { let l = ends.findIndex((e) => e <= x.a); if (l < 0) l = ends.length; ends[l] = x.b; x.l = l; });
     const m = HOME.movies.find((f) => f.key === key) || xs[0].s.movie || {}, price = Math.min(...xs.map((x) => (x.s.prices && x.s.prices.standard) || Infinity));
     return `<div class="tl-row"${i >= TL_ROWS && films.size > TL_ROWS + 1 ? ' hidden' : ''}><a class="tl-film" href="phim/${encodeURIComponent(key)}"><img src="${hEsc(m.poster)}" alt="" width="44" height="64" loading="lazy"><b>${hEsc(m.title)}</b><small>${isFinite(price) ? `<span>từ ${Pay.vnd(price)}</span>` : ''}</small></a>
-      <div class="tl-lane stack" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s, true).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
+      <div class="tl-lane stack" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
   }).join('');
   const nowD = new Date(Date.now() + 7 * 3600e3), now = nowD.getUTCHours() + nowD.getUTCMinutes() / 60;
   const isNow = day === r.today && now >= lo && now <= hi;

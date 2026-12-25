@@ -72,11 +72,10 @@
     #md-slots > .slots + .slot-kind { margin-top: 22px; }
     .md-book :is(.slot-kind, .slot-kind span, .m) { color: var(--white); }
     .md-book .slot-kind { margin-bottom: 12px; font-size: var(--fs-md); }
-    .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 12px; }
-    .md-book .slot { --stub: rgba(255, 255, 255, 0.11); --cut: 132px; min-height: 92px; color: var(--white); }
-    .md-book .slot > * { padding-left: 18px; }
-    .md-book .slot > b { padding: 0; font-size: var(--fs-2xl); }
-    .md-book .slot :is(small, span) { color: var(--white); font-size: var(--fs-md); }
+    .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .md-book .slot { --stub: rgba(255, 255, 255, 0.11); min-height: 84px; color: var(--white); }
+    .md-book .slot > b { font-size: var(--fs-2xl); }
+    .md-book .slot > span { color: var(--white); font-size: var(--fs-sm); }
     .md-book .slot.off { opacity: 0.75; }
     .md-book a.slot:hover { --stub: var(--white); color: var(--beta-navy); }
     .md-book a.slot:hover > * { color: var(--beta-navy); }
@@ -117,8 +116,8 @@
       #md-date { display: flex; margin-right: -14px; }
       .md-book .day-btn { flex: 1 0 88px; min-height: 84px; }
       .md-book .day-btn b { font-size: var(--fs-xl); }
-      .md-book .slots { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
-      .md-book .slot { --cut: 96px; min-height: 76px; }
+      .md-book .slot { min-height: 64px; }
+      .md-book .slot > span { font-size: var(--fs-xs); }
       .md-book .slot > b { font-size: var(--fs-xl); }
       .md-sec { margin-top: 36px; }
       .md-sec > h2 { margin-bottom: 16px; }
@@ -200,7 +199,7 @@
           </div>
           <div class="day-row" id="md-date" role="group" aria-label="Chọn ngày xem phim"></div>
           <div id="md-slots" aria-live="polite"><div class="skel skel-slots"><span class="sr-only">Đang tải suất chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
-          <p class="m md-note" id="md-note" hidden>Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
+          <p class="m md-note" id="md-note" hidden>Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
         </section>
       </div></div>
       <svg width="0" height="0" style="position: absolute;" aria-hidden="true"><filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="liquid-map" x="0" y="0" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="90" xChannelSelector="R" yChannelSelector="G"/></filter></svg>

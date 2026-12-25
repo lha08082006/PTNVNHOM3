@@ -1,6 +1,7 @@
 {
   "_note": "Bản dịch tiếng Anh cho giao diện khách (Đợt 4). Khóa = câu tiếng Việt đúng như hiển thị (đã gộp khoảng trắng). Thêm câu mới: chạy tools/i18n-extract.js để lấy câu chưa dịch. Tên phim, rạp, tin tức, combo là dữ liệu – giữ nguyên.",
   "patterns": [
+    ["^Kết thúc (\\d\\d:\\d\\d)$", "Ends $1"],
     ["^(\\d\\d:\\d\\d) T2 (\\d\\d/\\d\\d)$", "$1 Mon $2"],
     ["^(\\d\\d:\\d\\d) T3 (\\d\\d/\\d\\d)$", "$1 Tue $2"],
     ["^(\\d\\d:\\d\\d) T4 (\\d\\d/\\d\\d)$", "$1 Wed $2"],
@@ -1346,7 +1347,7 @@
     "Không tải được danh sách phim. Kiểm tra kết nối mạng rồi thử lại.": "Couldn’t load the movie list. Check your connection and try again.",
     "Xem các ngày trước": "Earlier dates",
     "Xem các ngày sau": "Later dates",
-    "Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.": "The time after the arrow (→) is the estimated end time. Shows may start 10–15 minutes late due to ads and trailers.",
+    "Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.": "Shows may start 10–15 minutes late due to ads and trailers.",
     "Ghế đang chọn": "Selected",
     "Ghế đã bán": "Sold",
     "Người khác đang giữ": "Held by others",
