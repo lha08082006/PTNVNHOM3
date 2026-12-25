@@ -10,56 +10,68 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    .tk { display: grid; grid-template-columns: minmax(0, 480px) 280px; gap: 16px 28px; align-items: start; justify-content: center; }
-    .tk-paid { color: var(--color-success-line); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
+    /* Vé là một tấm vé thật nằm trên nền xanh: máy tính nằm ngang, cuống mã vạch bên phải; điện thoại đứng, mã vạch trên cùng */
+    body.flow { background: var(--beta-navy); }
+    .tk { max-width: 1000px; margin: 20px auto 0; }
+    .tk-paid { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; }
 
-    .tk-card { overflow: hidden; border-radius: var(--radius-md); background: var(--white); color: var(--slate-900); }
-    .tk-code { padding: 20px 16px 14px; text-align: center; }
-    #ticket-barcode { min-height: 96px; }
-    #ticket-barcode svg { width: 100%; max-width: 420px; height: 96px; }
-    #ticket-barcode-num { margin-top: 6px; font: 800 var(--fs-lg)/1.4 ui-monospace, "Courier New", monospace; letter-spacing: 2px; }
+    .tk-card { --tear: 340px; position: relative; display: grid; grid-template-columns: 236px minmax(0, 1fr) var(--tear); min-height: 354px; overflow: hidden; border-radius: var(--radius-md); background: var(--white); color: var(--slate-700); }
+    .tk-poster { width: 100%; height: 100%; max-height: 420px; object-fit: cover; }
+    .tk-code { display: flex; order: 3; flex-direction: column; justify-content: center; padding: 24px; text-align: center; }
+    #ticket-barcode { min-height: 128px; }
+    #ticket-barcode svg { width: 100%; height: 128px; }
+    #ticket-barcode-num { margin-top: 8px; color: var(--slate-900); font: 800 var(--fs-lg)/1.4 ui-monospace, "Courier New", monospace; letter-spacing: 2px; }
     #ticket-checkin-state { margin-top: 6px; color: var(--color-warning); font-size: var(--fs-sm); font-weight: 800; }
-    .tk-lock { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 8px 0; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
+    .tk-lock { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
 
     /* Đường xé vé: hai nửa vòng tròn cùng màu nền trang ở hai mép */
-    .tk-tear { position: relative; height: 24px; }
-    .tk-tear::before { content: ''; position: absolute; top: 11px; right: 20px; left: 20px; border-top: 2px dashed var(--slate-300); }
-    .tk-tear::after { content: ''; position: absolute; inset: 0 -12px; background: radial-gradient(circle 12px at 12px 12px, var(--beta-ink) 11.5px, transparent 12px), radial-gradient(circle 12px at calc(100% - 12px) 12px, var(--beta-ink) 11.5px, transparent 12px); }
+    .tk-tear { position: absolute; top: 0; right: calc(var(--tear) - 14px); bottom: 0; width: 28px; }
+    .tk-tear::before { content: ''; position: absolute; top: 24px; bottom: 24px; left: 13px; border-left: 3px dotted var(--slate-300); }
+    .tk-tear::after { content: ''; position: absolute; inset: -14px 0; background: radial-gradient(circle 14px at 14px 14px, var(--beta-navy) 13.5px, transparent 14px), radial-gradient(circle 14px at 14px calc(100% - 14px), var(--beta-navy) 13.5px, transparent 14px); }
 
-    .tk-body { display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 16px; }
+    .tk-body { display: flex; order: 2; flex-direction: column; gap: 14px; padding: 26px 34px 14px 28px; }
     .tk-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .tk-title h2 { font: 800 var(--fs-lg)/1.35 var(--font-main); }
-    .tk-title .badge { flex: none; margin-top: 2px; }
-    .tk-cells { display: flex; gap: 8px 14px; justify-content: space-around; padding: 12px; border-radius: var(--radius-sm); background: var(--slate-100); text-align: center; }
-    .tk-cells dt { color: var(--slate-600); font-size: var(--fs-sm); }
-    .tk-cells dd { font: 800 var(--fs-xl)/1.35 var(--font-main); }
+    .tk-title h2 { font-size: calc(var(--fs-xl) + 4px); line-height: 1.08; }
+    .tk-title .badge { flex: none; margin-top: 4px; }
+    .tk-cells { display: flex; gap: 8px 28px; }
+    .tk-cells dt { color: var(--slate-600); font-size: var(--fs-xs); }
+    .tk-cells dd { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
     .tk-cells.many { flex-wrap: wrap; }
     .tk-cells.many > :last-child { flex: 1 0 100%; }
     .tk-place { font-size: var(--fs-sm); line-height: 1.6; }
-    .tk-until { display: inline-block; margin: 2px 0; padding: 1px 10px; border-radius: var(--radius-full); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-xs); font-weight: 700; }
-    .tk-place strong { font-size: var(--fs-md); }
+    .tk-until { color: var(--beta-orange); font-weight: 700; }
+    .tk-place strong { color: var(--slate-900); font-size: var(--fs-md); }
     .tk-place .link { display: inline-flex; align-items: center; min-height: 32px; }
-    .tk-note { padding: 10px 14px; border: 1px solid var(--color-warning-line); border-radius: var(--radius-sm); background: var(--color-warning-soft); font-size: var(--fs-sm); line-height: 1.5; }
-    .tk-note.done { border-color: var(--color-success-line); background: var(--color-success-soft); }
-    .tk-more summary { display: flex; align-items: center; min-height: 44px; margin-bottom: -6px; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+    .tk-note { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--color-warning-soft); font-size: var(--fs-sm); line-height: 1.5; }
+    .tk-note.done { background: var(--color-success-soft); }
+    .tk-more { margin-top: auto; }
+    .tk-more summary { display: flex; align-items: center; min-height: 44px; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
     .tk-more summary::after { content: '+'; margin-left: auto; font-size: var(--fs-lg); }
     .tk-more[open] summary::after { content: '−'; }
     .tk-more dd { font-size: var(--fs-sm); text-align: right; }
 
-    .tk-acts { display: flex; flex-direction: column; gap: 12px; }
-    .tk-links { display: flex; flex-direction: column; }
-    .tk-links .link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--white); }
-    .tk-links .link:hover { color: var(--beta-gold); }
+    .tk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+    .tk-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-left: auto; }
+    .tk-links .link { display: inline-flex; align-items: center; min-height: 44px; color: var(--white); }
+    .tk-links .link:hover { text-decoration-thickness: 2px; }
 
-    @media (max-width: 900px) {
-      .tk { grid-template-columns: minmax(0, 480px); }
-      .tk-acts { flex-flow: row wrap; }
+    @media (max-width: 960px) {
+      .tk { max-width: 480px; margin-top: 4px; }
+      .tk-card { display: flex; flex-direction: column; min-height: 0; }
+      .tk-poster { display: none; }
+      .tk-code { order: 0; padding: 22px 18px 12px; }
+      .tk-tear { position: relative; top: auto; right: auto; width: auto; height: 28px; }
+      .tk-tear::before { top: 13px; right: 24px; bottom: auto; left: 24px; border-top: 3px dotted var(--slate-300); border-left: 0; }
+      .tk-tear::after { inset: 0 -14px; background: radial-gradient(circle 14px at 14px 14px, var(--beta-navy) 13.5px, transparent 14px), radial-gradient(circle 14px at calc(100% - 14px) 14px, var(--beta-navy) 13.5px, transparent 14px); }
+      .tk-body { padding: 6px 20px 12px; }
+      .tk-cells { justify-content: space-between; }
+      .tk-acts { margin-top: 14px; }
       .tk-acts .btn { flex: 1; padding-right: 12px; padding-left: 12px; }
-      .tk-links { flex: 1 0 100%; flex-flow: row wrap; justify-content: center; gap: 0 20px; }
+      .tk-links { flex: 1 0 100%; justify-content: center; }
     }
 
     @media (max-width: 374px) { .tk-paid { font-size: var(--fs-xs); } }
@@ -69,6 +81,8 @@
       body.flow { min-height: 0; background: var(--white); }
       .flow-head, .tk-until, .tk-acts, .tk-more summary, #ticket-map, #quick-dock-widget, .betabot-fab, .no-print { display: none !important; }
       .tk { display: block; }
+      .tk-poster { display: none; }
+      .tk-card { display: block; }
       .tk-card { max-width: 480px; margin: 0 auto; border: 1px solid var(--slate-300); }
       .tk-tear::after { display: none; }
       .tk-title .badge { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -77,7 +91,7 @@
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body class="flow flow-dark">
+<body class="flow">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
   <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
@@ -98,6 +112,7 @@
     <div class="tk">
 
       <article class="tk-card" id="printable-ticket" aria-label="Vé điện tử">
+        <img class="tk-poster" id="ticket-poster" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
         <!-- Mã vạch ở trên cùng: đến cửa phòng chiếu mở vé là đưa quét được ngay, không phải cuộn -->
         <section class="tk-code" aria-label="Mã vạch soát vé">
           <div id="ticket-barcode" role="img" aria-label="Mã vạch vé vào cửa"></div>

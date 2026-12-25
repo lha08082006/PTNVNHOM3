@@ -14,7 +14,7 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
@@ -49,34 +49,24 @@
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -88,21 +78,11 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 

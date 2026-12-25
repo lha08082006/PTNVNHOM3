@@ -120,9 +120,9 @@ function drawView(id) {
   let heads = '';
   for (let r = 0; r < Math.min(3, at.ri); r++) {              // hàng ghế phía trước: càng gần càng to
     const y = 112 + r * 12, w = 17 + r * 7;
-    for (let x = 120 - side * 14 - w * 9; x < 250; x += w * 1.25) heads += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="40" rx="' + (w * 0.3).toFixed(1) + '" fill="var(--seat-sold)" stroke="var(--beta-ink)"/>';
+    for (let x = 120 - side * 14 - w * 9; x < 250; x += w * 1.25) heads += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="40" rx="' + (w * 0.3).toFixed(1) + '" fill="var(--beta-navy-dark)" stroke="var(--beta-ink)"/>';
   }
-  document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--seat-std)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
+  document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--beta-navy-dark)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
   document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
   document.getElementById('sv-text').textContent = (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình') + (Math.abs(side) < 0.35 ? ', chính giữa' : side < 0 ? ', lệch trái' : ', lệch phải');
 }

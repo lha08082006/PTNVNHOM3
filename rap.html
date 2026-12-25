@@ -12,79 +12,90 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Trang Rạp (Đợt C giao diện): xếp theo tỉnh thành; rạp chưa có ảnh thì không để khung ảnh trống */
-    .rap-wrap { min-height: 100vh; padding-top: 28px; padding-bottom: 56px; }
-    .rap-wrap h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
-    .rap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 44px; margin-top: 16px; }
+    /* Trang Rạp: danh bạ theo tỉnh thành, tên rạp cỡ biển hiệu, mỗi rạp một hàng */
+    .rap-wrap { min-height: 100vh; padding-bottom: 72px; }
+    .rap-head { padding: 32px 0 28px; }
+    .rap-head h1 { font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+    .rap-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; min-height: 44px; margin-top: 20px; }
     .rap-tools .chip { min-height: 44px; }
-    .rap-msg { min-height: 20px; margin: 6px 0 0; }
-    .rap-group { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 12px; color: var(--slate-900); font: 800 var(--fs-lg)/1.3 var(--font-main); }
-    .rap-group small { color: var(--slate-600); font-size: var(--fs-sm); font-weight: 400; }
-    .rap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .rap-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
-    .rap-card:hover { border-color: var(--beta-navy); }
-    .rap-card > a img { width: 100%; object-fit: cover; background: var(--slate-200); aspect-ratio: 16 / 9; }
-    .rap-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; }
-    .rap-body h3 { font: 800 var(--fs-md)/1.35 var(--font-main); }
-    .rap-body h3 a { color: var(--beta-navy); }
-    .rap-body h3 a:hover { color: var(--beta-orange); }
-    .rap-line { display: flex; align-items: baseline; gap: 8px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.5; }
-    .rap-line i { flex: none; color: var(--beta-navy); transform: translateY(2px); }
-    .rap-line a { color: var(--beta-navy); font-weight: 700; }
-    .rap-now { display: flex; align-items: center; gap: 8px; min-height: 21px; color: var(--color-success); font-size: var(--fs-sm); font-weight: 700; }
+    .rap-msg { min-height: 20px; margin: 0 0 -20px; }
+    .rap-sec { display: grid; grid-template-columns: 276px minmax(0, 1fr); padding: 36px 0 28px; border-top: 1px solid var(--slate-200); }
+    .rap-sec:first-child { border-top: 0; }
+    .rap-group { align-self: start; padding-right: 32px; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.05 var(--font-display); }
+    .rap-group small { display: block; margin-top: 6px; color: var(--slate-600); font: 400 var(--fs-sm)/1.4 var(--font-main); }
+    .rap-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--slate-200); }
+    .rap-card:first-child { padding-top: 0; border-top: 0; }
+    .rap-card:has(> a img) { grid-template-columns: 200px minmax(0, 1fr) auto; }
+    .rap-card > a img { width: 200px; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-200); aspect-ratio: 16 / 9; }
+    .rap-body { display: grid; gap: 4px; min-width: 0; }
+    .rap-body h3 { font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rap-body h3 a { color: var(--slate-900); }
+    .rap-body h3 a:hover { color: var(--beta-navy); }
+    .rap-line { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); line-height: 1.5; }
+    .rap-line i { flex: none; transform: translateY(2px); }
+    .rap-line a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .rap-now { min-height: 21px; color: var(--color-success); font-size: var(--fs-sm); font-weight: 700; }
     .rap-now:has(.none) { color: var(--slate-600); font-weight: 400; }
-    .rap-now i { flex: none; }
-    .rap-city { margin-top: -4px; color: var(--slate-600); font-size: var(--fs-sm); }
-    .rap-dist { align-self: flex-start; padding: 2px 10px; border-radius: var(--radius-full); background: var(--color-success-soft); color: var(--color-success); font-size: var(--fs-xs); font-weight: 700; }
-    .rap-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
-    .rap-acts .btn { flex: 1; }
+    .rap-city { color: var(--slate-600); font-size: var(--fs-sm); }
+    .rap-dist { color: var(--beta-orange); font-size: var(--fs-sm); font-weight: 700; }
+    .rap-acts { display: flex; gap: 8px; }
     /* Chi tiết một rạp */
-    .rap-crumb { margin-bottom: 12px; color: var(--slate-600); font-size: var(--fs-sm); }
-    .rap-crumb a { color: var(--beta-navy); font-weight: 700; }
-    .rd-head { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; padding: 0; }
-    .rd-head.has-img { grid-template-columns: 380px minmax(0, 1fr); }
-    .rd-img img { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
-    .rd-info { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 172px; padding: 22px 24px; }
-    .rd-info .rap-line { font-size: var(--fs-md); }
-    .rd-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-    .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; margin-top: 20px; }
-    .rd-grid .card { margin-bottom: 16px; }
-    .rd-grid .card h2 { margin-bottom: 12px; color: var(--beta-navy); font: 800 var(--fs-lg)/1.3 var(--font-main); }
-    .rd-grid .card p { font-size: var(--fs-sm); line-height: 1.65; }
-    .rd-amen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .rd-amen span { padding: 6px 12px; border-radius: var(--radius-full); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; }
+    .rap-crumb { margin-bottom: 14px; font-size: var(--fs-sm); }
+    .rap-crumb a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+    .rd-head { display: grid; grid-template-columns: minmax(0, 1fr); padding: 24px 0 32px; }
+    .rd-head.has-img { grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; }
+    .rd-img { order: 2; }
+    .rd-img img { width: 100%; height: 100%; min-height: 220px; border-radius: var(--radius-sm); object-fit: cover; }
+    .rd-info { display: flex; flex-direction: column; gap: 6px; }
+    .rd-info h1 { margin-bottom: 6px; font: 800 calc(var(--fs-3xl) + 8px)/1.02 var(--font-display); }
+    .rd-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .rd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; align-items: start; }
+    .rd-grid h2 { margin-bottom: 14px; color: var(--slate-900); font: 800 var(--fs-xl)/1.12 var(--font-display); }
+    .rd-grid aside section { padding: 24px 0; border-top: 1px solid var(--slate-200); }
+    .rd-grid aside section:first-child { padding-top: 0; border-top: 0; }
+    .rd-grid aside p { font-size: var(--fs-sm); line-height: 1.65; }
+    .rd-amen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .rd-amen span { padding: 6px 12px; border-radius: var(--radius-sm); background: var(--beta-blue-soft); color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; }
     .rd-rooms { list-style: none; }
-    .rd-rooms li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--slate-200); font-size: var(--fs-sm); }
-    .rd-rooms li:first-child { border-top: 0; }
+    .rd-rooms li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; font-size: var(--fs-sm); }
     .rd-prices { width: 100%; margin-bottom: 10px; border-collapse: collapse; font-size: var(--fs-sm); }
-    .rd-prices td { padding: 9px 0; border-top: 1px solid var(--slate-200); }
-    .rd-prices tr:first-child td { border-top: 0; }
+    .rd-prices td { padding: 8px 0; }
     .rd-prices td:last-child { font-weight: 800; text-align: right; }
-    .rd-days { margin-bottom: 6px; }
+    .rd-days { margin-bottom: 8px; }
     #rd-shows { min-height: 240px; }
-    .rd-movie { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--slate-200); }
+    .rd-movie { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 18px; padding: 20px 0; border-top: 1px solid var(--slate-200); }
     .rd-movie:first-child { border-top: 0; }
     .rd-movie > a { grid-row: 1 / span 2; }
-    .rd-movie img { width: 64px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 400 / 633; }
-    .rd-movie h3 { font: 800 var(--fs-md)/1.35 var(--font-main); }
-    .rd-movie h3 a:hover { color: var(--beta-orange); }
-    .rd-times { margin-top: 6px; }
+    .rd-movie img { width: 84px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; aspect-ratio: 400 / 600; }
+    .rd-movie h3 { margin-bottom: 4px; color: var(--slate-900); font: 800 var(--fs-lg)/1.15 var(--font-display); }
+    .rd-movie h3 a:hover { color: var(--beta-navy); }
+    .rd-times { margin-top: 8px; }
     @media (max-width: 960px) {
-      .rap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rap-sec { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px 0 20px; }
+      .rap-group small { display: inline; margin-left: 8px; }
       .rd-head.has-img, .rd-grid { grid-template-columns: minmax(0, 1fr); }
+      .rd-grid { gap: 32px; }
+      .rd-grid aside section:first-child { padding-top: 24px; border-top: 1px solid var(--slate-200); }
     }
     @media (max-width: 640px) {
-      .rap-wrap { padding-top: 18px; }
-      .rap-wrap h1 { font-size: var(--fs-xl); }
+      .rap-wrap { padding-bottom: 40px; }
+      .rap-head { padding: 18px 0 20px; }
+      .rap-head h1 { font-size: var(--fs-2xl); }
+      .rap-tools .chip-row { flex-wrap: nowrap; margin: 0 -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; }
       .rap-tools .btn { width: 100%; }
-      .rap-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .rd-info { min-height: 0; padding: 16px; }
+      .rap-group { font-size: var(--fs-xl); }
+      .rap-card, .rap-card:has(> a img) { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 0; }
+      .rap-card > a img { width: 100%; }
+      .rap-body h3 { font-size: calc(var(--fs-lg) + 2px); }
+      .rap-acts .btn { flex: 1; }
+      .rd-head { padding: 16px 0 22px; }
+      .rd-info h1 { font-size: var(--fs-2xl); }
       .rd-acts .btn { flex: 1 1 45%; }
-      .rd-days { margin-right: -20px; padding-right: 20px; }
+      .rd-days { margin-right: -20px; }
       .rd-times { grid-column: 1 / -1; }
       .rd-movie > a { grid-row: 1; }
     }
@@ -93,34 +104,24 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official active" aria-current="page">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -132,32 +133,24 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official active" aria-current="page">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="main" class="container rap-wrap">
     <!-- Danh sách rạp -->
     <section id="rap-list-view" aria-labelledby="rap-title">
-      <h1 id="rap-title">Hệ thống rạp Beta Cinemas</h1>
+      <div class="page-band rap-head">
+      <h1 id="rap-title">Rạp Beta Cinemas</h1>
       <p class="m" id="rap-count">Đang tải danh sách rạp…</p>
       <div class="rap-tools">
         <div class="chip-row" id="rap-cities" role="group" aria-label="Lọc theo tỉnh / thành phố"></div>
-        <button type="button" class="btn btn-outline" id="rap-near"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
+        <button type="button" class="btn" id="rap-near"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
+      </div>
       </div>
       <p class="m rap-msg" id="rap-msg" role="status"></p>
       <div id="rap-grid" aria-live="polite"></div>
@@ -165,39 +158,39 @@
 
     <!-- Chi tiết một rạp (rap.html?id=...) -->
     <section id="rap-detail-view" hidden>
-      <nav class="rap-crumb" aria-label="Đường dẫn"><a href="rap.html">Hệ thống rạp</a> › <span id="rd-crumb"></span></nav>
-      <div class="card rd-head" id="rd-head">
+      <div class="page-band rd-head" id="rd-head">
         <div class="rd-img" id="rd-img" hidden></div>
         <div class="rd-info">
+          <nav class="rap-crumb" aria-label="Đường dẫn"><a href="rap.html">Hệ thống rạp</a> › <span id="rd-crumb"></span></nav>
           <h1 id="rd-name"></h1>
           <p class="rap-line"><i class="ph-map-pin" aria-hidden="true"></i><span id="rd-address"></span></p>
           <p class="rap-line"><i class="ph-phone" aria-hidden="true"></i><span id="rd-phone"></span></p>
           <div class="rd-acts">
             <a class="btn btn-primary" id="rd-schedule" href="schedule.html"><i class="ph-calendar" aria-hidden="true"></i> Lịch chiếu</a>
-            <a class="btn btn-outline" id="rd-map" target="_blank" rel="noopener"><i class="ph-map-pin" aria-hidden="true"></i> Chỉ đường</a>
-            <button type="button" class="btn btn-outline btn-heart" id="rd-fav" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
+            <a class="btn" id="rd-map" target="_blank" rel="noopener"><i class="ph-map-pin" aria-hidden="true"></i> Chỉ đường</a>
+            <button type="button" class="btn btn-heart" id="rd-fav" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
           </div>
         </div>
       </div>
       <div class="rd-grid">
         <div>
-          <section class="card" aria-labelledby="rd-shows-title">
+          <section aria-labelledby="rd-shows-title">
             <h2 id="rd-shows-title">Suất chiếu</h2>
             <div class="day-row rd-days" id="rd-days" role="group" aria-label="Chọn ngày"></div>
             <div id="rd-shows" aria-live="polite"><div class="skel skel-lines"><span class="sr-only">Đang tải suất chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
           </section>
         </div>
         <aside>
-          <section class="card" aria-labelledby="rd-intro-title">
+          <section aria-labelledby="rd-intro-title">
             <h2 id="rd-intro-title">Giới thiệu</h2>
             <p id="rd-intro"></p>
             <div class="rd-amen" id="rd-amen"></div>
           </section>
-          <section class="card" id="rd-rooms-card" hidden aria-labelledby="rd-rooms-title">
+          <section id="rd-rooms-card" hidden aria-labelledby="rd-rooms-title">
             <h2 id="rd-rooms-title">Phòng chiếu</h2>
             <ul class="rd-rooms" id="rd-rooms"></ul>
           </section>
-          <section class="card" aria-labelledby="rd-price-title">
+          <section aria-labelledby="rd-price-title">
             <h2 id="rd-price-title">Giá vé tham khảo</h2>
             <table class="rd-prices" id="rd-prices"><tbody><tr><td colspan="2" class="m">Đang tải…</td></tr></tbody></table>
             <a class="link" href="gia-ve.html">Xem bảng giá đầy đủ</a>

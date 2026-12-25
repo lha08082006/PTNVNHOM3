@@ -71,8 +71,6 @@
     const poster = m.poster || 'images/logo.png';
     $('md-poster').src = poster;
     $('md-poster').alt = 'Poster phim ' + (m.shortTitle || m.title);
-    $('md-bg').style.backgroundImage = 'url("' + poster.replace(/["\\]/g, '') + '")';
-    $('md-bg').classList.add('on');
     Pay.setAge($('md-age'), m.age);
     if (m.badge) { $('md-format').hidden = false; $('md-format').textContent = m.badge; }
     if (m.status === 'SOON') $('md-soon').hidden = false;
@@ -88,7 +86,7 @@
     Pay.catalog('posts', { movie: m.key, type: 'PROMO', limit: 3 }).then(r => {
       if (!r.posts.length) return;
       $('md-meta').insertAdjacentHTML('beforeend', '<div class="md-offers">' + r.posts.map(p =>
-        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '"><i class="ph-tag" aria-hidden="true"></i> ' + esc(p.title) + '</a>').join('') + '</div>');
+        '<a href="tin-tuc.html?id=' + encodeURIComponent(p.id) + '">' + esc(p.title) + '</a>').join('') + '</div>');
     }).catch(() => {});
     if (m.trailer) {
       const b = $('md-trailer-btn');

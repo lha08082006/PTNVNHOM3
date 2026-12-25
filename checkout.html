@@ -9,21 +9,20 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
     .co-movie { display: flex; gap: 14px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--slate-200); }
     .co-movie img { flex: none; width: 64px; height: 94px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; }
-    .co-movie h2 { margin-bottom: 4px; font: 800 var(--fs-md)/1.35 var(--font-main); }
+    .co-movie h2 { margin-bottom: 4px;}
     .co-lines { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
     .co-lines .ln > :last-child { font-weight: 700; white-space: nowrap; }
     .co-lines .off { color: var(--color-success); }
     #summary-combos-box { display: flex; flex-direction: column; gap: 10px; }
     #btn-edit-combos { align-self: flex-start; }
 
-    .flow-rest h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
     .co-row { display: flex; gap: 10px; align-items: center; }
     .co-check { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-sm); line-height: 1.45; cursor: pointer; }
     .co-check input { flex: none; width: 20px; height: 20px; accent-color: var(--beta-navy); }
@@ -36,14 +35,14 @@
     .pm b { display: block; font-size: var(--fs-md); }
     .co-soon summary { width: fit-content; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
     .co-soon ul { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; list-style: none; }
-    .co-soon li { padding: 6px 12px; border: 1px solid var(--slate-200); border-radius: var(--radius-full); color: var(--slate-600); font-size: var(--fs-sm); }
+    .co-soon li { padding: 6px 12px; border: 1px solid var(--slate-200); border-radius: var(--radius-sm); color: var(--slate-600); font-size: var(--fs-sm); }
     .co-policy { font-size: var(--fs-xs); line-height: 1.6; }
     .co-policy a { color: var(--beta-navy); font-weight: 700; }
 
     .co-pay { display: flex; flex-direction: column; gap: 12px; }
     .co-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .co-total span { font-weight: 700; }
-    .co-total strong { font: 800 var(--fs-xl)/1.2 var(--font-main); white-space: nowrap; }
+    .co-total strong { color: var(--slate-900); font: 800 var(--fs-2xl)/1 var(--font-display); white-space: nowrap; }
     #terms-msg { color: var(--color-danger); font-size: var(--fs-sm); font-weight: 600; }
     /* Điện thoại: ô đồng ý, tổng tiền và nút luôn nằm ở đáy màn hình */
     @media (max-width: 900px) {
@@ -64,7 +63,7 @@
   <header class="flow-head">
     <div class="container flow-bar">
       <a class="flow-back" id="flow-back" href="combo.html" aria-label="Quay lại chọn bắp nước" title="Quay lại chọn bắp nước"><i class="ph-caret-left" aria-hidden="true"></i></a>
-      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-white-official.png" alt="Beta Cinemas"></a>
       <div class="flow-name">
         <h1><span id="flow-title">Thanh toán</span></h1>
         <p id="flow-sub" data-hold>Ghế được giữ 10 phút khi bạn bấm Thanh toán</p>

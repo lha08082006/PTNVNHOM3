@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
@@ -24,20 +24,23 @@
   <style>
     .bk-movie { display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 16px; }
     .bk-poster { grid-row: 1 / span 2; width: 76px; height: 112px; border-radius: var(--radius-sm); background: var(--slate-200); object-fit: cover; }
-    .bk-movie h2 { margin-bottom: 4px; font: 800 var(--fs-lg)/1.35 var(--font-main); }
+    .bk-movie h2 { margin-bottom: 4px; font-size: var(--fs-xl); }
     .bk-cinema { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); font-weight: 700; }
     .bk-cinema select { flex: 0 1 320px; min-width: 0; }
 
-    .bk-shows h2 { font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .bk-shows h2 { font-size: var(--fs-xl); }
     .bk-shows h3 { margin: 14px 0 10px; font: 700 var(--fs-sm)/1.4 var(--font-main); }
-    @media (min-width: 1100px) { #date-selector { gap: 6px; } #date-selector .day-btn { flex-basis: 0; min-width: 48px; padding: 6px 0; } #date-selector .day-btn b { font-size: var(--fs-sm); } #date-selector .day-btn:first-child { flex-grow: 1.4; } }
+    #date-selector .day-btn { background: var(--white); }
+    #date-selector .day-btn:hover { background: var(--beta-blue-line); }
+    #date-selector .day-btn[aria-pressed="true"] { background: var(--beta-navy); }
+    @media (min-width: 1100px) { #date-selector .day-btn { flex-basis: 0; min-width: 48px; padding: 6px 0; } #date-selector .day-btn b { font-size: var(--fs-md); } #date-selector .day-btn:first-child { flex-grow: 1.4; } }
 
     .bk-sum { display: flex; flex-direction: column; gap: 12px; }
-    .bk-sum h2 { font: 800 var(--fs-lg)/1.3 var(--font-main); }
+    .bk-sum h2 { font-size: var(--fs-xl); }
     .bk-sum strong { font-weight: 700; }
     @media (max-width: 900px) {
       .bk-sum { gap: 10px; }
-      .bk-movie h2 { font-size: var(--fs-md); }
+      .bk-movie h2 { font-size: var(--fs-lg); }
     }
     @media (max-width: 520px) {
       .bk-movie { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
@@ -56,7 +59,7 @@
   <header class="flow-head">
     <div class="container flow-bar">
       <a class="flow-back" id="flow-back" href="schedule.html" aria-label="Quay lại trang phim" title="Quay lại trang phim"><i class="ph-caret-left" aria-hidden="true"></i></a>
-      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-official.png" alt="Beta Cinemas"></a>
+      <a class="flow-logo" href="home.html" aria-label="Beta Cinemas"><img src="images/logo-white-official.png" alt="Beta Cinemas"></a>
       <div class="flow-name">
         <h1><span id="flow-title">Chọn suất chiếu</span></h1>
         <p id="flow-sub"></p>

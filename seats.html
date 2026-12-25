@@ -10,12 +10,13 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   
   <style>
-    .seats-main { padding-top: 8px; padding-bottom: 20px; }
+    /* Phòng chiếu nền sáng, ghế là khối màu đặc: xanh nhạt thường, xanh đậm VIP, hồng ghế đôi, cam là ghế của khách */
+    .seats-main { padding-top: 20px; padding-bottom: 20px; }
 
     /* Khung cuộn ngang của sơ đồ. Cỡ ghế đổi theo một biến --seat; bấm "Phóng to sơ đồ" thì ghế 44 px và kéo ngang để xem */
     .seat-plan-scroll { --seat: 36px; --gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 10px 8px 8px; }
@@ -25,53 +26,53 @@
     @media (max-width: 344px) { .seat-plan-scroll { --seat: 24px; --gap: 3px; } }
     .seat-plan-scroll.zoom { --seat: 44px; --gap: 6px; }
 
-    .screen-curve { width: 88%; height: 22px; border-top: 4px solid var(--beta-blue-line); border-radius: 50% / 100% 100% 0 0; box-shadow: 0 -10px 28px rgba(107, 150, 200, 0.45); }
-    .screen-name { margin: 0 0 14px; color: var(--slate-300); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 3px; }
+    .screen-curve { width: 100%; height: 26px; border-top: 9px solid var(--beta-ink); border-radius: 50% / 100% 100% 0 0; }
+    .screen-name { margin: -8px 0 18px; color: var(--beta-ink); font: 700 var(--fs-sm)/1.2 var(--font-display); }
     #seat-rows { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     /* Giữ chỗ khi sơ đồ đang tải (tránh xô lệch): cao bằng sơ đồ chuẩn 8 hàng */
     #seat-rows:has(> p) { justify-content: center; min-height: calc(var(--seat) * 8 + 42px); }
 
     .r { display: flex; align-items: center; gap: var(--gap); }
-    .r u { width: 18px; color: var(--slate-300); font-size: var(--fs-xs); font-weight: 600; text-align: center; text-decoration: none; }
+    .r u { width: 18px; color: var(--slate-700); font: 700 var(--fs-md)/1 var(--font-display); text-align: center; text-decoration: none; }
     .r b { width: 14px; }
     @media (max-width: 768px) { .seat-plan-scroll:not(.zoom) .r u:last-child { display: none; } }
     .r i {
       display: inline-flex; align-items: center; justify-content: center; position: relative;
-      width: var(--seat); height: var(--seat); border-radius: var(--radius-seat);
-      background: var(--seat-std); box-shadow: inset 0 0 0 1.5px var(--seat-std-line); color: var(--white);
-      font-size: var(--fs-xs); font-style: normal; font-weight: 700; cursor: pointer; user-select: none;
+      width: var(--seat); height: var(--seat); border-radius: var(--radius-seat); box-shadow: inset 0 -5px 0 rgba(4, 32, 61, 0.14);
+      background: var(--seat-std); color: var(--beta-ink);
+      font-size: var(--fs-xs); font-style: normal; font-weight: 600; transition: transform 0.12s var(--ease-out); cursor: pointer; user-select: none;
     }
     .zoom .r i { font-size: var(--fs-md); }
-    .r.v i { background: var(--seat-vip); box-shadow: inset 0 0 0 1.5px var(--beta-gold); color: var(--beta-gold); }
-    .r.d i { width: calc(var(--seat) * 2 + var(--gap)); background: var(--seat-double-soft); box-shadow: inset 0 0 0 1.5px var(--seat-double-line); color: var(--seat-double-line); }
-    @media (hover: hover) { .r i:hover:not(.x):not(.h) { filter: brightness(1.35); } }
+    .r.v i { background: var(--seat-vip); color: var(--white); }
+    .r.d i { width: calc(var(--seat) * 2 + var(--gap)); background: var(--seat-double); color: var(--white); }
+    @media (hover: hover) { .r i:hover:not(.x):not(.h) { transform: translateY(-2px); } }
     .r i:focus-visible { z-index: 2; }
 
     /* Trạng thái ghế: không chỉ khác màu mà khác cả dấu (số trắng viền trắng, dấu ×, gạch chéo) */
-    .r i.s { background: var(--beta-orange); box-shadow: inset 0 0 0 1.5px var(--white); color: var(--white); font-weight: 800; }
-    .r i.x { background: var(--seat-sold); box-shadow: none; color: var(--slate-400); font-size: 0; cursor: not-allowed; }
+    .r i.s { background: var(--beta-orange); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--beta-orange); color: var(--white); font-weight: 800; }
+    .r i.x { background: var(--seat-sold); box-shadow: none; color: var(--slate-600); font-size: 0; cursor: not-allowed; }
     .r i.x::after { content: '×'; font-size: var(--fs-md); font-weight: 600; }
-    .r i.h { background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-600) 4px 7px); box-shadow: none; color: var(--white); cursor: not-allowed; }
+    .r i.h { background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px); box-shadow: none; color: var(--slate-900); cursor: not-allowed; }
 
     .seat-legends { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 12px; }
-    .seat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; list-style: none; color: var(--slate-300); font-size: var(--fs-xs); }
+    .seat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; list-style: none; color: var(--slate-700); font-size: var(--fs-xs); }
     @media (max-width: 640px) { .seat-legends { flex-direction: column; margin: 12px -12px 0; } .seat-legend { gap: 8px 10px; } }
     .seat-legend li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .seat-legend em { color: var(--white); font-style: normal; font-weight: 700; }
-    .q { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: 4px; color: var(--slate-300); font-size: var(--fs-sm); line-height: 1; }
+    .seat-legend em { color: var(--slate-900); font-style: normal; font-weight: 700; }
+    .q { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; border-radius: var(--radius-seat); color: var(--slate-600); font-size: var(--fs-sm); line-height: 1; }
 
     /* Trên sơ đồ: số ghế, loại ghế, chọn giúp */
     .seat-tools { display: flex; justify-content: center; }
     #auto-pick { display: flex; align-items: flex-end; gap: 10px; }
-    #auto-pick label span { display: block; margin-bottom: 4px; color: var(--slate-300); font-size: var(--fs-xs); font-weight: 600; }
-    .seat-tools select { width: auto; border-color: rgba(255, 255, 255, 0.45); background-color: transparent; color: var(--white); }
-    .seat-tools option { background: var(--white); color: var(--slate-900); }
+    #auto-pick label span { display: block; margin-bottom: 4px; font-size: var(--fs-xs); font-weight: 600; }
+    .seat-tools select { width: auto; border-color: transparent; }
+    #auto-pick .btn { min-height: 48px; }
     #ap-count { min-width: 104px; }
     #ap-type { min-width: 132px; }
-    #ap-msg { min-height: 1.5em; margin: 8px 0 4px; color: var(--slate-300); font-size: var(--fs-sm); line-height: 1.5; text-align: center; }
-    #ap-msg.warn { color: var(--beta-gold); }
-    #ap-msg.ok { color: var(--color-success-line); }
-    #btn-zoom { display: flex; margin: 12px auto 0; }
+    #ap-msg { min-height: 1.5em; margin: 10px 0 4px; font-size: var(--fs-sm); line-height: 1.5; text-align: center; }
+    #ap-msg.warn { color: var(--color-warning); font-weight: 700; }
+    #ap-msg.ok { color: var(--color-success); font-weight: 700; }
+    #btn-zoom { display: flex; background: var(--white); margin: 12px auto 0; }
     @media (min-width: 769px) { #btn-zoom { display: none; } }
     @media (max-width: 480px) {
       #auto-pick { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 8px; width: 100%; }
@@ -79,29 +80,29 @@
     }
 
     /* Rê chuột: các ghế sẽ được chọn cùng lúc */
-    .r i.p:not(.s) { box-shadow: inset 0 0 0 2px var(--beta-gold); filter: brightness(1.35); }
+    .r i.p:not(.s) { box-shadow: 0 0 0 2px var(--beta-orange); }
     @media (prefers-reduced-motion: no-preference) { .r i.s { animation: seat-in 0.18s cubic-bezier(0.23, 1, 0.32, 1); } }
     @keyframes seat-in { from { transform: scale(0.86); } }
 
     /* Góc nhìn từ ghế: máy tính nằm cạnh sơ đồ, điện thoại nằm dưới sơ đồ */
     .seat-stage { position: relative; }
-    .seat-view { overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.06); }
+    .seat-view { overflow: hidden; border-radius: var(--radius-md); background: var(--white); }
     .seat-view svg { display: block; width: 100%; }
     .seat-view figcaption { display: grid; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.45; }
-    .seat-view span { color: var(--slate-200); }
-    .seat-view small { color: var(--slate-300); font-size: var(--fs-xs); }
+    .seat-view b { color: var(--slate-900); }
+    .seat-view small { color: var(--slate-600); font-size: var(--fs-xs); }
     @media (min-width: 1180px) { .seat-view { position: absolute; top: 24px; right: 0; width: 236px; } }
     @media (max-width: 1179px) { .seat-view:not([hidden]) { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; max-width: 420px; margin: 12px auto 0; } }
 
     .seat-notes { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 8px auto 0; }
-    #age-warn { padding: 12px 14px; border: 1.5px solid var(--beta-gold); border-radius: var(--radius-sm); color: var(--beta-gold); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
+    #age-warn { padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-warning-soft); color: var(--color-warning); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
     #ticket-type-panel { color: var(--slate-900); }
     #tt-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     @media (max-width: 640px) { .seat-foot .wide-only { display: none; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
-<body class="flow flow-dark">
+<body class="flow">
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
   <!-- Đầu trang rút gọn của luồng đặt vé (Đợt B). Nội dung do Pay.flowHead() điền -->
@@ -131,7 +132,7 @@
       <div id="auto-pick" role="group" aria-label="Số ghế và loại ghế">
         <label><span>Bạn cần</span><select class="form-input" id="ap-count" aria-label="Số ghế"></select></label>
         <label><span>Loại ghế</span><select class="form-input" id="ap-type" aria-label="Loại ghế"></select></label>
-        <button type="button" class="btn btn-on-dark" id="ap-go">Chọn giúp tôi</button>
+        <button type="button" class="btn btn-secondary" id="ap-go">Chọn giúp tôi</button>
       </div>
     </div>
     <p id="ap-msg" role="status">Bấm một ghế trên sơ đồ để tự chọn, hoặc để Beta chọn ghế đẹp nhất còn trống.</p>
@@ -141,7 +142,7 @@
     <div class="seat-plan-scroll" id="seat-plan" role="group" aria-label="Sơ đồ ghế. Dùng phím Tab để di chuyển, Enter hoặc Space để chọn ghế">
       <div class="seat-map">
         <div class="screen-curve" aria-hidden="true"></div>
-        <p class="screen-name">MÀN HÌNH</p>
+        <p class="screen-name">Màn hình</p>
         <div id="seat-rows"><p>Đang tải sơ đồ ghế…</p></div>
       </div>
     </div>
@@ -150,20 +151,20 @@
       <svg viewBox="0 0 240 135" aria-hidden="true" id="sv-pic"></svg>
       <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
     </figure>
-    <button type="button" class="btn btn-on-dark" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
+    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
     </div>
 
     <!-- Chú giải: loại ghế kèm giá, rồi trạng thái -->
     <div class="seat-legends">
     <ul class="seat-legend" aria-label="Loại ghế và giá">
-      <li><b class="q" style="background: var(--seat-std); box-shadow: inset 0 0 0 1.5px var(--seat-std-line);"></b> Thường <em id="lg-standard">45.000 đ</em></li>
-      <li><b class="q" style="background: var(--seat-vip); box-shadow: inset 0 0 0 1.5px var(--beta-gold);"></b> VIP <em id="lg-vip">50.000 đ</em></li>
-      <li><b class="q" style="width: 26px; background: var(--seat-double-soft); box-shadow: inset 0 0 0 1.5px var(--seat-double-line);"></b> Đôi <em id="lg-sweetbox">100.000 đ</em></li>
+      <li><b class="q" style="background: var(--seat-std);"></b> Thường <em id="lg-standard">45.000 đ</em></li>
+      <li><b class="q" style="background: var(--seat-vip);"></b> VIP <em id="lg-vip">50.000 đ</em></li>
+      <li><b class="q" style="width: 26px; background: var(--seat-double);"></b> Đôi <em id="lg-sweetbox">100.000 đ</em></li>
     </ul>
     <ul class="seat-legend" aria-label="Trạng thái ghế">
-      <li><b class="q" style="background: var(--beta-orange); box-shadow: inset 0 0 0 1.5px var(--white);"></b> Đang chọn</li>
+      <li><b class="q" style="background: var(--beta-orange); "></b> Đang chọn</li>
       <li><b class="q" style="background: var(--seat-sold);" aria-hidden="true">×</b> Đã bán</li>
-      <li><b class="q" style="background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-600) 4px 7px);"></b> Có người giữ</li>
+      <li><b class="q" style="background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px);"></b> Có người giữ</li>
     </ul>
     </div>
 
@@ -174,7 +175,7 @@
       <!-- Chọn loại vé: trực tuyến chỉ có Người lớn và HSSV đã xác minh thẻ -->
       <section class="card card-stack" id="ticket-type-panel" hidden aria-labelledby="tt-title" tabindex="-1">
         <div>
-          <h2 id="tt-title" style="font-size: var(--fs-md); font-weight: 800;">Loại vé</h2>
+          <h2 id="tt-title">Loại vé</h2>
           <p class="m" style="font-size: var(--fs-xs);" id="tt-hint">Mặc định tất cả là vé Người lớn. Ghế đôi Sweetbox không áp dụng vé ưu đãi.</p>
         </div>
         <div id="tt-list"></div>

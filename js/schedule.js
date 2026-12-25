@@ -79,7 +79,7 @@ let loadNo = 0;   // khách đổi rạp hoặc ngày nhanh: chỉ hiện kết 
 async function loadShowtimes() {
   const no = ++loadNo;
   const list = document.getElementById('sch-list'), count = document.getElementById('sch-count');
-  list.innerHTML = Pay.skel('cards', 6, 'Đang tải lịch chiếu…');
+  list.innerHTML = Pay.skel('rows', 4, 'Đang tải lịch chiếu…');
   count.textContent = '';
   try {
     const r = await Pay.catalog('showtimes', { cinema: currentCinema, date: currentDate });
@@ -90,7 +90,7 @@ async function loadShowtimes() {
     if (no !== loadNo) return;
     SHOWS = [];
     document.getElementById('part-chips').innerHTML = document.getElementById('fmt-chips').innerHTML = '';
-    list.innerHTML = `<p class="m">Không tải được lịch chiếu (${esc(e.message)}). <button type="button" class="btn btn-outline btn-sm" data-on-click="loadShowtimes()">Thử lại</button></p>`;
+    list.innerHTML = `<p class="m">Không tải được lịch chiếu (${esc(e.message)}). <button type="button" class="btn btn-sm" data-on-click="loadShowtimes()">Thử lại</button></p>`;
   }
 }
 
@@ -113,8 +113,8 @@ function drawShowtimes() {
   const keys = Object.keys(byMovie);
   if (!keys.length) {
     count.textContent = '';
-    list.innerHTML = SHOWS.length ? '<div class="sch-none"><p>Không còn suất nào hợp với bộ lọc.</p><button type="button" class="btn btn-outline" data-on-click="clearFilters()">Xem cả ngày</button></div>'
-      : '<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn btn-outline" data-on-click="nextDay()">Xem ngày kế tiếp</button></div>';
+    list.innerHTML = SHOWS.length ? '<div class="sch-none"><p>Không còn suất nào hợp với bộ lọc.</p><button type="button" class="btn" data-on-click="clearFilters()">Xem cả ngày</button></div>'
+      : '<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn" data-on-click="nextDay()">Xem ngày kế tiếp</button></div>';
     return;
   }
   count.innerHTML = `<span>${keys.length} phim</span> · <span>${shows.length} suất chiếu</span>`;
@@ -151,6 +151,6 @@ function nextDay() {
     renderDateBar();
     await loadShowtimes();
   } catch (e) {
-    document.getElementById('sch-list').innerHTML = `<p class="m">Không tải được dữ liệu rạp (${esc(e.message)}). <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></p>`;
+    document.getElementById('sch-list').innerHTML = `<p class="m">Không tải được dữ liệu rạp (${esc(e.message)}). <button type="button" class="btn btn-sm" data-on-click="location.reload()">Thử lại</button></p>`;
   }
 })();

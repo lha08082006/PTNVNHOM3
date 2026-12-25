@@ -24,210 +24,242 @@
   <!-- Google Fonts: Montserrat & Be Vietnam Pro chuẩn nhận diện Beta Cinemas -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    /* Trang chủ (Đợt C giao diện): phim nổi bật, mua vé nhanh, danh sách phim, tin và ưu đãi */
+    /* Trang chủ: mặt tiền rạp (hộp đèn poster), dải mua vé nhanh, lịch hôm nay theo giờ, phim, tin và ưu đãi */
     #movie-grid.syncing > .movie-card { visibility: hidden; }   /* giữ chỗ tới khi có danh sách phim thật, không xô lệch bố cục */
 
-    /* ---- Phim nổi bật: khối .hero dùng chung với trang phim, xem css/prototype-theme.css ---- */
-    .hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: 1fr auto; gap: 24px 56px; min-height: 528px; padding-top: 36px; padding-bottom: 76px; }
-    .hero-text { align-self: center; min-height: 312px; }
-    .hero h2 { max-width: 18em; font: 800 var(--fs-3xl)/1.15 var(--font-main); letter-spacing: -0.5px; text-wrap: balance; }
-    .hero h2.long { font-size: calc(var(--fs-2xl) + 8px); }
-    .hero h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
-    .hero-syn { display: -webkit-box; overflow: hidden; max-width: 60ch; margin-top: 10px; color: var(--slate-200); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-    .hero-shows { margin-top: 20px; }
-    .hero-shows > p { margin-bottom: 8px; color: var(--slate-300); font-size: var(--fs-sm); }
-    .hero-shows > p b { color: var(--white); }
-    .hero-times { display: flex; flex-wrap: wrap; gap: 8px; }
-    .hero-times a { display: grid; min-width: 92px; min-height: 52px; padding: 7px 14px; border: 1.5px solid rgba(255, 255, 255, 0.32); border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.08); text-align: center; line-height: 1.25; }
-    .hero-times a:hover { border-color: var(--beta-gold); background: rgba(255, 255, 255, 0.18); }
-    .hero-times b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
-    .hero-times small { color: var(--slate-300); font-size: var(--fs-xs); }
-    .hero-poster { grid-column: 2; grid-row: 1 / span 2; align-self: center; overflow: hidden; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.08); box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45); aspect-ratio: 400 / 633; }
-    .hero-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .hero-pick { display: flex; gap: 10px; }
-    .hero-pick button { position: relative; flex: none; width: 60px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.1); opacity: 0.62; cursor: pointer; transition: opacity var(--transition-fast); aspect-ratio: 2 / 3; }
-    .hero-pick button:hover { opacity: 1; }
-    .hero-pick button[aria-pressed="true"] { border-color: var(--beta-gold); opacity: 1; }
-    .hero-pick img { width: 100%; height: 100%; object-fit: cover; }
-    .hero-pick i { display: none; }
-    /* Khung chờ khi chưa có danh sách phim */
-    .hero.loading .hero-text::before { content: ''; display: block; width: min(420px, 90%); height: 190px; border-radius: var(--radius-md); background: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) top left / 40% 24px no-repeat, linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) left 44px / 100% 46px no-repeat, linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) left 104px / 70% 46px no-repeat, linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)) left bottom / 55% 20px no-repeat; }
+    /* ---- Mặt tiền rạp: năm hộp đèn poster, hộp đang sáng mở ra tên phim và giờ chiếu ---- */
+    .facade { background: var(--beta-navy); color: var(--white); }
+    .fac-in { display: flex; gap: 12px; height: 512px; padding-top: 20px; padding-bottom: 32px; }
+    .fac-row { display: contents; }
+    .lamp { position: relative; flex: 1 1 0; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-sm); background: var(--beta-navy-dark); cursor: pointer; }
+    .lamp img { width: 100%; height: 100%; object-fit: cover; }
+    .lamp::after { content: ''; position: absolute; inset: 0; background: var(--beta-navy); opacity: 0.38; transition: opacity 0.25s ease; }
+    .lamp:hover::after { opacity: 0; }
+    .lamp[aria-pressed="true"] { flex: 0 0 306px; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .lamp[aria-pressed="true"]::after { opacity: 0; }
+    .fac-info { display: flex; flex: 0 0 426px; flex-direction: column; min-width: 0; margin-left: -12px; padding: 26px 28px 24px; overflow: hidden; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--white); color: var(--slate-700); }
+    .fac-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; }
+    .fac-top b { color: var(--beta-navy); font-size: var(--fs-sm); }
+    .fac-info h2 { margin: 12px 0 8px; color: var(--slate-900); font: 800 calc(var(--fs-2xl) + 8px)/1.06 var(--font-display); }
+    .fac-info h2.long { font-size: var(--fs-2xl); }
+    .fac-info h2 a { display: -webkit-box; overflow: hidden; padding-top: 4px; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .fac-info h2 a:hover { color: var(--beta-navy); }
+    .fac-meta { font-size: var(--fs-sm); }
+    .fac-shows { margin-top: auto; }
+    .fac-shows > p { margin-bottom: 8px; font-size: var(--fs-sm); }
+    .fac-shows > p b { color: var(--slate-900); }
+    .fac-shows .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fac-shows .slot { --cut: 72px; }
+    .fac-shows .slot > * { padding-left: 11px; }
+    .fac-cta { display: flex; gap: 8px; margin-top: 14px; }
+    .fac-cta .btn-primary { flex: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+      .lamp { transition: flex-basis 0.45s var(--ease-out), flex-grow 0.45s var(--ease-out); }
+      .fac-info.lit > * { animation: lit 0.4s var(--ease-out) both; }
+      @keyframes lit { from { opacity: 0; transform: translateY(8px); } }
+    }
+    /* Khung chờ khi chưa có danh sách phim: đúng năm hộp đèn */
+    .facade.loading .fac-row::before { content: ''; flex: 1; border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--beta-navy-dark) 306px, var(--white) 306px 732px, transparent 732px 744px, var(--beta-navy-dark) 744px); }
+    .facade.loading .fac-info { display: none; }
+    .fac-fail { align-self: center; max-width: 620px; }
+    .fac-fail h2 { font: 800 var(--fs-3xl)/1.06 var(--font-display); }
+    .fac-fail p { margin: 12px 0 20px; }
 
-    /* ---- Mua vé nhanh ---- */
-    .quick-buy { position: relative; z-index: 2; margin-top: -44px; }
-    .qb-card { border-radius: var(--radius-md); background: var(--white); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14); }
+    /* ---- Mua vé nhanh: một dải liền dưới mặt tiền ---- */
+    .quick-buy { background: var(--beta-navy-dark); color: var(--white); }
     .qb-toggle { display: none; }
-    .qb-fields { display: grid; grid-template-columns: 1.7fr 1.3fr 1.15fr 1.3fr auto; gap: 12px; align-items: end; padding: 16px 18px; }
-    .qb-fields label { display: block; margin-bottom: 6px; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; line-height: 1.3; }
-    .qb-fields select { min-height: 48px; }
-    .qb-fields select.need { border-color: var(--color-danger); }
-    .qb-hint { grid-column: 1 / -1; margin: 0; color: var(--slate-600); font-size: var(--fs-sm); }
-    .qb-hint.bad { color: var(--color-danger); font-weight: 700; }
-    .qb-hint a { color: var(--beta-navy); font-weight: 700; text-decoration: underline; }
+    .qb-fields { display: grid; grid-template-columns: auto 1.7fr 1.2fr 1.1fr 1.3fr auto; gap: 8px 12px; align-items: end; padding: 18px 0 20px; }
+    .qb-name { align-self: center; margin-right: 12px; font: 700 var(--fs-xl)/1.05 var(--font-display); }
+    .qb-fields label { display: block; margin-bottom: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 1.3; }
+    .qb-fields .form-input { border-color: transparent; }
+    .qb-fields select.need { box-shadow: 0 0 0 3px var(--beta-gold); }
+    .qb-fields .btn { min-height: 48px; }
+    .qb-hint { grid-column: 2 / -1; font-size: var(--fs-sm); }
+    .qb-hint.bad { color: var(--beta-gold); font-weight: 700; }
+    .qb-hint a { font-weight: 700; text-decoration: underline; }
 
     /* ---- Vé sắp xem ---- */
-    .my-next { margin-top: 20px; }
-    .mn-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 16px 12px 12px; border: 1px solid var(--beta-blue-line); border-radius: var(--radius-md); background: var(--beta-blue-soft); }
-    .mn-card.wait { border-color: var(--color-warning-line); background: var(--color-warning-soft); }
+    .my-next { background: var(--beta-blue-soft); }
+    .my-next.wait { background: var(--color-warning-soft); }
+    .mn-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
     .mn-card img { width: 52px; border-radius: var(--radius-sm); object-fit: cover; aspect-ratio: 400 / 600; }
-    .mn-card h2 { overflow: hidden; color: var(--slate-900); font: 800 var(--fs-md)/1.35 var(--font-main); text-overflow: ellipsis; white-space: nowrap; }
-    .mn-card p { color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.5; }
+    .mn-card h2 { overflow: hidden; color: var(--slate-900); font: 800 var(--fs-lg)/1.25 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+    .mn-card p { font-size: var(--fs-sm); line-height: 1.5; }
     .mn-card .mn-top { color: var(--beta-navy); font-weight: 700; }
-    .mn-card.wait .mn-top { color: var(--color-warning); }
+    .my-next.wait .mn-top { color: var(--color-warning); }
 
-    /* ---- Danh sách phim: nhóm phim bên trái, lọc thể loại bên phải ---- */
-    .home-movies { padding-top: 44px; padding-bottom: 56px; }
-    .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--slate-200); }
-    .mv-tabs { display: flex; gap: 28px; }
-    .movie-tab-btn { position: relative; min-height: 52px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 700 var(--fs-lg)/1.2 var(--font-main); white-space: nowrap; cursor: pointer; }
+    /* ---- Lịch hôm nay: phim xếp hàng, giờ xếp cột, mỗi cuống vé dài đúng thời lượng phim ---- */
+    .today { padding-top: 56px; }
+    .today-pick { position: relative; display: flex; align-items: center; min-width: 0; }
+    .today-pick select { max-width: 100%; min-height: 48px; padding: 0 40px 0 0; border: 0; border-bottom: 3px solid var(--beta-navy); border-radius: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' fill='none' stroke='%23005198' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center; color: var(--beta-navy); font: 800 var(--fs-2xl)/1.1 var(--font-display); text-overflow: ellipsis; appearance: none; cursor: pointer; }
+    .today-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 14px; margin-bottom: 22px; }
+    .today-head h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); padding-bottom: 7px; }
+    .today-head > a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+    .tl { --h: 1; position: relative; min-height: 420px; }
+    .tl-hours, .tl-row { display: grid; grid-template-columns: 276px minmax(0, 1fr); }
+    .tl-hours { height: 26px; color: var(--slate-600); font: 600 var(--fs-sm)/1 var(--font-display); }
+    .tl-hours div, .tl-lane { position: relative; }
+    .tl-hours span { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); }
+    .tl-hours span:first-child { transform: none; }
+    .tl-row { align-items: center; min-height: 84px; border-top: 1px solid var(--slate-200); }
+    .tl-film { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; align-items: center; padding-right: 20px; }
+    .tl-film img { grid-row: 1 / span 2; width: 44px; height: 64px; border-radius: 2px; object-fit: cover; }
+    .tl-film b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-film:hover b { color: var(--beta-navy); }
+    .tl-film small { align-self: start; margin-top: 3px; font-size: var(--fs-xs); }
+    .tl-lane { height: calc(var(--n) * 60px); background: repeating-linear-gradient(90deg, var(--slate-200) 0 1px, transparent 1px calc(100% / var(--h))); }
+    .tl .slot { --cut: 72px; position: absolute; top: calc(var(--l) * 60px + 4px); left: calc(var(--x) * 100%); width: calc(var(--w) * 100%); min-width: 148px; height: 52px; min-height: 0; padding: 0; }
+    .tl .slot b { font-size: var(--fs-lg); }
+    .tl .slot > * { padding-left: 11px; }
+    .tl-now { position: absolute; top: 22px; bottom: 0; left: calc(276px + var(--x) * (100% - 276px)); z-index: 1; width: 3px; background: var(--beta-orange); pointer-events: none; }
+    .tl-now span { position: absolute; top: -20px; left: 0; padding: 4px 7px; border-radius: 2px 2px 2px 0; background: var(--beta-orange); color: var(--white); font: 700 var(--fs-xs)/1 var(--font-main); white-space: nowrap; }
+    .tl-none { padding: 32px 0; border-top: 1px solid var(--slate-200); }
+    .tl.wait .tl-row { background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 240px 64px no-repeat, linear-gradient(var(--slate-100), var(--slate-100)) 100% 50% / calc(100% - 276px) 52px no-repeat; }
+    /* Điện thoại: xếp theo giờ, mỗi giờ là một mốc to bên trái */
+    .tl-hour { display: grid; grid-template-columns: 66px minmax(0, 1fr); border-top: 1px solid var(--slate-200); }
+    .tl-hour h3 { padding-top: 16px; color: var(--beta-navy); font: 800 var(--fs-xl)/1 var(--font-display); }
+    .tl-hour li { list-style: none; }
+    .tl-hour li + li { border-top: 1px solid var(--slate-200); }
+    .tl-hour a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 76px; padding: 8px 0; }
+    .tl-hour img { grid-row: 1 / span 2; width: 40px; height: 58px; border-radius: 2px; object-fit: cover; }
+    .tl-hour b { display: -webkit-box; align-self: end; overflow: hidden; padding-top: 2px; color: var(--slate-900); font: 700 var(--fs-md)/1.15 var(--font-display); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .tl-hour small { align-self: start; color: var(--slate-600); font-size: var(--fs-xs); }
+    .tl-hour small.low { color: var(--color-danger); font-weight: 700; }
+    .tl-more { width: 100%; margin-top: 4px; }
+
+    /* ---- Danh sách phim ---- */
+    .home-movies { padding-top: 72px; padding-bottom: 80px; }
+    .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
+    .mv-tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+    .movie-tab-btn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--slate-600); font: 800 var(--fs-2xl)/1.1 var(--font-display); white-space: nowrap; cursor: pointer; }
     .movie-tab-btn:hover { color: var(--beta-navy); }
-    .movie-tab-btn.active { color: var(--beta-navy); font-weight: 800; }
-    .movie-tab-btn.active::after { content: ''; position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; border-radius: var(--radius-full); background: var(--beta-orange); }
-    .movie-tab-btn small { color: var(--slate-600); font-size: var(--fs-sm); font-weight: 600; }
-    .mv-filter { position: relative; display: flex; align-items: center; gap: 8px; }
-    .mv-cinema { position: relative; display: flex; align-items: center; min-width: 0; margin-left: auto; }
-    .mv-cinema i { position: absolute; left: 14px; color: var(--beta-orange); font-size: var(--fs-md); pointer-events: none; }
-    .mv-cinema select { max-width: 100%; min-height: 44px; padding: 6px 34px 6px 38px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-full); background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.500 1.500 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--slate-900); font: 700 var(--fs-sm)/1.3 var(--font-main); text-overflow: ellipsis; appearance: none; cursor: pointer; }
-    .mv-cinema select:hover { border-color: var(--beta-navy); }
-    .genre-btn { gap: 8px; padding: 6px 14px; border-radius: var(--radius-full); }
+    .movie-tab-btn.active { color: var(--beta-navy); box-shadow: inset 0 -4px 0 var(--beta-navy); }
+    .movie-tab-btn small { font-size: var(--fs-md); font-weight: 600; vertical-align: super; }
+    .mv-filter { position: relative; display: flex; flex: none; align-items: center; gap: 8px; }
+    .genre-btn { padding: 6px 16px; }
     .genre-btn i { font-size: var(--fs-md); }
-    .genre-btn.on { border-color: var(--beta-navy); background: var(--beta-navy); color: var(--white); }
-    .genre-clear { width: 44px; padding: 0; border-radius: var(--radius-full); }
-    .genre-panel { scroll-margin: 96px 0 24px; position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 420px; padding: 16px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18); }
+    .genre-btn.on { background: var(--beta-navy); color: var(--white); }
+    .genre-clear { width: 44px; padding: 0; }
+    .genre-panel { scroll-margin: 96px 0 24px; position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 420px; padding: 18px; border-radius: var(--radius-md); background: var(--white); box-shadow: var(--shadow-lg); }
     .genre-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .genre-head h2 { color: var(--slate-900); font: 800 var(--fs-md)/1.3 var(--font-main); }
+    .genre-head h2 { color: var(--slate-900); font: 800 var(--fs-lg)/1.2 var(--font-display); }
     .genre-head button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px -10px -10px 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-700); font-size: var(--fs-lg); cursor: pointer; }
     .genre-head button:hover { background: var(--slate-100); }
-    .genre-panel .chip { min-height: 40px; }
-    .genre-panel .chip small { margin-left: 4px; color: var(--slate-600); font-size: var(--fs-xs); font-weight: 600; }
-    .genre-panel .chip:hover { border-color: var(--beta-navy); }
-    .genre-panel .chip[aria-pressed="true"] small { color: var(--slate-200); }
-    .genre-back { position: fixed; inset: 0; z-index: 9100; background: rgba(15, 23, 42, 0.5); }
-    .movie-empty { padding: 40px 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
-    .movie-empty p { margin-bottom: 12px; }
+    .genre-panel .chip small { margin-left: 6px; font-size: var(--fs-xs); font-weight: 600; }
+    .genre-back { position: fixed; inset: 0; z-index: 9100; background: rgba(4, 32, 61, 0.55); }
+    .movie-empty { padding: 48px 0; }
+    .movie-empty p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
 
     /* ---- Tin mới và ưu đãi ---- */
-    .promos { padding: 44px 0 56px; border-top: 1px solid var(--slate-200); background: var(--white); }
-    .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-    .sec-head h2 { color: var(--beta-navy); font: 800 var(--fs-xl)/1.3 var(--font-main); }
-    .sec-head > a { flex: none; color: var(--beta-navy); font-size: var(--fs-sm); font-weight: 700; }
-    .sec-head > a:hover { color: var(--beta-orange); }
-    .banner-wrap { position: relative; margin-bottom: 24px; }
+    .promos { padding: 64px 0 80px; background: var(--beta-blue-soft); }
+    .banner-wrap { position: relative; margin-bottom: 36px; }
     .banner-track { display: grid; grid-auto-columns: calc(50% - 10px); grid-auto-flow: column; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .banner-track::-webkit-scrollbar { display: none; }
     .banner-track.one { grid-auto-columns: 100%; }
-    .slider-item { overflow: hidden; border-radius: var(--radius-md); background: var(--slate-200); scroll-snap-align: start; aspect-ratio: 1702 / 621; }
+    .slider-item { overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); scroll-snap-align: start; aspect-ratio: 1702 / 621; }
     .slider-item img { width: 100%; height: 100%; object-fit: cover; }
-    .banner-nav { position: absolute; top: 50%; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: -22px; border: 1px solid var(--slate-200); border-radius: 50%; background: var(--white); color: var(--beta-navy); font-size: var(--fs-lg); box-shadow: var(--shadow-lg); cursor: pointer; }
-    .banner-nav.prev { left: -14px; }
-    .banner-nav.next { right: -14px; }
+    .banner-nav { position: absolute; top: 50%; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 64px; margin-top: -32px; border: 0; background: var(--beta-navy); color: var(--white); font-size: var(--fs-lg); cursor: pointer; }
+    .banner-nav.prev { left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .banner-nav.next { right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .banner-nav:hover { background: var(--beta-navy-dark); }
+    #home-posts .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-    #home-posts .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-
+    @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } .tl-list { display: none; } }
+    @media (max-width: 1180px) and (min-width: 901px) {
+      .lamp[aria-pressed="true"] { flex-basis: 270px; }
+      .fac-info { flex-basis: 370px; }
+      .lamp:nth-child(5) { display: none; }
+      .qb-name { display: none; }
+      .qb-fields { grid-template-columns: 1.5fr 1.2fr 1.1fr 1.3fr auto; }
+      .qb-hint { grid-column: 1 / -1; }
+    }
     @media (max-width: 900px) {
-      .quick-buy { margin-top: 16px; }
-      .my-next { margin-top: 12px; }
-      .qb-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 0 16px; border: 0; background: none; color: var(--beta-navy); font: 800 var(--fs-md)/1.3 var(--font-main); text-align: left; cursor: pointer; }
+      /* Poster vuốt ngang như đi qua mặt tiền rạp, poster kế bên ló ra hai phía; tên phim và giờ chiếu nằm dưới */
+      .fac-in { display: block; height: auto; max-width: none; padding: 12px 0 0; }
+      .fac-row { display: flex; gap: 12px; height: 324px; padding: 0 calc(50% - 108px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+      .fac-row::-webkit-scrollbar { display: none; }
+      .lamp, .lamp[aria-pressed="true"] { flex: 0 0 216px; border-radius: var(--radius-sm); scroll-snap-align: center; }
+      .fac-info { min-height: 330px; margin: 14px 0 0; padding: 20px 20px 24px; border-radius: 0; }
+      .fac-info h2, .fac-info h2.long { margin: 8px 0 4px; font-size: var(--fs-2xl); }
+      .fac-shows { margin-top: 16px; }
+      .facade.loading .fac-row { padding: 0 20px; }
+      .facade.loading .fac-row::before { background: var(--beta-navy-dark); }
+      .facade.loading .fac-info { display: flex; }
+      .fac-fail { padding: 28px 20px; }
+      .fac-fail h2 { font-size: var(--fs-2xl); }
+      .fac-info:has(.fac-fail) { min-height: 0; padding: 0; }
+
+      .qb-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; background: none; color: inherit; font: 700 var(--fs-lg)/1.2 var(--font-display); text-align: left; cursor: pointer; }
       .qb-toggle > :first-child { font-size: var(--fs-xl); }
       .qb-toggle span { flex: 1; }
-      .qb-toggle small { display: block; color: var(--slate-600); font-size: var(--fs-sm); font-weight: 400; }
+      .qb-toggle small { display: block; font: 400 var(--fs-xs)/1.5 var(--font-main); }
       .qb-toggle > :last-child { transition: transform var(--transition-fast); }
       .qb-toggle[aria-expanded="true"] > :last-child { transform: rotate(180deg); }
-      .qb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 16px 16px; }
-      .qb-fields > :first-child, .qb-fields > :nth-child(4), .qb-fields .btn { grid-column: 1 / -1; }
+      .qb-name { display: none; }
+      .qb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 18px; }
+      .qb-fields > :nth-child(2), .qb-fields > :nth-child(5), .qb-fields .btn, .qb-hint { grid-column: 1 / -1; }
       .quick-buy:not(.open) .qb-fields { display: none; }
-      .hero-in { grid-template-columns: minmax(0, 1fr) 220px; gap: 20px 32px; min-height: 452px; padding-top: 28px; padding-bottom: 28px; }
-      .hero h2, .hero h2.long { font-size: var(--fs-2xl); }
-      .home-movies { padding-top: 28px; }
+
+      .today { padding-top: 36px; }
+      .today-head { margin-bottom: 14px; }
+      .today-head h2, .today-pick select { font-size: var(--fs-xl); }
+      .today-pick { flex: 1 1 100%; }
+      .today-pick select { width: 100%; }
+      .today-head > a { display: none; }
+      .tl-board, .tl.wait .tl-hours { display: none; }
+      .tl.wait .tl-row { min-height: 76px; background: linear-gradient(var(--slate-100), var(--slate-100)) 0 50% / 100% 56px no-repeat; }
+      .home-movies { padding-top: 48px; padding-bottom: 48px; }
     }
     @media (max-width: 640px) {
-      /* Điện thoại: poster nhỏ cạnh tên phim, giờ chiếu và nút trải hết bề ngang */
-      .hero-in { display: block; min-height: 396px; padding: 18px 16px 12px; }
-      .hero-text { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; min-height: 340px; align-content: start; }
-      .hero-text > * { grid-column: 1 / -1; }
-      .hero-text .hero-head { display: flex; grid-column: 2; flex-direction: column; justify-content: center; min-height: 178px; }
-      .hero-mini { display: block; grid-column: 1; overflow: hidden; border-radius: var(--radius-sm); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4); aspect-ratio: 400 / 633; }
-      .hero-mini img { width: 100%; height: 100%; object-fit: cover; }
-      .hero-poster { display: none; }
-      .hero h2, .hero h2.long { font-size: var(--fs-xl); letter-spacing: 0; }
-      .hero-syn { display: none; }
-      .hero-shows { margin-top: 14px; }
-      .hero-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .hero-times a { min-width: 0; padding: 7px 4px; }
-      .hero-times small { font-size: 0; }
-      .hero-times small span { display: block; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
-      .hero-times a:nth-child(n + 4) { display: none; }
-      .hero-cta .btn-primary { flex: 1; }
-      .hero-pick { gap: 0; justify-content: center; margin-top: 6px; }
-      .hero-pick button, .hero-pick button[aria-pressed="true"] { width: 32px; height: 32px; border: 0; background: none; opacity: 1; aspect-ratio: auto; }
-      .hero-pick img { display: none; }
-      .hero-pick i { display: block; width: 8px; height: 8px; margin: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); transition: width var(--transition-fast), margin var(--transition-fast); }
-      .hero-pick [aria-pressed="true"] i { width: 20px; margin: 12px 6px; border-radius: var(--radius-full); background: var(--beta-gold); }
-
       .mn-card { grid-template-columns: 52px minmax(0, 1fr); }
-      .mn-card .btn { grid-column: 1 / -1; margin-top: 6px; }
-      .mv-bar { flex-wrap: wrap; gap: 0; margin-bottom: 18px; border-bottom: 0; }
-      .mv-tabs { flex: 1 0 100%; gap: 12px; justify-content: space-between; border-bottom: 1px solid var(--slate-200); }
-      .movie-tab-btn { font-size: var(--fs-md); }
-      .movie-tab-btn small { display: none; }
-      .mv-cinema { flex: 1; margin: 12px 8px 0 0; }
-      .mv-cinema select { width: 100%; }
-      .mv-filter { position: static; flex: none; margin-top: 12px; }
-      .genre-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 9101; width: auto; max-height: 76vh; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: var(--radius-md) var(--radius-md) 0 0; }
-      .genre-panel .chip { min-height: 44px; }
+      .mn-card .btn { grid-column: 1 / -1; margin-top: 8px; }
+      .mv-bar { flex-wrap: wrap; margin-bottom: 18px; }
+      .mv-tabs { flex: 1 1 100%; gap: 0 16px; }
+      .movie-tab-btn { font-size: calc(var(--fs-md) + 1px); }
+      .movie-tab-btn small { font-size: var(--fs-xs); }
+      .mv-filter { position: static; }
+      .genre-panel { position: fixed; top: auto; right: 0; bottom: 0; left: 0; z-index: 9101; width: auto; max-height: 76vh; padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: var(--radius-md) var(--radius-md) 0 0; }
       .banner-track { grid-auto-columns: 88%; gap: 12px; margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
       .banner-nav { display: none; }
-      #home-posts .post-grid { grid-template-columns: minmax(0, 1fr); }
-      .promos { padding: 32px 0 36px; }
-      .sec-head h2 { font-size: var(--fs-lg); }
+      #home-posts .post-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .promos { padding: 40px 0 48px; }
     }
     @media (max-width: 374px) {
       .qb-toggle small { display: none; }
-      .mv-tabs { gap: 8px; }
-      .movie-tab-btn { font-size: var(--fs-sm); white-space: normal; }
+      .mv-tabs { gap: 0 10px; }
+      .movie-tab-btn { font-size: var(--fs-sm); }
     }
-    @media (min-width: 641px) { .hero-mini, .genre-back { display: none; } }
-    @media (min-width: 901px) { .quick-buy .qb-fields { display: grid; } }
+    @media (min-width: 641px) { .genre-back { display: none; } }
   </style>
   <script src="js/actions.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official active" aria-current="page">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -239,55 +271,53 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official active" aria-current="page">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="main-content">
     <h1 class="sr-only">Beta Cinemas – đặt vé xem phim online</h1>
 
-    <!-- Phim nổi bật (js/home.js điền): phim bán chạy trước, rồi tới phim đang chiếu -->
-    <section class="hero loading" id="hero" aria-label="Phim nổi bật">
-      <div class="hero-bg" id="hero-bg"></div>
-      <div class="container hero-in">
-        <div class="hero-text" id="hero-text"></div>
-        <a class="hero-poster" id="hero-poster" tabindex="-1" aria-hidden="true"></a>
-        <div class="hero-pick" id="hero-pick" role="group" aria-label="Chọn phim nổi bật"></div>
+    <!-- Mặt tiền rạp (js/home.js điền): năm phim, bán chạy trước. Hộp đèn đang sáng mở ra tên phim và giờ chiếu -->
+    <section class="facade loading" id="hero" aria-label="Phim nổi bật">
+      <div class="container fac-in">
+        <div class="fac-row" id="hero-pick" role="group" aria-label="Chọn phim nổi bật"></div>
+        <div class="fac-info" id="hero-text"></div>
       </div>
     </section>
 
     <!-- Mua vé nhanh: điền sẵn rạp đang chọn và ngày gần nhất còn suất -->
-    <section class="quick-buy container" id="quick-buy" aria-labelledby="qb-title">
-      <div class="qb-card">
-        <h2 class="sr-only" id="qb-title">Mua vé nhanh</h2>
+    <section class="quick-buy" id="quick-buy" aria-labelledby="qb-title">
+      <div class="container">
         <button type="button" class="qb-toggle" id="qb-toggle" aria-expanded="false" aria-controls="qb-fields" data-on-click="toggleQuickBuy()"><i class="ph-ticket" aria-hidden="true"></i><span>Mua vé nhanh<small>Chọn suất, tới thẳng sơ đồ ghế</small></span><i class="ph-caret-down" aria-hidden="true"></i></button>
         <div class="qb-fields" id="qb-fields">
+          <h2 class="qb-name" id="qb-title">Mua vé nhanh</h2>
           <div><label for="qb-movie">Phim</label><select class="form-input" id="qb-movie"><option value="">Đang tải…</option></select></div>
           <div><label for="qb-cinema">Rạp</label><select class="form-input" id="qb-cinema" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-date">Ngày</label><select class="form-input" id="qb-date" disabled><option value="">Đang tải…</option></select></div>
           <div><label for="qb-time">Suất chiếu</label><select class="form-input" id="qb-time" disabled><option value="">Chọn phim trước</option></select></div>
-          <button type="button" class="btn btn-secondary btn-lg" id="qb-go">Chọn ghế</button>
+          <button type="button" class="btn btn-primary" id="qb-go">Chọn ghế</button>
           <p class="qb-hint" id="qb-hint" role="status" hidden></p>
         </div>
       </div>
     </section>
 
     <!-- Vé sắp xem hoặc đơn chờ thanh toán của khách đã đăng nhập (js/home.js điền) -->
-    <section class="container my-next" id="my-next" aria-label="Vé của bạn" hidden></section>
+    <section class="my-next" id="my-next" aria-label="Vé của bạn" hidden></section>
+
+    <!-- Lịch trong ngày của rạp đang chọn (js/home.js điền). Máy tính: bảng theo giờ. Điện thoại: danh sách theo giờ -->
+    <section class="container today" id="today" aria-labelledby="today-title">
+      <div class="today-head">
+        <h2 id="today-title">Hôm nay ở</h2>
+        <label class="today-pick"><span class="sr-only">Giờ chiếu tại rạp</span><select id="mv-cinema"><option>Đang tải rạp…</option></select></label>
+        <a href="schedule.html">Xem lịch các ngày khác</a>
+      </div>
+      <div class="tl wait" id="timeline"><div class="tl-hours"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div><div class="tl-row"></div></div>
+    </section>
 
     <section class="container home-movies" id="movies" aria-label="Danh sách phim">
       <div class="mv-bar">
@@ -296,13 +326,11 @@
           <button type="button" class="movie-tab-btn" id="tab-soon" aria-pressed="false" data-on-click="switchMovieTab('soon')">Sắp chiếu <small></small></button>
           <button type="button" class="movie-tab-btn" id="tab-special" aria-pressed="false" data-on-click="switchMovieTab('special')">Suất đặc biệt <small></small></button>
         </div>
-        <!-- Rạp của các giờ chiếu trên thẻ phim (Đợt E) -->
-        <label class="mv-cinema" id="mv-cinema-box" hidden><i class="ph-map-pin" aria-hidden="true"></i><span class="sr-only">Giờ chiếu tại rạp</span><select id="mv-cinema"></select></label>
         <!-- Lọc thể loại: một nút mở bảng chọn (điện thoại: bảng trượt từ dưới lên), không còn hàng nút dài bị cắt -->
         <div class="mv-filter" id="mv-filter" hidden>
           <span class="sr-only" id="mv-count" role="status"></span>
-          <button type="button" class="btn btn-outline genre-btn" id="genre-btn" aria-expanded="false" aria-controls="genre-panel" data-on-click="toggleGenre()"><i class="ph-funnel-simple" aria-hidden="true"></i><span id="genre-now">Thể loại</span><i class="ph-caret-down" aria-hidden="true"></i></button>
-          <button type="button" class="btn btn-outline genre-clear" id="genre-clear" aria-label="Bỏ lọc thể loại" data-on-click="pickGenre('')" hidden><i class="ph-x" aria-hidden="true"></i></button>
+          <button type="button" class="btn genre-btn" id="genre-btn" aria-expanded="false" aria-controls="genre-panel" data-on-click="toggleGenre()"><i class="ph-funnel-simple" aria-hidden="true"></i><span id="genre-now">Thể loại</span><i class="ph-caret-down" aria-hidden="true"></i></button>
+          <button type="button" class="btn genre-clear" id="genre-clear" aria-label="Bỏ lọc thể loại" data-on-click="pickGenre('')" hidden><i class="ph-x" aria-hidden="true"></i></button>
           <div class="genre-back" id="genre-back" data-on-click="toggleGenre(false)" hidden></div>
           <div class="genre-panel" id="genre-panel" role="group" aria-labelledby="genre-title" hidden>
             <div class="genre-head"><h2 id="genre-title">Chọn thể loại</h2><button type="button" aria-label="Đóng" data-on-click="toggleGenre(false)"><i class="ph-x" aria-hidden="true"></i></button></div>
@@ -388,7 +416,7 @@
 
     <section class="promos" id="promos" aria-labelledby="promos-title">
       <div class="container">
-        <div class="sec-head"><h2 id="promos-title">Tin mới và ưu đãi</h2><a href="tin-tuc.html">Xem tất cả <i class="ph-caret-right" aria-hidden="true"></i></a></div>
+        <div class="sec-head"><h2 id="promos-title">Tin mới và ưu đãi</h2><a href="tin-tuc.html">Xem tất cả</a></div>
         <div class="banner-wrap" id="banners">
           <button type="button" class="banner-nav prev" data-on-click="moveBanner(-1)" aria-label="Ưu đãi trước" hidden><i class="ph-caret-left" aria-hidden="true"></i></button>
           <div class="banner-track" tabindex="0" role="group" aria-label="Ưu đãi, cuộn ngang để xem thêm">

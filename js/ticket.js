@@ -172,6 +172,7 @@ function applyOrderToTicket(ord) {
   $('ticket-pay-status-note').textContent = ord.status === 'CONFIRMED_LATE' ? '✓ Đã cấp vé bù' : '✓ Đã thanh toán';
 
   $('ticket-movie-title').textContent = m.title;
+  if (m.poster) $('ticket-poster').src = m.poster;
   Pay.setAge($('ticket-movie-age'), m.age);
   $('ticket-badge-format').textContent = m.badge || '—';
   $('ticket-cells').hidden = $('ticket-class-row').hidden = fnb;

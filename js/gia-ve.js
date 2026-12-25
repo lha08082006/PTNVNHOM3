@@ -6,9 +6,9 @@
   const vnd = (n) => Pay.vnd(n);
 
   const TYPES = [
-    ['standard', 'var(--seat-std); box-shadow: inset 0 0 0 1.5px var(--seat-std-line)', 'Hàng A – E. Ghế đơn tiêu chuẩn.'],
-    ['vip', 'var(--seat-vip); box-shadow: inset 0 0 0 1.5px var(--beta-gold)', 'Hàng F – G. Vị trí trung tâm, góc nhìn đẹp nhất.'],
-    ['sweetbox', 'var(--seat-double-soft); box-shadow: inset 0 0 0 1.5px var(--seat-double-line)', 'Hàng H. Ghế đôi cho 2 người, giá tính cho cả cặp.'],
+    ['standard', 'var(--seat-std)', 'Hàng A – E. Ghế đơn tiêu chuẩn.'],
+    ['vip', 'var(--seat-vip)', 'Hàng F – G. Vị trí trung tâm, góc nhìn đẹp nhất.'],
+    ['sweetbox', 'var(--seat-double)', 'Hàng H. Ghế đôi cho 2 người, giá tính cho cả cặp.'],
   ];
   $('gv-cards').innerHTML = TYPES.map(([k, color, d]) =>
     `<div class="panel gv-seat"><span class="sw" style="background:${color}"></span><h2>${esc(C.SEAT_LABEL[k])}</h2>` +

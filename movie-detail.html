@@ -17,52 +17,64 @@
   <link rel="icon" href="images/icon-ticket.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    /* Trang phim (Đợt C giao diện) */
-    .md-in { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: center; min-height: 460px; padding-top: 40px; padding-bottom: 84px; }
-    .md-poster { overflow: hidden; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.08); box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45); aspect-ratio: 400 / 633; }
+    /* Trang phim: tên phim cỡ biển hiệu trên mảng xanh; poster đứng vắt từ mảng xanh xuống phần lịch chiếu */
+    .md-hero { background: var(--beta-navy); color: var(--white); }
+    .md-in { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 48px; min-height: 380px; padding-top: 36px; }
+    .md-poster { position: relative; z-index: 2; align-self: start; margin-bottom: -150px; overflow: hidden; border-radius: var(--radius-sm); background: var(--beta-navy-dark); aspect-ratio: 400 / 600; }
     .md-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .hero h1 { max-width: 20em; font: 800 calc(var(--fs-2xl) + 8px)/1.2 var(--font-main); letter-spacing: -0.3px; text-wrap: balance; }
-    #md-pills { min-height: 26px; }
-    .md-syn { max-width: 68ch; margin-top: 14px; color: var(--slate-200); line-height: 1.7; }
-    .md-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; max-width: 68ch; margin-top: 14px; font-size: var(--fs-sm); }
-    .md-facts dt { color: var(--slate-300); }
-    .md-facts dd { color: var(--white); }
-    .md-offers { display: grid; gap: 4px; margin-top: 14px; font-size: var(--fs-sm); }
-    .md-offers a { color: var(--beta-gold); font-weight: 700; }
-    .md-offers a:hover { text-decoration: underline; }
-    .md-main { padding-bottom: 56px; }
-    .md-main h2 { color: var(--beta-navy); font: 800 var(--fs-xl)/1.3 var(--font-main); }
-    .md-book { position: relative; z-index: 2; margin-top: -44px; padding: 22px 24px 24px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12); }
-    .md-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+    .md-info { display: flex; flex-direction: column; padding-bottom: 36px; }
+    .md-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 12px; }
+    .md-tags .badge-format { background: var(--beta-navy-dark); color: var(--white); }
+    #md-soon { background: var(--beta-gold); color: var(--beta-ink); }
+    .md-info h1 { max-width: 17em; font: 800 calc(var(--fs-3xl) + 8px)/1.02 var(--font-display); }
+    #md-pills { min-height: 26px; margin-top: 12px; }
+    .md-syn { max-width: 68ch; margin-top: 16px; line-height: 1.7; }
+    .md-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; max-width: 68ch; margin-top: 16px; font-size: var(--fs-sm); }
+    .md-facts dt { color: var(--beta-blue-line); }
+    .md-offers { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; font-size: var(--fs-sm); }
+    .md-offers a { font-weight: 700; text-decoration: underline; text-decoration-color: var(--beta-gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .md-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 24px; }
+    .md-main { padding-bottom: 80px; }
+    .md-main h2 { color: var(--slate-900); font: 800 var(--fs-2xl)/1.1 var(--font-display); }
+    .md-book { min-height: 240px; margin-left: 368px; padding-top: 32px; }
+    .md-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
     .md-top > div { display: flex; flex: 0 1 380px; align-items: center; gap: 10px; }
-    .md-top label { flex: none; color: var(--slate-700); font-size: var(--fs-sm); font-weight: 700; }
-    #md-date { margin-bottom: 16px; }
+    .md-top label { flex: none; font-size: var(--fs-sm); font-weight: 700; }
+    @media (min-width: 1101px) { .md-book .day-btn { flex-basis: 0; } .md-book .day-btn b { font-size: var(--fs-lg); } }
+    #md-date { margin-bottom: 20px; }
     #md-slots { min-height: 90px; }
-    #md-slots > .slots + .slot-kind { margin-top: 14px; }
+    #md-slots > .slots + .slot-kind { margin-top: 18px; }
     .md-note { margin-top: 14px; }
-    .md-sec { margin-top: 28px; }
-    .md-sec > h2 { margin-bottom: 16px; }
+    .md-sec { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--slate-200); }
+    .md-sec > h2 { margin-bottom: 24px; }
     .md-rv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
-    @media (max-width: 900px) { .md-in { grid-template-columns: 190px minmax(0, 1fr); gap: 28px; padding-top: 28px; } }
+    @media (max-width: 1100px) { .md-in { grid-template-columns: 240px minmax(0, 1fr); gap: 0 32px; } .md-poster { margin-bottom: -60px; } .md-book { margin-left: 272px; } .md-info h1 { font-size: calc(var(--fs-2xl) + 8px); } }
+    @media (max-width: 800px) { .md-poster { margin-bottom: 28px; } .md-book { margin-left: 0; } }
     @media (max-width: 640px) {
-      .md-in { grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; align-items: start; min-height: 0; padding-top: 18px; padding-bottom: 60px; }
-      .md-poster { border-radius: var(--radius-sm); }
+      .md-in { grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; min-height: 0; padding-top: 18px; padding-bottom: 24px; }
+      .md-poster { margin: 0; }
       .md-info { display: contents; }
       .md-info > * { grid-column: 1 / -1; }
-      .md-info > .md-head { display: flex; grid-column: 2; grid-row: 1; flex-direction: column; justify-content: center; min-height: 178px; }
-      .md-info > .hero-cta { order: 1; }
+      .md-info > .md-head { grid-column: 2; grid-row: 1; align-self: center; min-height: 198px; }
+      .md-info > .md-cta { order: 1; }
       .md-info > #md-meta { order: 2; }
-      .hero h1 { font-size: var(--fs-xl); letter-spacing: 0; }
-      .hero-cta .btn-primary { flex: 1 0 100%; }
-      .hero-cta .btn-on-dark { flex: 1; padding: 8px 10px; }
-      .md-main h2 { font-size: var(--fs-lg); }
-      .md-book { margin-top: -40px; padding: 16px; }
+      .md-info h1 { font-size: calc(var(--fs-xl) + 2px); }
+      #md-pills { margin-top: 8px; font-size: var(--fs-sm); }
+      .md-cta { padding-top: 18px; }
+      .md-cta .btn-primary { flex: 1 0 100%; }
+      .md-cta .btn-on-dark { flex: 1; padding: 8px 10px; }
+      .md-main { padding-bottom: 48px; }
+      .md-main h2 { font-size: var(--fs-xl); }
+      .md-book { padding-top: 24px; }
       .md-top > div { flex: 1 0 100%; }
-      #md-date { margin-right: -16px; padding-right: 16px; }
+      .md-book .day-btn { flex-basis: 74px; }
+      #md-date { margin-right: -20px; }
+      .md-sec { margin-top: 36px; padding-top: 28px; }
+      .md-sec > h2 { margin-bottom: 16px; }
     }
     /* Phim gợi ý luôn kín một hoặc hai hàng, không lẻ một thẻ */
     @media (max-width: 1199px) { #rel-grid > :nth-child(n + 5) { display: none; } }
@@ -73,34 +85,24 @@
 <body>
   <a class="skip-link" href="#booking-area">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official active" aria-current="page">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official">
           <option selected>Beta Thanh Xuân (Hà Nội)</option>
           <option>Beta Trần Quang Khải</option>
@@ -112,44 +114,33 @@
           <option>Beta Bắc Giang</option>
           <option>Beta Nha Trang</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official active" aria-current="page">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
   <!-- Nền là poster của chính phim; dữ liệu do js/movie-detail.js điền từ /api/catalog -->
   <main>
-    <section class="hero" aria-labelledby="md-title">
-      <div class="hero-bg" id="md-bg"></div>
+    <section class="md-hero" aria-labelledby="md-title">
       <div class="container md-in">
         <div class="md-poster"><img id="md-poster" src="images/logo-white-official.png" alt="" width="400" height="633"></div>
         <div class="md-info">
           <div class="md-head">
-            <div class="hero-tags">
+            <div class="md-tags">
               <span class="badge" id="md-age" hidden></span>
               <span class="badge badge-format" id="md-format" hidden></span>
-              <span class="badge hero-top" id="md-soon" hidden>Sắp chiếu</span>
+              <span class="badge" id="md-soon" hidden>Sắp chiếu</span>
             </div>
             <h1 id="md-title">Đang tải phim…</h1>
-            <p class="hero-meta" id="md-pills"></p>
+            <p id="md-pills"></p>
           </div>
           <div id="md-meta"></div>
-          <div class="hero-cta">
+          <div class="md-cta">
             <a href="#booking-area" class="btn btn-primary btn-lg" id="md-book-btn">Chọn suất chiếu</a>
-            <button type="button" class="btn btn-on-dark btn-lg" id="md-trailer-btn" hidden><i class="ph-play" aria-hidden="true"></i> Trailer</button>
+            <button type="button" class="btn btn-on-dark btn-lg" id="md-trailer-btn" hidden>Xem trailer</button>
           </div>
         </div>
       </div>
@@ -157,7 +148,7 @@
 
     <div class="container md-main">
       <!-- Lịch chiếu thật theo rạp và ngày -->
-      <section class="card md-book" id="booking-area" aria-labelledby="md-book-title">
+      <section class="md-book" id="booking-area" aria-labelledby="md-book-title">
         <div class="md-top">
           <h2 id="md-book-title">Lịch chiếu</h2>
           <div><label for="md-cinema">Rạp</label><select id="md-cinema" class="form-input"></select></div>
@@ -168,7 +159,7 @@
       </section>
 
       <!-- Đánh giá phim: chỉ khách đã soát vé mới đánh giá được -->
-      <section class="card md-sec" id="reviews" aria-labelledby="rv-title">
+      <section class="md-sec" id="reviews" aria-labelledby="rv-title">
         <div class="md-rv-head"><h2 id="rv-title">Đánh giá từ khán giả đã xem</h2><div class="m" id="rv-avg"></div></div>
         <div id="rv-form"></div>
         <div id="rv-list" aria-live="polite"><p class="m">Đang tải đánh giá…</p></div>

@@ -16,46 +16,49 @@
   <!-- Fonts chuẩn nhận diện Beta Cinemas -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Phudu:wght@600..900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    /* Lịch chiếu (Đợt C giao diện): dải ngày bám đầu trang, mỗi phim một thẻ gọn, máy tính xếp hai cột */
-    .sch { min-height: 90vh; padding-top: 28px; padding-bottom: 56px; }
-    .sch-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
-    .sch-head h1 { color: var(--beta-navy); font: 800 var(--fs-2xl)/1.25 var(--font-main); }
+    /* Lịch chiếu: mảng xanh có tên trang và dải ngày như tờ lịch; mỗi phim một hàng rộng, cuống vé bên phải */
+    .sch { min-height: 90vh; padding-bottom: 72px; }
+    .sch-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 32px 0 20px; }
+    .sch-head h1 { padding: 0; font: 800 var(--fs-3xl)/1.05 var(--font-display); }
+    #sch-cinema { min-height: 1.6em; font-size: var(--fs-md); }
     .sch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     #near-msg:empty { display: none; }
-    .sch-days { position: sticky; top: 75px; z-index: 900; margin: 8px -12px 0; padding: 10px 12px; background: var(--slate-50); }
-    .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 6px 0 12px; }
-    .sch-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 60vh; align-content: start; }
-    .sch-list > .skel { grid-column: 1 / -1; }
-    .sch-none { display: flex; flex-direction: column; align-items: center; gap: 12px; grid-column: 1 / -1; padding: 40px 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
+    .sch-days { position: sticky; top: 72px; z-index: 900; margin: 0; padding: 4px 0 20px; }
+    .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 22px 0 6px; }
+    .sch-list { min-height: 60vh; }
+    .sch-none, .sch-list > p { padding: 56px 0; }
+    .sch-none p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     #sch-count { order: 3; margin-left: auto; }
-    .sch-list > p { grid-column: 1 / -1; padding: 40px 16px; border: 1px dashed var(--slate-300); border-radius: var(--radius-md); background: var(--white); text-align: center; }
-    .sch-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 16px; padding: 14px; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); }
-    .sch-poster { position: relative; grid-row: 1 / span 2; align-self: start; overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 400 / 633; }
+    .sch-card { display: grid; grid-template-columns: 128px 300px minmax(0, 1fr); gap: 0 28px; padding: 24px 0; border-top: 1px solid var(--slate-200); }
+    .sch-card:first-child { border-top: 0; }
+    .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 400 / 600; }
     .sch-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .sch-poster .badge { position: absolute; top: 6px; left: 6px; }
-    .sch-card h2 { font: 800 var(--fs-md)/1.35 var(--font-main); }
-    .sch-card h2 a:hover { color: var(--beta-orange); }
-    .sch-meta { margin: 2px 0 10px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
-    .sch-times > .slots + .slot-kind { margin-top: 12px; }
-    .sch-note { margin-top: 16px; }
-    @media (max-width: 1100px) { .sch-days { top: 62px; } .sch-list { grid-template-columns: minmax(0, 1fr); } }
+    .sch-poster .badge { position: absolute; top: 0; left: 0; padding: 5px 8px; border-radius: 0 0 var(--radius-sm) 0; }
+    .sch-card h2 { font: 800 var(--fs-xl)/1.12 var(--font-display); color: var(--slate-900); }
+    .sch-card h2 a:hover { color: var(--beta-navy); }
+    .sch-meta { margin-top: 8px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
+    .sch-times > .slots + .slot-kind { margin-top: 18px; }
+    .sch-note { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--slate-200); }
+    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-card { grid-template-columns: 110px minmax(0, 1fr); gap: 0 20px; } .sch-poster { grid-row: 1 / span 2; } .sch-card > div:nth-child(2) { margin-bottom: 14px; } }
     @media (max-width: 640px) {
-      .sch { padding-top: 18px; }
-      .sch-head h1 { font-size: var(--fs-xl); }
-      .sch-days { margin: 4px -20px 0; padding: 8px 20px; }
-      .sch-list { gap: 12px; }
+      .sch { padding-bottom: 40px; }
+      .sch-head { padding: 18px 0 12px; }
+      .sch-head h1 { font-size: var(--fs-2xl); }
+      .sch-days { padding: 4px 0 14px; }
+      .sch-days .day-row { margin-right: -20px; }
+      .sch-bar { margin-top: 14px; }
       #part-chips { gap: 6px; }
       #part-chips .chip { padding-right: 11px; padding-left: 11px; }
-      .sch-card { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 12px; }
+      .sch-card { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 20px 0; }
+      .sch-card > div:nth-child(2) { margin: 0; }
       .sch-poster { grid-row: 1; }
-      .sch-poster .badge { top: 4px; left: 4px; padding: 2px 6px; }
-      .sch-meta { margin-bottom: 0; }
+      .sch-card h2 { font-size: var(--fs-lg); }
       .sch-times { grid-column: 1 / -1; }
     }
   </style>
@@ -64,74 +67,54 @@
 <body>
   <a class="skip-link" href="#main-content">Bỏ qua tới nội dung chính</a>
 
-  <!-- Top Bar chính thức Beta Cinemas -->
-  <div class="top-header-official">
-    <div class="container top-header-inner">
-      <div>
-        <span><i class="ph-chat-circle-dots" aria-hidden="true"></i> Hỗ trợ: <a href="support.html" style="color: var(--beta-navy); font-weight: 700;">Trung tâm hỗ trợ</a> <span class="hotline-hours">(BetaBot 24/7)</span></span> <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
-      </div>
-      <div class="top-auth-links">
-        <a href="auth.html#login">Đăng nhập</a>
-        <span>|</span>
-        <a href="auth.html#register">Đăng ký</a>
-        <span>|</span>
-        <a href="betabot.html">Hỗ trợ CSKH</a>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Header Điều Hướng Chính Đồng Nhất (Chuẩn Beta Nền Trắng) -->
   <header class="header-main-official">
     <div class="container header-row">
-      <!-- Logo chính thức -->
-      <a href="home.html" style="flex-shrink: 0;" aria-label="Beta Cinemas">
-        <img class="official-logo" 
-             src="images/logo-official.png" 
-             alt="Beta Cinemas">
-      </a>
-
-      <!-- Chọn Cụm Rạp (Dropdown chuẩn phong cách Beta) -->
-      <div style="position: relative; flex-shrink: 0;">
+      <a href="home.html" class="hdr-logo" aria-label="Beta Cinemas"><img class="official-logo" src="images/logo-white-official.png" alt="Beta Cinemas" width="132" height="55"></a>
+      <nav aria-label="Điều hướng chính">
+        <ul class="main-menu-official">
+          <li><a href="home.html" class="menu-link-official">Phim</a></li>
+          <li><a href="schedule.html" class="menu-link-official active" aria-current="page">Lịch chiếu</a></li>
+          <li><a href="rap.html" class="menu-link-official">Rạp</a></li>
+          <li><a href="gia-ve.html" class="menu-link-official">Giá vé</a></li>
+          <li><a href="bap-nuoc.html" class="menu-link-official">Bắp nước</a></li>
+          <li><a href="tin-tuc.html" class="menu-link-official">Ưu đãi</a></li>
+          <li><a href="account.html" class="menu-link-official">Thành viên</a></li>
+        </ul>
+      </nav>
+      <div class="hdr-cinema">
         <select aria-label="Chọn rạp" class="cinema-select-official" id="schedule-cinema-select" data-on-change="changeCinema(this.value)">
           <option>Đang tải rạp…</option>
         </select>
-        <span aria-hidden="true" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--beta-navy); font-size: var(--fs-xs);">▼</span>
       </div>
-
-      <!-- Main Navigation Menu -->
-      <nav>
-        <ul class="main-menu-official">
-          <li><a href="schedule.html" class="menu-link-official active" aria-current="page">LỊCH CHIẾU</a></li>
-          <li><a href="home.html" class="menu-link-official">PHIM</a></li>
-          <li><a href="rap.html" class="menu-link-official">RẠP</a></li>
-          <li><a href="gia-ve.html" class="menu-link-official">GIÁ VÉ</a></li>
-          <li><a href="bap-nuoc.html" class="menu-link-official">BẮP NƯỚC</a></li>
-          <li><a href="tin-tuc.html" class="menu-link-official">TIN MỚI & ƯU ĐÃI</a></li>
-          <li><a href="account.html" class="menu-link-official">THÀNH VIÊN</a></li>
-        </ul>
-      </nav>
+      <div class="hdr-acct">
+        <div class="top-auth-links"><a href="auth.html#login"><i class="ph-user" aria-hidden="true"></i>Đăng nhập</a></div>
+        <button type="button" id="lang-toggle" class="lang-toggle" data-no-i18n aria-label="Switch to English">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="main-content" class="container sch">
-    <div class="sch-head">
+    <div class="sch-head page-band">
       <div>
         <h1>Lịch chiếu</h1>
         <p class="m" id="sch-cinema"></p>
       </div>
       <div class="sch-tools">
         <span id="near-msg" class="m" aria-live="polite"></span>
-        <button type="button" id="btn-near" class="btn btn-outline btn-sm" data-on-click="findNearest()"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
-        <button type="button" id="btn-fav" class="btn btn-outline btn-sm btn-heart" data-on-click="toggleFavorite()" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
+        <button type="button" id="btn-near" class="btn btn-sm" data-on-click="findNearest()"><i class="ph-map-pin" aria-hidden="true"></i> Rạp gần tôi</button>
+        <button type="button" id="btn-fav" class="btn btn-sm btn-heart" data-on-click="toggleFavorite()" aria-pressed="false"><i class="ph-heart" aria-hidden="true"></i> <span>Lưu rạp yêu thích</span></button>
       </div>
     </div>
-    <div class="sch-days"><div class="day-row" id="sch-days" role="group" aria-label="Chọn ngày xem phim"></div></div>
+    <div class="sch-days page-band"><div class="day-row" id="sch-days" role="group" aria-label="Chọn ngày xem phim"></div></div>
     <div class="sch-bar">
       <p class="m" id="sch-count" role="status"></p>
       <div class="chip-row" id="part-chips" role="group" aria-label="Lọc theo buổi"></div>
       <div class="chip-row" id="fmt-chips" role="group" aria-label="Lọc theo định dạng"></div>
     </div>
-    <div class="sch-list" id="sch-list"><div class="skel skel-cards" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
+    <div class="sch-list" id="sch-list"><div class="skel skel-rows" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
     <p class="m sch-note">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
   </main>
 
