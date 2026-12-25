@@ -79,7 +79,7 @@ function renderMore(focus) {
   document.getElementById('more-combos').hidden = !MORE.length;
   document.getElementById('more-list').innerHTML = MORE.map(k => {
     const c = COMBOS[k], name = e(c.name), act = (d) => `data-on-click="addCombo('${e(k)}', ${d})"`;
-    return `<li data-k="${e(k)}"><img src="${e(c.img)}" alt="" width="92" height="92" data-fallback="images/combos/combo-solo.svg"><div><b>${name}</b><span class="m">${e(c.desc || '')}</span>
+    return `<li data-k="${e(k)}"><img src="${e(c.img)}" alt="" width="92" height="92" data-fallback="images/combos/combo-solo.webp"><div><b>${name}</b><span class="m">${e(c.desc || '')}</span>
       <div class="co-buy"><strong>${Pay.vnd(c.price)}</strong>${c.qty
     ? `<span class="qty" role="group" aria-label="Số lượng ${name}"><button type="button" class="qty-btn" aria-label="Bớt ${name}" ${act(-1)}>−</button><b aria-live="polite">${c.qty}</b><button type="button" class="qty-btn" aria-label="Thêm ${name}" ${act(1)}>+</button></span>`
     : `<button type="button" class="btn" aria-label="Thêm ${name}" ${act(1)}>Thêm</button>`}</div></div></li>`;
