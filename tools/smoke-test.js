@@ -2937,7 +2937,7 @@ async function test(name, fn) {
     }
     // Trang thanh toán không lặp lại cả thực đơn của bước Bắp nước, chỉ gợi ý hai món (js/checkout.js: pickMore)
     assert.ok(!page('checkout').includes('combo-grid') && page('checkout').includes('id="more-list"'), 'Trang thanh toán chỉ gợi ý món, không có cả thực đơn');
-    assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'checkout.js'), 'utf8'), /MORE = .*slice\(0, 2\)/, 'Gợi ý tối đa hai món');
+    assert.match(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'checkout.js'), 'utf8'), /MORE = .*slice\(0, 4\)/, 'Gợi ý tối đa bốn món');
     const tk = page('ticket');
     assert.ok(tk.indexOf('id="ticket-barcode"') < tk.indexOf('id="ticket-movie-title"'), 'Mã vạch phải ở trên cùng của vé');
     assert.ok(!/Dolby Atmos|180\.000|F07/.test(tk), 'Trang vé không được chứa dữ liệu mẫu');

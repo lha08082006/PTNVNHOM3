@@ -125,6 +125,12 @@ function roomSpace() {
 
 // Góc nhìn mô phỏng: đặt mắt ở vị trí ghế, quay về giữa màn hình rồi chiếu bốn góc màn hình lên khung hình
 let VIEW_ID = '';
+// "Chính giữa" chỉ khi ghế nằm sát trục giữa phòng (hai ghế hai bên lối đi giữa), để chữ khớp với hình
+function viewText(room, at) {
+  const deep = at.ri / Math.max(1, LAYOUT.rows.length - 1), side = at.x / (room.most / 2);
+  return (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình')
+    + (Math.abs(at.x) < 1 ? ', chính giữa' : (Math.abs(side) < 0.55 ? ', hơi lệch ' : ', lệch ') + (side < 0 ? 'trái' : 'phải'));
+}
 function drawView(id) {
   const fig = document.getElementById('seat-view'), room = id && roomSpace(), at = room && room.seats.find(x => x.id === id);
   fig.hidden = !at;
@@ -150,9 +156,7 @@ function drawView(id) {
   }
   document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--beta-navy-dark)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
   document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
-  // "Chính giữa" chỉ khi ghế nằm sát trục giữa phòng (hai ghế hai bên lối đi giữa), để chữ khớp với hình
-  document.getElementById('sv-text').textContent = (deep < 0.25 ? 'Gần màn hình, phải ngước lên' : deep < 0.75 ? 'Khoảng cách vừa mắt' : 'Xa màn hình, thấy trọn khung hình')
-    + (mid ? ', chính giữa' : (Math.abs(at.x) / (room.most / 2) < 0.55 ? ', hơi lệch ' : ', lệch ') + (side < 0 ? 'trái' : 'phải'));
+  document.getElementById('sv-text').textContent = viewText(room, at);
 }
 
 // Bấm vào hình góc nhìn: mở phòng chiếu 3D (js/seat-3d.js, chỉ tải khi cần)
@@ -164,10 +168,20 @@ async function openView3D() {
   try {
     load3D = load3D || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/seat-3d.js'; s.onload = ok; s.onerror = () => { s.remove(); load3D = null; no(new Error('net')); }; document.head.appendChild(s); });
     await load3D;
-    const mv = (SHOWTIME && SHOWTIME.movie) || {}, mine = new Set(selectedSeats.map(s => s.id));
+    const mv = (SHOWTIME && SHOWTIME.movie) || {}, room = roomSpace(), KIND = { standard: 'Ghế thường', vip: 'Ghế VIP', sweetbox: 'Ghế đôi' };
+    const has = (x) => selectedSeats.some(s => s.id === x);
     const ok = await window.openSeat3D({
-      id, room: roomSpace(), text: document.getElementById('sv-text').textContent, poster: mv.poster || '', title: mv.title || 'Beta Cinemas',
-      stateOf: (x) => mine.has(x) ? 'mine' : seatFree(x) ? 'free' : 'taken'
+      id, room, poster: mv.poster || '', title: mv.title || 'Beta Cinemas',
+      stateOf: (x) => has(x) ? 'mine' : seatFree(x) ? 'free' : 'taken',
+      info: (x) => ({ type: KIND[sType(x)], note: has(x) || seatFree(x) ? Pay.vnd(seatPrice(x)) : 'Đã có người', text: viewText(room, room.seats.find(s => s.id === x)) }),
+      // Chọn hoặc bỏ ngay trong phòng 3D: đi đúng đường bấm ghế trên sơ đồ, trả về câu báo cho khách
+      pick: (x) => {
+        if (!has(x) && selectedSeats.length >= BetaCatalog.MAX_SEATS) return 'Mỗi đơn đặt tối đa ' + BetaCatalog.MAX_SEATS + ' ghế.';
+        if (!has(x) && !seatFree(x)) return '';
+        seatEl(x).click();
+        const more = document.getElementById('ap-msg').textContent;
+        return (selectedSeats.length ? 'Đang chọn: ' + selectedSeats.map(s => s.id).join(', ') + '.' : 'Chưa chọn ghế nào.') + (has(x) && more ? ' ' + more : '');
+      }
     });
     if (!ok) alert('Thiết bị này không hiển thị được hình 3D.');
   } catch (e) { alert('Chưa tải được góc nhìn 3D. Kiểm tra kết nối mạng rồi thử lại.'); }

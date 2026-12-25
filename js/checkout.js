@@ -71,7 +71,7 @@ let MORE = [];
 function pickMore() {
   const people = selectedSeatsStr.split(',').filter(Boolean).reduce((n, id) => n + (id.includes('-') ? 2 : 1), 0);
   const fit = { 1: ['solo', 'sausage'], 2: ['couple', 'sausage'], 3: ['party', 'couple'] }[people] || ['family', 'party'];
-  MORE = [...new Set([...fit, ...Object.keys(COMBOS)])].filter(k => COMBOS[k] && !COMBOS[k].qty).slice(0, 2);
+  MORE = [...new Set([...fit, ...Object.keys(COMBOS)])].filter(k => COMBOS[k] && !COMBOS[k].qty).slice(0, 4);
   renderMore();
 }
 function renderMore(focus) {

@@ -104,6 +104,16 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.click('#sv-open');
       await p.waitForSelector('dialog.s3[open]', { timeout: 10000 });
       expect(await p.$eval('#s3-title', el => /3D/.test(el.textContent)) && await p.$eval('#s3-title', el => el.textContent.includes('C')), 'Khung 3D không ghi tên ghế');
+      // Sang ghế kế bên bằng phím, chọn rồi bỏ chọn ngay trong phòng 3D: sơ đồ ghế đổi theo
+      const at = await p.$eval('#s3-title', el => el.textContent);
+      await p.focus('.s3 canvas');
+      await p.keyboard.down('Shift'); await p.keyboard.press('ArrowDown'); await p.keyboard.up('Shift');
+      expect(await p.$eval('#s3-title', el => el.textContent) !== at, 'Không sang được ghế khác trong phòng 3D');
+      const before = await picked();
+      await p.click('[data-s3="pick"]');
+      expect(await picked() !== before && await p.$eval('.s3-say', el => !el.hidden && !!el.textContent), 'Chọn ghế trong 3D không vào đơn');
+      await p.click('[data-s3="pick"]');
+      expect(await picked() === before, 'Bỏ chọn ghế trong 3D còn: ' + await picked());
       await p.click('[data-s3="whole"]');
       expect(await p.$eval('[data-s3="whole"]', el => el.getAttribute('aria-pressed')) === 'true', 'Không chuyển sang xem cả phòng');
       await p.click('[data-s3="close"]');
