@@ -68,6 +68,7 @@
   /* Bo góc: 3 giá trị */
   --radius-sm: 4px;
   --radius-md: 6px;
+  --radius-glass: 28px;   /* chỉ cho tấm kính lỏng ở phim nổi bật */
   --radius-full: 9999px;
   --radius-seat: 6px 6px 3px 3px;   /* hình lưng ghế: sơ đồ ghế, chú giải, bảng giá */
 

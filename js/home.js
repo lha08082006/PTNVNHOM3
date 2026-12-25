@@ -1,6 +1,6 @@
-// js/home.js - mã của home.html: mặt tiền rạp (phim nổi bật), mua vé nhanh, lịch hôm nay theo giờ, danh sách phim, lọc thể loại, tin và ưu đãi.
+// js/home.js - mã của home.html: phim nổi bật (nền kính lỏng), mua vé nhanh, lịch hôm nay theo giờ, danh sách phim, lọc thể loại, tin và ưu đãi.
 // Mọi thông tin phim lấy từ database: Quản lý sửa tên, poster, nhãn tuổi, thể loại, trailer, trạng thái trong admin là trang chủ đổi theo.
-const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', pick: 0, featured: [], cinema: null, cinemas: [] };
+const HOME = { movies: [], stats: {}, special: new Set(), tab: 'now', genre: '', hero: null, cinema: null, cinemas: [] };
 const hEl = (id) => document.getElementById(id);
 const hEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const genresOf = (m) => String(m.genre || String(m.meta || '').split('·')[0]).split(',').map((x) => x.trim()).filter(Boolean);
@@ -98,49 +98,51 @@ async function myNext() {
   box.hidden = false;
 }
 
-// ===== Mặt tiền rạp: chạm một hộp đèn để mở phim đó, chạm hộp đang mở để vào trang phim =====
-const phoneFacade = matchMedia('(max-width: 900px)');
-function renderHero(i, byUser, fromScroll) {
-  const list = HOME.featured;
-  if (!list.length) return;
-  i = (i + list.length) % list.length;
-  const row = hEl('hero-pick'), info = hEl('hero-text');
-  if (byUser && i === HOME.pick) { if (!fromScroll) location.href = 'phim/' + encodeURIComponent(list[i].key); return; }
-  HOME.pick = i;
-  const m = list[i], st = HOME.stats[m.key], detail = 'phim/' + encodeURIComponent(m.key);
+// ===== Phim nổi bật: một phim, nền là poster của chính phim đó, thông tin nằm trên tấm kính lỏng =====
+function renderHero() {
+  const m = HOME.hero, st = HOME.stats[m.key], detail = 'phim/' + encodeURIComponent(m.key);
+  hEl('hero-bg').innerHTML = `<img src="${hEsc(m.poster)}" alt="">`;
+  hEl('hero-card').innerHTML = `<a class="fac-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img src="${hEsc(m.poster)}" alt="" width="400" height="633" fetchpriority="high"></a>
+    <div class="fac-main"><div class="fac-head"><div class="fac-top">${Pay.ageBadge(m.age)}${m.status === 'SOON' ? '<b>Sắp chiếu</b>' : st && st.rank && st.rank <= 3 ? `<b>Bán chạy thứ ${st.rank} tuần này</b>` : ''}</div>
+      <h2${m.title.length > 26 ? ' class="long"' : ''}><a href="${detail}">${hEsc(m.title)}</a></h2>
+      <p class="fac-meta">${[genresOf(m).join(', '), m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + hEsc(x) + '</span>').join(', ')}</p></div>
+      <div class="fac-cta"><a class="btn btn-primary btn-lg" href="booking.html?movie=${encodeURIComponent(m.key)}">${m.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a>${m.trailer ? `<button type="button" class="btn btn-lg" data-trailer="${hEsc(m.trailer)}" data-title="${hEsc(m.title)}">Xem trailer</button>` : ''}</div></div>
+    <div class="fac-shows" id="hero-shows"></div>`;
   hEl('hero').classList.remove('loading');
-  if (!byUser) row.innerHTML = list.map((x, n) => `<button type="button" class="lamp" aria-label="${hEsc(x.title)}" data-on-click="renderHero(${n}, true)"><img src="${hEsc(x.poster)}" alt="" width="400" height="633"${n < 2 ? ' fetchpriority="high"' : ''}></button>`).join('');
-  const lamps = [...row.querySelectorAll('.lamp')];
-  lamps.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
-  if (!phoneFacade.matches) lamps[i].after(info);   // máy tính: khung tên phim nằm ngay cạnh poster đang sáng
-  else if (info.parentNode === row) row.after(info);
-  if (phoneFacade.matches && !fromScroll) row.scrollTo({ left: lamps[i].offsetLeft - (row.clientWidth - lamps[i].offsetWidth) / 2, behavior: byUser && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
-  info.classList.toggle('lit', !!byUser);
-  info.innerHTML = `<div class="fac-top">${Pay.ageBadge(m.age)}${m.status === 'SOON' ? '<b>Sắp chiếu</b>' : st && st.rank && st.rank <= 3 ? `<b>Bán chạy thứ ${st.rank} tuần này</b>` : ''}</div>
-    <h2${m.title.length > 26 ? ' class="long"' : ''}><a href="${detail}">${hEsc(m.title)}</a></h2>
-    <p class="fac-meta">${[genresOf(m).join(', '), m.duration_min ? m.duration_min + ' phút' : ''].filter(Boolean).map((x) => '<span>' + hEsc(x) + '</span>').join(', ')}</p>
-    <div class="fac-shows" id="hero-shows"></div>
-    <div class="fac-cta"><a class="btn btn-primary btn-lg" href="booking.html?movie=${encodeURIComponent(m.key)}">${m.status === 'SOON' ? 'Đặt trước' : 'Mua vé'}</a>${m.trailer ? `<button type="button" class="btn btn-lg" data-trailer="${hEsc(m.trailer)}" data-title="${hEsc(m.title)}">Xem trailer</button>` : ''}</div>`;
   heroShows();
+  liquidGlass(hEl('hero-card'));
 }
-// Điện thoại: vuốt tới poster nào thì phim đó sáng. Xoay máy hay đổi cỡ cửa sổ: dựng lại cho đúng chỗ của khung tên phim
-(function facadeSwipe() {
-  const row = hEl('hero-pick');
-  let t = 0;
-  row.addEventListener('scroll', () => {
-    if (!phoneFacade.matches) return;
-    clearTimeout(t);
-    t = setTimeout(() => {
-      const mid = row.scrollLeft + row.clientWidth / 2;
-      const near = [...row.querySelectorAll('.lamp')].map((b, n) => [Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid), n]).sort((a, b) => a[0] - b[0])[0];
-      if (near && near[1] !== HOME.pick) renderHero(near[1], true, true);
-    }, 90);
-  }, { passive: true });
-  phoneFacade.addEventListener('change', () => { if (HOME.featured.length) { hEl('hero').querySelector('.fac-in').append(hEl('hero-text')); renderHero(HOME.pick); } });
-})();
+// Mép kính bẻ cong hình nền như thấu kính. Chỉ Chromium nhận bộ lọc SVG trong backdrop-filter; Safari, Firefox dùng kính mờ thường
+function liquidGlass(el) {
+  if (!window.ResizeObserver || !(navigator.userAgentData || /Chrome\//.test(navigator.userAgent))) return;
+  let was = '';
+  const draw = () => {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    if (!w || !h || was === w + 'x' + h) return;
+    was = w + 'x' + h;
+    // Bản đồ lệch hình tính ở nửa độ phân giải: kênh R lệch ngang, G lệch dọc, 128 là đứng yên
+    const cw = Math.ceil(w / 2), ch = Math.ceil(h / 2), r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) / 2 || 0, cw / 2, ch / 2), rim = 22;
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const g = cv.getContext('2d'), px = g.createImageData(cw, ch), d = px.data;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const qx = Math.abs(x + 0.5 - cw / 2) - (cw / 2 - r), qy = Math.abs(y + 0.5 - ch / 2) - (ch / 2 - r);
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy);
+      const depth = r - len - Math.min(Math.max(qx, qy), 0);   // khoảng cách từ điểm này vào tới mép kính
+      let nx = 0, ny = 0;
+      if (len > 0) { nx = ox / len; ny = oy / len; } else if (qx > qy) nx = 1; else ny = 1;
+      const bend = Math.pow(Math.max(0, 1 - depth / rim), 2) * 127, i = (y * cw + x) * 4;
+      d[i] = 128 - Math.sign(x + 0.5 - cw / 2) * nx * bend; d[i + 1] = 128 - Math.sign(y + 0.5 - ch / 2) * ny * bend; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(px, 0, 0);
+    const map = hEl('liquid-map');
+    map.setAttribute('href', cv.toDataURL()); map.setAttribute('width', w); map.setAttribute('height', h);
+    el.classList.add('liquid');
+  };
+  new ResizeObserver(draw).observe(el);
+}
 // Suất gần nhất còn ghế ở rạp khách đang chọn: chạm một lần là tới sơ đồ ghế. Rạp đó chưa chiếu phim này thì gợi ý rạp khác
 async function heroShows() {
-  const m = HOME.featured[HOME.pick], c = HOME.cinema;
+  const m = HOME.hero, c = HOME.cinema;
   if (!m || !c) return;
   const open = (s) => s.movie_key === m.key && s.seats_free !== 0;
   let title = `<span>Suất gần nhất tại</span> <b>${hEsc(c.name)}</b>`, list = [], today = '', other = false;
@@ -156,7 +158,7 @@ async function heroShows() {
     }
   } catch (e) { return; }
   const box = hEl('hero-shows');
-  if (HOME.featured[HOME.pick] !== m || !box) return;   // khách đã chuyển sang phim khác
+  if (HOME.cinema !== c || !box) return;   // khách đã đổi rạp trong lúc tải
   box.innerHTML = list.length
     ? `<p>${title}</p><div class="slots">${list.map((s) => `<a class="slot" href="seats.html?showtime=${encodeURIComponent(s.id)}"><b>${hEsc(s.time)}</b>${other ? `<small>${hEsc(s.cinema.replace(/^Beta /, ''))}</small><span>${hEsc(dayLabel(s, today))}</span>` : `<small>${hEsc(dayLabel(s, today))}</small><span>Còn ${s.seats_free} ghế</span>`}</a>`).join('')}</div>`
     : m.status === 'SOON' && m.release_date ? `<p>Khởi chiếu <b>${hEsc(m.release_date.split('-').reverse().join('/'))}</b></p>`
@@ -357,8 +359,8 @@ hEl('qb-go').onclick = () => {
     HOME.stats = await Promise.race([stats, new Promise((r) => setTimeout(() => r({}), 800))]);
     const rank = (m) => (HOME.stats[m.key] && HOME.stats[m.key].rank) || 99;
     const now = movies.filter((m) => m.status !== 'SOON');
-    HOME.featured = (now.length ? now : movies).map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).slice(0, 5).map((x) => x.m);
-    if (HOME.featured.length) renderHero(0); else hEl('hero').hidden = true;
+    HOME.hero = (now.length ? now : movies).map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((x) => x.m)[0];
+    if (HOME.hero) renderHero(); else hEl('hero').hidden = true;
     stats.then((s) => homeCards().forEach((c) => {
       const box = c.querySelector('.mc-poster');
       if (s[c.dataset.key] && !box.querySelector('.movie-rank, .movie-rating')) box.insertAdjacentHTML('beforeend', Pay.movieStat(s[c.dataset.key]));
@@ -367,8 +369,7 @@ hEl('qb-go').onclick = () => {
     console.warn('Không tải được danh sách phim:', e.message);
     clearTimeout(slow); done();
     hEl('hero').classList.remove('loading');
-    hEl('hero-pick').innerHTML = '<div class="fac-fail"><h2>Đặt vé xem phim tại Beta Cinemas</h2><p>Chưa tải được lịch chiếu mới nhất. Kiểm tra kết nối mạng rồi thử lại.</p><button type="button" class="btn btn-primary btn-lg" data-on-click="location.reload()">Tải lại</button></div>';
-    hEl('hero-text').hidden = true;
+    hEl('hero-card').innerHTML = '<div class="fac-fail"><h2>Đặt vé xem phim tại Beta Cinemas</h2><p>Chưa tải được lịch chiếu mới nhất. Kiểm tra kết nối mạng rồi thử lại.</p><button type="button" class="btn btn-primary btn-lg" data-on-click="location.reload()">Tải lại</button></div>';
     hEl('today').hidden = true;
     hEl('quick-buy').hidden = true;
   }
