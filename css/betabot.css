@@ -85,6 +85,14 @@ body.bb-open .betabot-fab { visibility: hidden; }
 .bb-in input:focus { outline: 3px solid var(--beta-blue-line); border-color: var(--beta-navy); }
 .bb-in button { flex: none; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--beta-navy); color: var(--white); font-size: var(--fs-lg); }
 
+.bb-in .bb-mic { background: var(--beta-blue-soft); color: var(--beta-navy); }
+.bb-in .bb-mic[aria-pressed="true"] { background: var(--beta-orange); color: var(--white); }
+.bb-in .bb-mic[data-ear="blocked"] { outline: 3px solid var(--beta-orange); }
+@media (prefers-reduced-motion: no-preference) {
+  .bb-in .bb-mic[data-ear="listening"] { animation: bb-ear 1.4s infinite; }
+  @keyframes bb-ear { from { box-shadow: 0 0 0 0 var(--beta-orange); } to { box-shadow: 0 0 0 10px transparent; } }
+}
+
 /* Khung khoanh chỗ BetaBot đang bấm hoặc điền */
 .bb-ring { position: fixed; z-index: 8990; border: 3px solid var(--beta-orange); border-radius: var(--radius-sm); pointer-events: none; }
 .bb-ring[hidden] { display: none; }

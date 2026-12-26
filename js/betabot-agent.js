@@ -10,13 +10,14 @@
   'use strict';
   const Tools = window.BetaBotTools, Defs = window.BetaBotToolDefs, Brain = window.BetaBotBrain;
   const KEY = 'BETABOT_V2', MAX_STEPS = 14, STALE = 30 * 60e3, MAX_LOG = 70;
+  const Voice = window.BetaBotVoice;
   const lang = () => (window.BetaI18n && BetaI18n.lang === 'en' ? 'en' : 'vi');
   const T = (vi, en) => (lang() === 'en' ? en : vi);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
   // ------------------------------------------------ Trạng thái
-  const blank = () => ({ v: 2, open: false, size: 'norm', log: [], mem: null, chips: [], phase: 'idle', ev: null, calls: [], i: 0, results: [], steps: 0, confirm: null, ai: null, aiOff: 0, api: [], owed: [], last: '', needLogin: false, acted: false, at: 0 });
+  const blank = () => ({ v: 2, open: false, size: 'norm', log: [], mem: null, chips: [], phase: 'idle', ev: null, calls: [], i: 0, results: [], steps: 0, confirm: null, ai: null, aiOff: 0, api: [], owed: [], last: '', voice: false, mute: false, needLogin: false, acted: false, at: 0 });
   let S = (() => { try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return s && s.v === 2 ? { ...blank(), ...s } : blank(); } catch (e) { return blank(); } })();
   let run = 0;   // tăng lên là vòng lặp cũ tự dừng (khách bấm Dừng, nhắn câu mới, xóa cuộc trò chuyện)
   let leaving = false;
@@ -116,7 +117,7 @@
       S.log.push({ r: 'b', t: T('Việc này nhiều bước quá nên mình tạm dừng ở đây. Bạn nói rõ hơn một chút, hoặc gặp nhân viên nhé.', 'This is taking many steps, so I paused. Please be more specific, or talk to our staff.') });
       r.calls = [];
     }
-    if (!r.calls.length) { S.phase = 'idle'; S.calls = []; save(); paint(true); return; }
+    if (!r.calls.length) { S.phase = 'idle'; S.calls = []; save(); paint(true); readOut(S.log[S.log.length - 1]); return; }
     S.phase = 'running'; S.calls = r.calls; S.i = 0; S.results = [];
     save(); paint(true);
     return exec(me);
@@ -143,6 +144,8 @@
         S.phase = 'confirm'; S.confirm = p.data; if (S.size === 'mini') S.size = 'norm';
         save(); paint(true);
         const b = $('.bb-confirm .bb-yes'); if (b) b.focus({ preventScroll: true });
+        const sum = S.confirm.lines.find(l => l[2]);
+        speak(S.confirm.title + (sum ? ' ' + sum[0] + ' ' + sum[1] + '. ' : ' ') + T('Bạn xem lại rồi bấm nút trên màn hình để đồng ý.', 'Please check, then press the button on the screen to agree.'));
         return;
       }
       if (await act(c, d, me)) return;
@@ -196,6 +199,7 @@
   // Trang mới vừa mở (hoặc khách tải lại trang): làm tiếp việc đang dở
   async function resume() {
     render();
+    if (S.voice && (S.open || inline) && !tucked) voiceOn(false);   // không nghe ở trang đăng nhập
     if (S.phase !== 'idle' && Date.now() - S.at > STALE) { S.phase = 'idle'; S.confirm = null; S.calls = []; }
     const me = ++run;
     if (inline && !S.log.length) greet();
@@ -222,6 +226,65 @@
     }
     save(); paint();
   }
+
+  // ------------------------------------------------ Giọng nói (js/betabot-voice.js)
+  // Bật micro là trò chuyện rảnh tay: nói xong BetaBot làm luôn, nói chen vào để sửa, sang trang khác vẫn nghe tiếp.
+  // Lệnh có hậu quả vẫn phải bấm nút trên thẻ: nghe nhầm hoặc người bên cạnh nói không thể đặt hay hủy vé.
+  let ears = null, back = false, heardCtx = null;
+  const WHY = {
+    denied: ['Trình duyệt đang chặn micro. Bạn bấm biểu tượng ổ khóa cạnh địa chỉ web, cho phép Micro rồi thử lại, hoặc gõ chữ như bình thường.', 'Your browser is blocking the microphone. Allow it from the lock icon next to the address, or just type.'],
+    nomic: ['Máy của bạn chưa có micro nào dùng được. Bạn gõ chữ giúp mình nhé.', 'No working microphone was found. Please type instead.'],
+    network: ['Mạng yếu nên mình chưa nghe được. Bạn thử lại sau hoặc gõ chữ nhé.', 'The connection is too weak for voice. Try again later or type.'],
+    unsupported: ['Trình duyệt này chưa nghe được giọng nói. Bạn mở web bằng Chrome hoặc Safari, hoặc gõ chữ nhé.', 'This browser cannot recognize speech. Open the site in Chrome or Safari, or type.'],
+    quiet: ['Lâu không nghe bạn nói nên mình tắt micro rồi. Muốn nói tiếp thì bấm nút micro.', 'I turned the microphone off after a while of silence. Press it to talk again.']
+  };
+  function hear(text) {
+    const t = text.toLowerCase().replace(/[.!?,]/g, '').trim(), busy = S.phase === 'thinking' || S.phase === 'running';
+    if (t.length < 2 && !/\d/.test(t)) return;
+    if (/^(tắt|ngừng|dừng) (mic|micro|nghe|giọng nói)( đi)?$|^(stop listening|turn off (the )?mic(rophone)?)$/.test(t)) return voiceOff();
+    if (busy && /^(dừng|dừng lại|khoan|khoan đã|thôi dừng( lại)?|stop|wait)( đi)?$/.test(t)) return stop();
+    if (S.phase === 'confirm') {
+      if (/^(không|chưa|thôi|để sau|khoan|không đồng ý|no|not now)( .{0,12})?$/.test(t)) return answer(false);
+      if (/^(có|ok|ừ|đồng ý|được|đúng|chốt|đặt|hủy|xác nhận|yes|agree|confirm)( .{0,14})?$/.test(t)) return speak(T('Việc này cần bạn tự bấm nút trên màn hình.', 'Please press the button on the screen for this one.'));
+    }
+    send(text);
+  }
+  // Điểm hiểu được của một cách nghe: nhận ra phim, rạp, giờ, số người thì nhiều điểm
+  function score(text) {
+    if (!heardCtx) return 0;
+    const p = window.BetaBotNLU.parse(text, heardCtx);
+    return (p.movie ? 4 : 0) + (p.cinema || p.city ? 2 : 0) + (p.time ? 1 : 0) + (p.date ? 1 : 0) + (p.count ? 1 : 0) + (p.seats ? 2 : 0) + (p.intents.length ? 1 : 0) + (p.yes || p.no || p.page ? 1 : 0);
+  }
+  function voiceOn(touched) {
+    if (!Voice || !Voice.supported) return;
+    if (!ears) ears = Voice.create({
+      interim: (t) => { const q = $('#bb-q'); if (t || q.dataset.heard) { q.value = t; q.dataset.heard = t ? '1' : ''; q.scrollLeft = q.scrollWidth; } },
+      final: (t) => { const q = $('#bb-q'); q.value = ''; q.dataset.heard = ''; hear(t); },
+      state: () => paint(),
+      error: (why) => { S.voice = false; S.log.push({ r: 'b', t: T(...WHY[why]) }); save(); paint(true); },
+      resumed: () => back,
+      score
+    });
+    back = !touched;   // tự nghe lại sau khi chuyển trang: trình duyệt có thể đòi chạm micro lần nữa
+    S.voice = true;
+    try { if (touched && !localStorage.getItem('BETA_VOICE_NOTE')) { localStorage.setItem('BETA_VOICE_NOTE', '1'); S.log.push({ r: 'b', t: T('Mình đang nghe, bạn cứ nói tự nhiên, ví dụ "đặt hai vé tối mai ở Mỹ Đình". Trình duyệt đổi giọng nói thành chữ, có thể qua máy chủ của Google hoặc Apple. Web không lưu âm thanh.', 'I am listening. Say something like "two tickets tomorrow night". Your browser turns speech into text, possibly through Google or Apple servers. This site stores no audio.') }); } } catch (e) { /* trình duyệt chặn lưu */ }
+    context().then(c => { heardCtx = c; }).catch(() => { /* chưa chấm điểm được: dùng cách nghe đầu tiên */ });
+    save(); paint(true);
+    ears.start(lang() === 'en' ? 'en-US' : 'vi-VN', touched);
+  }
+  function voiceOff() { S.voice = false; if (ears) ears.stop(); save(); paint(); }
+  function mic() {
+    if (!S.voice || !ears || ears.state() === 'blocked' || ears.state() === 'off') return voiceOn(true);
+    if (ears.hush()) return;   // đang đọc: chạm để ngắt lời và nói luôn
+    voiceOff();
+  }
+  function speak(t) { if (S.voice && !S.mute && ears) ears.speak(t); }
+  function readOut(x) {
+    if (!x || x.r !== 'b') return;
+    const shows = ((x.cards || []).find(c => c.type === 'shows') || { items: [] }).items.slice(0, 3), movies = ((x.cards || []).find(c => c.type === 'movies') || { items: [] }).items.slice(0, 3);
+    speak(x.t + (shows.length ? ' ' + shows.map(s => s.time + ' ' + s.cinema).join(', ') + '.' : movies.length ? ' ' + movies.map(m => m.title).join(', ') + '.' : ''));
+  }
+
   function stop() {
     if (S.phase === 'idle') return;
     run++;
@@ -246,7 +309,7 @@
     return think({ type: 'user', text: id ? text + ' (' + id + ')' : text });
   }
   function greet() { const r = Brain.step(null, { type: 'greet' }, { movies: [], cinemas: [], combos: {}, today: Tools.vnToday(), nowMin: 0, lang: lang(), loggedIn: Tools.loggedIn(), name: '', page: pageContext() }); S.log.push({ r: 'b', t: r.say, cards: [] }); S.chips = r.chips; }
-  function reset() { run++; const o = S.open; S = blank(); S.open = o; greet(); save(); paint(); focus(); }
+  function reset() { run++; const { open: o, voice, mute } = S; S = blank(); Object.assign(S, { open: o, voice, mute }); greet(); save(); paint(); focus(); }
 
   // ------------------------------------------------ Khung chat
   // Trang đăng nhập: thu khung chat về nút nổi để không che ô nhập; đăng nhập xong khung tự hiện lại ở trang sau
@@ -268,17 +331,22 @@
     const btn = (cls, ic, l) => `<button type="button" class="bb-ic ${cls}" aria-label="${l}" title="${l}">${icon(ic)}</button>`;
     root.innerHTML = `<div class="bb-head"><img src="${Tools.url('images/betabot-avatar.webp')}" alt="" width="36" height="36">
         <div class="bb-who">${inline ? '<h1>BetaBot</h1>' : '<b>BetaBot</b>'}<span class="bb-state" role="status"></span></div>
+        ${btn('bb-mute', 'ph-speaker-high', T('Tắt đọc câu trả lời', 'Mute replies'))}
         <button type="button" class="bb-stop" hidden>${T('Dừng', 'Stop')}</button>
         ${btn('bb-new', 'ph-arrows-clockwise', T('Bắt đầu lại', 'Start over'))}${inline ? '' : btn('bb-size', 'ph-caret-down', T('Phóng to, thu nhỏ', 'Resize')) + btn('bb-close', 'ph-x', T('Đóng', 'Close'))}</div>
       <div class="bb-log" role="log" aria-live="polite" tabindex="0" aria-label="${T('Nội dung trò chuyện', 'Conversation')}"></div>
       <div class="bb-chips"></div>
       <form class="bb-in"><label class="sr-only" for="bb-q">${T('Nhắn BetaBot', 'Message BetaBot')}</label>
         <input id="bb-q" type="text" autocomplete="off" maxlength="600" enterkeyhint="send" placeholder="${T('Nhờ BetaBot việc gì đó', 'Ask BetaBot to do something')}">
+        ${Voice && Voice.supported ? `<button type="button" class="bb-mic" aria-pressed="false">${icon('ph-microphone')}</button>` : ''}
         <button type="submit" aria-label="${T('Gửi', 'Send')}">${icon('ph-paper-plane-right')}</button></form>`;
     (inline || document.body).appendChild(root);
     if (inline) S.open = true;
     $('form').onsubmit = (e) => { e.preventDefault(); const q = $('#bb-q'), t = q.value; q.value = ''; send(t); };
     $('.bb-stop').onclick = stop;
+    if ($('.bb-mic')) $('.bb-mic').onclick = mic;
+    $('.bb-mute').onclick = () => { S.mute = !S.mute; if (S.mute && ears) ears.hush(); save(); paint(); };
+    $('#bb-q').addEventListener('input', (e) => { e.target.dataset.heard = ''; });
     $('.bb-new').onclick = reset;
     if (!inline) {
       $('.bb-close').onclick = close;
@@ -316,7 +384,15 @@
     root.hidden = !open;
     root.dataset.size = S.size;
     document.body.classList.toggle('bb-open', open && !inline);
-    $('.bb-state').textContent = S.phase === 'confirm' ? T('Chờ bạn đồng ý', 'Waiting for you') : S.phase === 'running' && S.running !== 'read' ? T('Đang thao tác trên trang', 'Working on the page') : busy ? T('Đang xử lý', 'Working') : S.ai && !(S.aiOff > Date.now()) ? T('Trợ lý AI, có thể nhầm', 'AI assistant, can make mistakes') : T('Trợ lý tự động 24/7', '24/7 assistant');
+    const ear = S.voice && ears ? ears.state() : 'off', mc = $('.bb-mic');
+    if (mc) {
+      const l = ear === 'blocked' ? T('Chạm để nói tiếp', 'Tap to keep talking') : ear === 'speaking' ? T('Ngắt lời và nói', 'Interrupt and talk') : S.voice ? T('Tắt micro', 'Turn microphone off') : T('Nói với BetaBot', 'Talk to BetaBot');
+      mc.dataset.ear = ear; mc.title = l; mc.setAttribute('aria-label', l); mc.setAttribute('aria-pressed', String(ear === 'listening' || ear === 'speaking'));
+    }
+    $('#bb-q').placeholder = ear === 'listening' ? T('Đang nghe, bạn nói đi', 'Listening, go ahead') : ear === 'blocked' ? T('Chạm micro để nói tiếp', 'Tap the mic to keep talking') : T('Nhờ BetaBot việc gì đó', 'Ask BetaBot to do something');
+    const mu = $('.bb-mute'), ml = S.mute ? T('Bật đọc câu trả lời', 'Read replies aloud') : T('Tắt đọc câu trả lời', 'Mute replies');
+    mu.hidden = !(S.voice && ears && ears.canSpeak()); mu.title = ml; mu.setAttribute('aria-label', ml); mu.firstElementChild.className = S.mute ? 'ph-speaker-slash' : 'ph-speaker-high';
+    $('.bb-state').textContent = S.phase === 'confirm' ? T('Chờ bạn đồng ý', 'Waiting for you') : S.phase === 'running' && S.running !== 'read' ? T('Đang thao tác trên trang', 'Working on the page') : busy ? T('Đang xử lý', 'Working') : ear === 'speaking' ? T('Đang trả lời', 'Speaking') : ear === 'listening' ? T('Đang nghe bạn nói', 'Listening') : S.ai && !(S.aiOff > Date.now()) ? T('Trợ lý AI, có thể nhầm', 'AI assistant, can make mistakes') : T('Trợ lý tự động 24/7', '24/7 assistant');
     $('.bb-stop').hidden = !busy;
     $('.bb-new').hidden = busy;
     const list = S.log.slice(-MAX_LOG);
@@ -333,7 +409,7 @@
     if (last && last.classList.contains('bb-b') && last.offsetHeight > l.clientHeight) l.scrollTop = last.offsetTop - l.offsetTop - 8;
   }
   const focus = () => { const q = $('#bb-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus({ preventScroll: true }); };
-  function close() { S.open = false; save(); paint(); const f = document.querySelector('.betabot-fab'); if (f) f.focus({ preventScroll: true }); }
+  function close() { if (S.voice) voiceOff(); S.open = false; save(); paint(); const f = document.querySelector('.betabot-fab'); if (f) f.focus({ preventScroll: true }); }
   function open(text) {
     render();
     S.open = true; tucked = false;

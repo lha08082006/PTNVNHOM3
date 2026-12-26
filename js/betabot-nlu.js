@@ -312,7 +312,7 @@
     out.wantCombo = !out.noCombo && !out.combos && /\bbap (va )?nuoc\b|\bcombo\b|\bbap rang\b|\bdo an\b|\bbap\b/.test(n);
 
     // Thứ tự trong danh sách vừa hiện ("suất thứ 2", "số 3", "cái đầu")
-    const ord = /\b(?:suat|phim|cai|so|lua chon|phuong an|don|dong)(?: thu| so)? (\d|mot|hai|ba|bon|nam)\b(?! (?:gio|h|ve|ghe|nguoi|suat|phim))/.exec(rest);
+    const ord = /\b(?:suat|phim|cai|so|lua chon|phuong an|don|dong)(?: thu| so)? (\d|mot|hai|ba|bon|nam)\b(?!:| (?:gio|ruoi|h|ve|ghe|nguoi|suat|phim))/.exec(rest);
     if (ord) out.ordinal = num(ord[1]);
     else if (FIRST.test(rest)) out.ordinal = 1;
     else if (LAST.test(rest)) out.ordinal = -1;
