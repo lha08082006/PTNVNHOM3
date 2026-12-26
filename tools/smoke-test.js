@@ -3069,6 +3069,46 @@ async function test(name, fn) {
     assert.strictEqual(await A.spend('thu-han-muc', 2, Date.now() + 864e5), true, 'sang ngày mới đếm lại');
   });
 
+  await test('BetaBot + Gemini: đổi khuôn đúng luật, che thông tin riêng, phải có khách đồng ý, hết lượt thì đổi mô hình', async () => {
+    const A = require('../lib/routes/agent'), G = require('../lib/gemini'), P = require('../js/betabot-privacy');
+    const p = A.provider({ GEMINI_API_KEY: 'k' });
+    assert.deepStrictEqual([p.kind, p.gate, p.model], ['gemini', true, 'gemini-3.8-flash']);
+    assert.strictEqual(A.provider({ GEMINI_API_KEY: 'k', BETABOT_AI: 'off' }), null);
+    assert.strictEqual(A.allowed(p, { headers: { 'x-vercel-ip-country': 'VN' } }), true); assert.strictEqual(A.allowed(p, { headers: { 'x-vercel-ip-country': 'DE' } }), false);
+    // Che rồi trả lại
+    const v = {}, raw = { text: 'Lan Anh, 0901 234 567, a.b@x.vn, đơn bc2612260001, thẻ 4111 1111 1111 1111', id: 'suzume_beta-my-dinh_2026-12-27_19:30', n: 199000, say: 'vé 1.250.000 đ' };
+    const hid = P.veil(raw, v, 'Lan Anh');
+    assert.ok(!/Lan Anh|0901|a\.b@|2612260001|4111/i.test(JSON.stringify(hid)), JSON.stringify(hid)); assert.deepStrictEqual([hid.id, hid.n, hid.say], [raw.id, raw.n, raw.say]);
+    assert.deepStrictEqual(P.unveil({ code: 'MA_DON_1' }, v), { code: 'BC2612260001' }); assert.strictEqual(P.veil('BC2612260001', v), 'MA_DON_1', 'cùng mã phải cùng nhãn');
+    assert.ok(!/0901234567/.test(P.strip('gọi 0901234567 nhé')));
+    // Hai lệnh song song: chỉ lệnh đầu có chữ ký; kết quả về một khối riêng, đứng trước chữ
+    const sent = [], body = { messages: [], event: { text: 'gọi 0901234567' }, context: { page: {} }, adult_ok: true }, real = global.fetch;
+    const reply = (parts, finishReason = 'STOP') => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { role: 'model', parts }, finishReason }] }) });
+    let next = () => reply([{ text: 'nghĩ', thought: true }, { functionCall: { id: 'f1', name: 'my_orders', args: {} }, thoughtSignature: 'S1' }, { functionCall: { id: 'f2', name: 'member_points', args: {} } }]);
+    global.fetch = async (url, o) => { sent.push({ url, h: o.headers, b: JSON.parse(o.body) }); return next(url); };
+    try {
+      const r = await A.turn(p, body);
+      assert.deepStrictEqual(r.calls.map(c => [c.id, c.name]), [['f1', 'my_orders'], ['f2', 'member_points']]); assert.strictEqual(r.text, '');
+      assert.ok(!sent[0].url.includes('k=') && sent[0].h['x-goog-api-key'] === 'k'); assert.ok(!JSON.stringify(sent[0].b).includes('0901234567')); assert.strictEqual(sent[0].b.tools[0].functionDeclarations.length, 30);
+      const two = { messages: r.append, event: { results: [{ id: 'f1', ok: true, data: [1] }, { id: 'f2', ok: false, error: 'x', code: 'need_login' }], text: 'tiếp' }, context: { page: {} } };
+      let n = 0; next = () => (n++ ? reply([{ text: 'xong' }]) : { ok: false, status: 429, json: async () => ({ error: { status: 'RESOURCE_EXHAUSTED', message: 'hết lượt' } }) });
+      const r2 = await A.turn(p, two); assert.strictEqual(r2.text, 'xong');
+      const [a, b] = sent.slice(-2); assert.ok(a.url.includes('gemini-3.8-flash:') && b.url.includes('gemini-3.5-flash-lite:'), 'hết lượt phải thử mô hình dự phòng');
+      const sig = (x) => x.b.contents[1].parts.map(q => q.thoughtSignature); assert.deepStrictEqual(sig(a), ['S1', undefined]); assert.deepStrictEqual(sig(b), ['skip_thought_signature_validator', undefined], 'chữ ký của mô hình khác không dùng lại được');
+      assert.deepStrictEqual(a.b.contents.map(c => c.role), ['user', 'model', 'user', 'user']); assert.deepStrictEqual(a.b.contents[2].parts.map(q => [q.functionResponse.id, q.functionResponse.name, Array.isArray(q.functionResponse.response)]), [['f1', 'my_orders', false], ['f2', 'member_points', false]]);
+      for (const why of ['MAX_TOKENS', 'SAFETY', 'MALFORMED_FUNCTION_CALL']) { next = () => reply([{ functionCall: { name: 'my_orders' } }], why); await assert.rejects(A.turn(p, body), undefined, why + ' mà vẫn chạy lệnh'); }
+      next = () => ({ ok: true, status: 200, json: async () => ({ promptFeedback: { blockReason: 'SAFETY' } }) }); await assert.rejects(A.turn(p, body));
+    } finally { global.fetch = real; }
+  });
+
+  await test('BetaBot: câu dễ không gọi AI, câu khó thì có; bộ não có sẵn không tụt điểm ở 100 tình huống khó', async () => {
+    const B = require('../js/betabot-brain'), H = require('./betabot-hard'), { BASE } = require('./betabot-eval');
+    for (const t of ['đặt 2 vé Mẹ Mìn tối mai ở Mỹ Đình ghế VIP giữa, thêm 1 combo couple', 'tối nay có phim gì', 'hủy đơn BC2610279854 giúp mình', 'mang nước ngoài vào được không', 'cuộn xuống', 'ở đâu cũng được', 'suất đầu tiên']) assert.ok(!B.needsAI(null, t, BASE), 'câu dễ mà gọi AI: ' + t);
+    const out = await H.grade({ brain: H.rules }), bad = out.filter(x => x.why), ok = out.length - bad.length;
+    assert.strictEqual(out.length, 100); assert.ok(ok >= 33, 'bộ não có sẵn chỉ đạt ' + ok + '/100');
+    const missed = bad.filter(x => !x.lines.some(l => B.needsAI(null, l, { ...BASE, loggedIn: true }))); assert.ok(missed.length <= 8, 'câu khó không chuyển cho AI: ' + missed.map(x => x.i));
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);
