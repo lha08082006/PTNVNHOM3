@@ -1,0 +1,459 @@
+// js/betabot-brain.js - Bộ não có sẵn của BetaBot: lập kế hoạch và gọi công cụ mà không cần mô hình AI bên ngoài
+//   step(mem, event, ctx) -> { say, calls, chips, cards, mem }
+//     event: { type: 'user', text } | { type: 'results', results: [{ name, args, ok, data, error, code, declined }] } | { type: 'login' }
+//     calls: công cụ cần chạy (js/betabot-tools-def.js); agent chạy xong gửi lại bằng event 'results'
+//     ctx  : { movies, cinemas, combos, today, nowMin, lang, loggedIn, name, cinema, page: { movie, showtime, order, name } }
+// Khi có khóa AI, máy chủ (lib/routes/agent.js) thay vai trò này; hết hạn mức hoặc lỗi thì quay về đây.
+// Hàm thuần: không đụng trang, không gọi mạng. Bộ câu thử: tools/betabot-eval.js.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./betabot-nlu'));
+  else root.BetaBotBrain = factory(root.BetaBotNLU);
+})(typeof self !== 'undefined' ? self : this, function (NLU) {
+  'use strict';
+  const vnd = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ';
+  const add = (d, k) => new Date(Date.parse(d + 'T00:00:00Z') + k * 864e5).toISOString().slice(0, 10);
+  const dmy = (d) => d.slice(8) + '/' + d.slice(5, 7);
+  const DOW = { vi: ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+  const shiftTime = (t, m) => { const [h, x] = t.split(':').map(Number), v = Math.max(0, Math.min(1439, h * 60 + x + m)); return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  const minAge = (m) => Number((/\d+/.exec((m && m.age) || '') || [0])[0]);
+  const fresh = () => ({ frame: null, ask: '', wait: null, options: [], movie: '', order: '', resume: null, misses: 0 });
+
+  // Trả lời theo chính sách đang đăng trên web (policy.html, support.html). Sửa chính sách thì sửa cả ở đây.
+  const FAQ = [
+    [/(mang|dem) .*(do an|nuoc|thuc an|bap|tra sua|do uong)|do an (ben )?ngoai/, 'Rạp không cho mang đồ ăn có mùi hoặc đồ uống mua từ bên ngoài vào phòng chiếu. Bạn đặt bắp nước cùng vé để nhận nhanh ở quầy nhé.', 'Food with strong smells and drinks bought outside are not allowed in the auditorium. You can add snacks to your ticket order and pick them up at the counter.'],
+    [/giu ghe (bao|may)|(bao lau|may phut).*(giu|thanh toan)|het gio giu|giu cho bao/, 'Ghế được giữ **10 phút** kể từ lúc tạo đơn. Quá giờ mà chưa đủ tiền thì ghế nhả cho khách khác; tiền về trễ sẽ được hoàn lại.', 'Seats are held for **10 minutes** after you place the order. After that they are released; money that arrives late is refunded.'],
+    [/thanh toan (bang|qua|the nao|nhu nao|kieu gi|duoc)|(cach|huong dan) thanh toan|(momo|vnpay|zalopay|the tin dung|visa|tien mat).*(duoc|khong)|tra (tien )?bang/, 'Bạn thanh toán bằng cách quét mã **VietQR** trong ứng dụng ngân hàng. Mã có sẵn số tiền và nội dung, giữ nguyên nội dung để vé ra ngay. Mình không trả tiền thay bạn được.', 'You pay by scanning a **VietQR** code in your banking app. The amount and message are already filled in; keep the message so your ticket is issued right away. I cannot pay for you.'],
+    [/(giay to|cccd|can cuoc|chung minh|the hoc sinh|the sinh vien|mang (theo )?gi)/, 'Bạn mang vé điện tử (mã vạch trên điện thoại). Phim T13, T16, T18 cần giấy tờ có ngày sinh. Vé HSSV cần thẻ học sinh, sinh viên hoặc CCCD dưới 22 tuổi.', 'Bring your e-ticket (the barcode on your phone). T13, T16 and T18 films need ID showing your date of birth. Student tickets need a student card or ID under 22.'],
+    [/(t18|t16|t13|\bp\b|nhan) (la gi|nghia la)|phan loai (tuoi|phim)|quy dinh (do )?tuoi|duoi 18|chua du tuoi|(\d+ tuoi).*(xem duoc|vao duoc|duoc xem)/, '**P**: mọi lứa tuổi. **T13**: từ đủ 13 tuổi. **T16**: từ đủ 16 tuổi. **T18**: từ đủ 18 tuổi. Rạp kiểm tra giấy tờ có ngày sinh, không đủ tuổi thì không được vào phòng chiếu.', '**P**: all ages. **T13**: 13 and over. **T16**: 16 and over. **T18**: 18 and over. Staff check ID at the door.'],
+    [/doix? (suat|gio|ngay|ve|phim|ghe) (da mua|duoc khong|sau khi|the nao)|(da mua|mua roi|dat roi).*(doix)/, 'Vé đã xuất không đổi sang suất khác được. Bạn có thể **hủy vé** trước giờ chiếu ít nhất 45 phút để nhận hoàn tiền rồi đặt suất mới.', 'Issued tickets cannot be moved to another showtime. You can **cancel** at least 45 minutes before the show for a refund, then book a new one.'],
+    [/(gui xe|cho dau xe|bai xe|giu xe)/, 'Web chưa có thông tin chỗ gửi xe của từng rạp. Bạn xem địa chỉ ở trang Rạp hoặc gửi câu hỏi cho nhân viên nhé.', 'The site has no parking details yet. Check the Cinemas page or ask our staff.'],
+    [/(thue rap|thue phong|bao rap|to chuc (sinh nhat|su kien)|ve (nhom|doan)|(nhom|doan) (dong|lon))/, 'Bạn thuê phòng chiếu hoặc đặt vé nhóm trên 8 người ở trang **Thuê rạp**. Mình mở giúp bạn nhé?', 'You can rent an auditorium or book for groups over 8 on the **Private hire** page. Shall I open it?', 'rent'],
+    [/(quen|doix?|lay lai) (matz?|mat) khau/, 'Bạn đổi mật khẩu ở **Tài khoản**, hoặc bấm **Quên mật khẩu** ở trang Đăng nhập. Mình không xem hay nhập mật khẩu giúp bạn được.', 'Change your password under **My account**, or use **Forgot password** on the login page. I can never see or type your password.', 'login'],
+    [/xoa tai khoan|tai du lieu|du lieu ca nhan|bao mat/, 'Bạn tải hoặc xóa dữ liệu của mình ở **Tài khoản, mục Thông tin cá nhân**. Xóa tài khoản là xóa luôn điểm và đánh giá, nên mình để bạn tự làm.', 'Download or delete your data under **My account, Personal info**. Deleting the account also removes your points, so I leave that to you.', 'account'],
+    [/(hoa don|vat|xuat hoa don)/, 'Hóa đơn nằm trong trang theo dõi đơn, sau khi vé đã xuất. Bạn cho mình mã đơn, mình mở giúp.', 'Your invoice is on the order page once the ticket is issued. Give me the order code and I will open it.'],
+    [/(wifi|mo cua|dong cua|may gio (mo|dong))/, 'Web chưa ghi giờ mở cửa của từng rạp. Bạn cho mình biết rạp nào, mình xem suất sớm nhất trong ngày giúp bạn.', 'The site does not list opening hours. Tell me which cinema and I will find its earliest showtime.']
+  ];
+
+  function step(mem0, ev, ctx) {
+    const mem = Object.assign(fresh(), JSON.parse(JSON.stringify(mem0 || {})));
+    const en = ctx.lang === 'en', T = (vi, e) => (en ? e : vi);
+    const movies = (ctx.movies || []).filter(m => m.status !== 'HIDDEN'), cinemas = ctx.cinemas || [];
+    const movieBy = (k) => movies.find(m => m.key === k), cinemaBy = (id) => cinemas.find(c => c.id === id);
+    const name = (m) => (m ? m.shortTitle || m.title : '');
+    const chip = (t, s) => ({ t, s: s || t });
+    const out = (say, x) => ({ say: say || '', calls: [], chips: [], cards: [], ...(x || {}), mem });
+    const run = (wait, calls, say) => { mem.wait = wait; return out(say, { calls }); };
+    const dayName = (d) => (d === ctx.today ? T('hôm nay', 'today') : d === add(ctx.today, 1) ? T('ngày mai', 'tomorrow') : (en ? DOW.en : DOW.vi)[new Date(d + 'T00:00:00Z').getUTCDay()] + ' ' + dmy(d));
+    const Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const dayText = (s, d) => (s.days > 1 ? T(`từ ${dayName(d)} đến ${dayName(add(d, s.days - 1))}`, `${dayName(d)} to ${dayName(add(d, s.days - 1))}`) : d === ctx.today && s.time && s.time.part === 'toi' ? T('tối nay', 'tonight') : dayName(d));
+    const showLine = (s) => `**${s.time}** ${dayName(s.date)}, ${s.cinema}`;
+    const comboText = (c) => Object.entries(c).map(([k, n]) => n + ' × ' + ((ctx.combos[k] || {}).name || k)).join(', ');
+    const recCombo = (n) => { const C = ctx.combos || {}, k = n >= 4 ? 'family' : n === 3 ? 'party' : n === 2 ? 'couple' : 'solo'; return C[k] ? k : Object.keys(C)[0]; };
+    const F = () => mem.frame;
+
+    const START = [chip(T('Đặt vé giúp mình', 'Book tickets for me')), chip(T('Tối nay có phim gì?', 'What is on tonight?')), chip(T('Đơn của mình', 'My orders')), chip(T('Đã trả tiền mà chưa có vé', 'I paid but have no ticket'))];
+    const back = () => (F() ? [chip(T('Đặt vé tiếp', 'Continue booking'))] : []);
+
+    // ------------------------------------------------ Đặt vé: mỗi lượt điền thêm thông tin rồi đi tới bước còn thiếu đầu tiên
+    function fill(p) {
+      const s = F(), was = JSON.stringify([s.movie, s.cinema, s.city, s.date, s.days, s.time, s.genre]);
+      const pageMovie = p.thisMovie && (ctx.page && ctx.page.movie || mem.movie);
+      if (p.movie) s.movie = p.movie.key; else if (pageMovie) s.movie = pageMovie;
+      if (p.cinema) { s.cinema = p.cinema.id; s.city = ''; } else if (p.city) { s.city = p.city; s.cinema = ''; }
+      if (p.date) { s.date = p.date; s.days = p.days || 1; }
+      if (p.time) s.time = p.time;
+      if (p.genre) s.genre = p.genre;
+      if (p.age != null) s.age = p.age;
+      if (p.auto) s.auto = true;
+      if (p.maxPrice) s.maxPrice = p.maxPrice;
+      const shown = mem.options.filter(o => o && o.time);
+      if (p.shift && !p.time) { const base = s.show || shown[p.shift === 'later' ? shown.length - 1 : 0]; if (base) { s.time = p.shift === 'later' ? { from: shiftTime(base.time, 1) } : { to: shiftTime(base.time, -1) }; s.date = base.date; s.days = 1; s.show = null; } }
+      if (was !== JSON.stringify([s.movie, s.cinema, s.city, s.date, s.days, s.time, s.genre])) { if (s.show && !fits(s.show, s)) { s.show = null; s.seats = null; } s.listed = false; }
+      if (p.seats) { s.want = p.seats; s.seats = null; s.count = 0; } else if (p.count && p.count !== s.count) { s.count = p.count; s.seats = null; s.want = null; }
+      if (p.seatType && p.seatType !== s.seatType) { s.seatType = p.seatType; s.seats = null; s.want = null; }
+      if (p.position && p.position !== s.position) { s.position = p.position; s.seats = null; s.want = null; }
+      if (p.combos) { s.combos = Object.assign({}, mem.ask === 'combo' || !s.combos ? {} : s.combos, p.combos); s.comboDone = true; s.stage = ''; } else if (p.noCombo) { s.combos = {}; s.comboDone = true; s.stage = ''; }
+      if (p.voucher) { s.voucher = p.voucher; s.stage = ''; }
+    }
+    // Suất đã chọn còn đúng ý mới không (khách chỉ nói thêm số vé thì giữ nguyên suất)
+    function fits(o, s) { return (!s.movie || o.movie_key === s.movie) && (!s.cinema || o.cinema_id === s.cinema) && (!s.city || (cinemaBy(o.cinema_id) || {}).city === s.city) && (!s.date || (o.date >= s.date && o.date <= add(s.date, (s.days || 1) - 1))) && (!s.time || ((!s.time.near || o.time === s.time.near) && (!s.time.from || o.time >= s.time.from) && (!s.time.to || o.time <= s.time.to))); }
+    const hasSlot = (p) => !!(p.movie || p.movies || p.cinema || p.city || p.date || p.time || p.count || p.seatType || p.position || p.seats || p.combos || p.noCombo || p.genre || p.shift || p.auto || p.cheap || p.ordinal || p.voucher || p.thisMovie);
+
+    function movieCards(list) { return [{ type: 'movies', items: list.slice(0, 8).map(m => ({ key: m.key, title: name(m), poster: m.poster, age: m.age, genre: m.genre, duration_min: m.duration_min })) }]; }
+    function moviePool(s) { return movies.filter(m => (m.status || 'NOW') === 'NOW' && (!s.genre || NLU.plainOf(m.genre).includes(s.genre)) && (s.age == null || minAge(m) <= s.age)); }
+
+    function advance(lead) {
+      const s = F(), pre = lead ? lead + ' ' : '';
+      mem.resume = null;
+      if (!s.show && s.showId) { if (!s.count && !s.want) return askCount(pre); return s.want ? openSeats(pre) : findSeats(pre); }
+      if (!s.show) {
+        if (!s.movie) {
+          let pool = moviePool(s);
+          if (pool.length === 1 && (s.genre || s.age != null)) { s.movie = pool[0].key; return advance(pre + T(`Phim hợp nhất là **${name(pool[0])}**.`, `The best match is **${name(pool[0])}**.`)); }
+          if (s.date || s.time || s.cinema || s.city) return findShows(pre);
+          if (!pool.length) { pool = moviePool({}); s.genre = ''; s.age = null; lead = T('Hiện chưa có phim đúng yêu cầu.', 'Nothing matches that right now.'); }
+          mem.ask = 'movie'; mem.options = pool.map(m => ({ key: m.key }));
+          return out((lead ? lead + ' ' : '') + T('Bạn muốn xem phim nào?', 'Which movie would you like?'), { cards: movieCards(pool), chips: [chip(T('Chọn giúp mình', 'Pick one for me'))] });
+        }
+        if (!s.cinema && !s.city) {
+          if (ctx.cinema && cinemaBy(ctx.cinema)) { s.cinema = ctx.cinema; s.guessed = true; } else {
+            mem.ask = 'place';
+            const cities = [...new Set(cinemas.map(c => c.city).filter(Boolean))];
+            return out(pre + T(`Bạn xem **${name(movieBy(s.movie))}** ở đâu?`, `Where would you like to watch **${name(movieBy(s.movie))}**?`), { chips: (cities.length > 1 ? cities : cinemas.map(c => c.name)).slice(0, 8).map(c => chip(c)) });
+          }
+        }
+        return findShows(pre);
+      }
+      if (!s.count && !s.want) return askCount(pre);
+      if (!s.seats) return s.want ? openSeats(pre) : findSeats(pre);
+      if (!s.comboDone) {
+        mem.ask = 'combo'; mem.options = [];
+        const k = recCombo(s.count), c = ctx.combos[k];
+        return out(pre + T('Bạn thêm bắp nước không?', 'Would you like to add snacks?'), { chips: (c ? [chip(`${c.name} (${vnd(c.price)})`, '1 ' + c.name)] : []).concat([chip(T('Xem các món', 'See all snacks'), T('Xem các món bắp nước', 'show snacks')), chip(T('Không cần', 'No thanks'), T('Không cần bắp nước', 'no snacks'))]) });
+      }
+      if (!ctx.loggedIn) return askLogin(pre + T('Ghế và món đã chọn xong. Bạn đăng nhập để đặt đơn nhé, đăng nhập xong mình làm tiếp ngay.', 'Your seats and snacks are ready. Please log in to place the order; I will continue right after.'), { type: 'frame' });
+      const a = { showtime_id: s.show.id, seats: s.seats, combos: s.combos || {} };
+      const o = { ...a, ...(s.voucher ? { voucher: s.voucher } : {}) };
+      return run({ kind: 'order' }, [{ name: 'open_booking', args: { ...a, step: 'checkout' } }, { name: 'create_order', args: o }], pre + T('Mình mở trang thanh toán để bạn xem lại.', 'Opening checkout so you can review.'));
+    }
+    function askCount(pre) { mem.ask = 'count'; return out(pre + T('Bạn đi mấy người?', 'How many people?'), { chips: [1, 2, 3, 4].map(n => chip(n + T(' người', n > 1 ? ' people' : ' person'))) }); }
+    function askLogin(say, resume) { mem.ask = 'login'; mem.resume = resume; return out(say, { chips: [chip(T('Đăng nhập', 'Log in'), T('Đăng nhập', 'log in'))].concat(F() && F().seats ? [chip(T('Đổi ghế khác', 'Different seats'))] : back()) }); }
+    function findShows(pre) {
+      const s = F(), t = s.time || {}, a = { date: s.date || ctx.today, days: s.days || 1 };
+      if (s.movie) a.movie_key = s.movie;
+      if (s.cinema) a.cinema_id = s.cinema; else if (s.city) a.city = s.city;
+      if (t.from) a.from_time = t.from; if (t.to) a.to_time = t.to; if (t.near) a.near_time = t.near;
+      if (s.count) a.min_seats = Math.min(8, s.count);
+      if (s.maxPrice) a.max_price = s.maxPrice;
+      return run({ kind: 'shows' }, [{ name: 'find_showtimes', args: a }], pre.trim());
+    }
+    function findSeats(pre, avoid) {
+      const s = F();
+      return run({ kind: 'seats' }, [{ name: 'suggest_seats', args: { showtime_id: s.show ? s.show.id : s.showId, count: s.count, seat_type: s.seatType || 'any', position: s.position || 'best', ...(avoid && avoid.length ? { avoid } : {}) } }], pre.trim());
+    }
+    function openSeats(pre) { const s = F(); return run({ kind: 'opened', own: true }, [{ name: 'open_booking', args: { showtime_id: s.show ? s.show.id : s.showId, step: 'seats', seats: s.want } }], pre.trim()); }
+    function start(p) { mem.frame = {}; mem.options = []; mem.ask = ''; fill(p); const s = F(); if (!s.movie && !p.genre && p.age == null && ctx.page && ctx.page.movie && !p.movies) s.movie = ctx.page.movie; if (!p.movie && !p.cinema && !p.city && !p.date && !p.time && ctx.page && ctx.page.showtime) { s.showId = ctx.page.showtime; if (ctx.page.seats && ctx.page.seats.length && !p.count && !p.seats) s.want = ctx.page.seats; } return p; }
+
+    function pickShow(o, lead) { const s = F(); s.show = o; s.showId = ''; s.movie = o.movie_key; mem.movie = o.movie_key; mem.options = []; mem.ask = ''; return advance(lead); }
+
+    function onShows(r) {
+      const s = F() || (mem.frame = {}), d = r.data, browse = mem.wait && mem.wait.browse;
+      let list = d.showtimes || [], lead = '';
+      if (s.genre || s.age != null) { const okKeys = moviePool(s).map(m => m.key); const f = list.filter(x => okKeys.includes(x.movie_key)); if (f.length) list = f; else if (list.length) { const pool = moviePool(s); lead = T('Khung giờ đó không có phim đúng loại này. ', 'No matching movie at that time. '); if (pool.length && !s.movie) { mem.ask = 'movie'; mem.options = pool.map(m => ({ key: m.key })); return out(lead + T('Các phim đúng loại đang chiếu:', 'Matching movies now showing:'), { cards: movieCards(pool) }); } } }
+      const alt = !list.length;
+      if (alt) {
+        list = d.alternatives || [];
+        if (!list.length) { mem.ask = s.movie ? 'movie' : ''; const n = s.movie && name(movieBy(s.movie)); s.movie = ''; return out(T(n ? `Tuần này **${n}** chưa có suất nào còn bán ở nơi bạn chọn. Bạn chọn phim khác nhé?` : 'Mình chưa tìm thấy suất nào còn bán theo yêu cầu này.', n ? `**${n}** has no showtimes left there this week. Pick another movie?` : 'I could not find any showtimes for that.'), { cards: movieCards(moviePool({})) }); }
+        const why = { time: T('Khung giờ đó hết suất, gần nhất có:', 'Nothing at that time. The closest are:'), cinema: T('Rạp đó không có suất khớp, rạp khác có:', 'That cinema has no match. Others have:'), city: T('Nơi bạn chọn không có suất, chỗ khác có:', 'Nothing there. Other places have:'), date: T('Ngày đó hết suất, ngày gần nhất có:', 'Nothing that day. The nearest day has:'), format: T('Không có suất đúng định dạng, có các suất này:', 'No showtime in that format. These are available:') };
+        lead = why[d.relaxed] || T('Không có suất đúng yêu cầu, gần nhất có:', 'No exact match. The closest are:');
+      }
+      const s0 = list[0], one = new Set(list.map(x => x.movie_key)).size === 1;
+      if (!alt && !browse && one) {
+        const same = s.time && s.time.near ? list.filter(x => x.time === s.time.near) : [];
+        if (same.length === 1 || (same.length && s.auto)) return pickShow(same[0], T(`Mình lấy suất ${showLine(same[0])}.`, `I picked ${showLine(same[0])}.`));
+        if (list.length === 1 || s.auto) return pickShow(s0, T(list.length === 1 ? `Chỉ còn một suất: ${showLine(s0)}.` : `Mình chọn suất ${showLine(s0)}, còn ${s0.seats_free} ghế.`, list.length === 1 ? `Only one showtime left: ${showLine(s0)}.` : `I picked ${showLine(s0)}, ${s0.seats_free} seats left.`));
+      }
+      // Ưu tiên giờ rải đều thay vì sáu suất sát nhau
+      const firsts = {}, top = one || alt ? spread(list, 6) : list.filter(x => !firsts[x.movie_key] && (firsts[x.movie_key] = 1)).slice(0, 8);
+      mem.options = top; mem.ask = 'show';
+      if (one) mem.movie = s0.movie_key;
+      const where = s.cinema && cinemaBy(s.cinema) ? cinemaBy(s.cinema).name : s.city || '';
+      if (!alt && s.time && s.time.near && s.time.exact && list[0].time !== s.time.near) lead += T(`Không có suất đúng ${s.time.near}. `, `Nothing at exactly ${s.time.near}. `);
+      const say = alt ? lead : lead + (one ? T(`**${s0.movie}** ${dayText(s, d.date)}${where ? ' ở ' + where : ''} có ${d.total} suất. Bạn chọn suất nào?`, `**${s0.movie}** has ${d.total} showtimes ${dayText(s, d.date)}${where ? ' at ' + where : ''}. Which one?`) : T(`${Cap(dayText(s, d.date))}${where ? ' ở ' + where : ''} có các phim này, bấm giờ để chọn suất hoặc nhắn tên phim để xem đủ giờ:`, `${Cap(dayText(s, d.date))}${where ? ' at ' + where : ''}: tap a time, or type a movie name to see all its showtimes:`));
+      return out(say, { cards: [{ type: 'shows', items: top }], chips: [chip(T('Chọn giúp mình', 'Pick one for me')), chip(T('Muộn hơn', 'Later')), chip(T('Đổi rạp', 'Change cinema'))] });
+    }
+    function spread(l, n) { if (l.length <= n) return l; if (F() && F().time && F().time.near) return l.slice(0, n); const o = []; for (let i = 0; i < n; i++) o.push(l[Math.round(i * (l.length - 1) / (n - 1))]); return [...new Set(o)]; }
+
+    function onSeats(r) {
+      const s = F() || (mem.frame = {}), d = r.data;
+      s.show = d.showtime; s.showId = ''; s.seats = d.seats; s.seatTotal = d.seat_total; s.movie = d.showtime.movie_key; mem.movie = s.movie;
+      s.note = [d.note === 'type_full' ? T('Loại ghế bạn muốn đã hết chỗ liền nhau nên mình lấy ghế khác.', 'That seat type has no seats together, so I took others.') : '', !d.together && d.seats.length > 1 ? T('Phòng không còn đủ ghế liền nhau nên nhóm bạn ngồi hai chỗ gần nhau.', 'There are not enough seats together, so your group is split into two nearby spots.') : ''].filter(Boolean).join(' ');
+      return run({ kind: 'opened' }, [{ name: 'open_booking', args: { showtime_id: s.show.id, step: 'seats', seats: s.seats } }]);
+    }
+
+    // ------------------------------------------------ Kết quả công cụ
+    function onResults(results) {
+      const w = mem.wait || {}, last = results[results.length - 1] || {}, bad = results.find(r => !r.ok);
+      mem.wait = null;
+      if (bad) return onError(bad, w);
+      const d = last.data || {};
+      switch (w.kind) {
+        case 'shows': return onShows(last);
+        case 'seats': return onSeats(last);
+        case 'opened': {
+          const s = F();
+          if (!s) return out(T('Mình mở trang rồi đó.', 'The page is open.'));
+          if (w.own) { s.seats = s.want; s.count = s.want.length; s.show = d.showtime || s.show; s.seatTotal = d.seat_total; s.showId = ''; s.movie = s.show && s.show.movie_key; }
+          const say = T(`Mình chọn ghế **${s.seats.join(', ')}**, suất ${showLine(s.show)}${s.seatTotal ? ', tiền ghế ' + vnd(s.seatTotal) : ''}.`, `I selected seats **${s.seats.join(', ')}** for ${showLine(s.show)}${s.seatTotal ? ', seats ' + vnd(s.seatTotal) : ''}.`) + (s.note ? ' ' + s.note : '');
+          s.note = '';
+          const r = advance(say);
+          if (mem.ask === 'combo') r.chips.push(chip(T('Đổi ghế khác', 'Different seats')));
+          return r;
+        }
+        case 'order': {
+          mem.frame = null; mem.ask = ''; mem.order = d.code;
+          return out(T(`Đơn **${d.code}** đã giữ ghế ${d.seats.join(', ')} trong ${d.hold_minutes} phút. Bạn quét mã trên trang này để chuyển **${vnd(d.total)}**, giữ nguyên nội dung chuyển khoản. Vé tự hiện khi tiền về.`, `Order **${d.code}** holds seats ${d.seats.join(', ')} for ${d.hold_minutes} minutes. Scan the code on this page to pay **${vnd(d.total)}** and keep the transfer message as is. Your ticket appears once the money arrives.`), { chips: [chip(T('Đã nhận tiền chưa?', 'Has the money arrived?'), T('Kiểm tra đơn ' + d.code, 'check order ' + d.code)), chip(T('Hủy đơn này', 'Cancel this order'))] });
+        }
+        case 'orders': return onOrders(d, w.then);
+        case 'status': return onStatus(d);
+        case 'refund': return onRefund(d);
+        case 'cancelled': { const o = d; return out(o.status === 'CANCELLED' ? T(`Mình đã hủy đơn **${o.code}** và nhả ghế.`, `Order **${o.code}** is cancelled and the seats are released.`) : T(`Mình đã hủy vé đơn **${o.code}**. ${o.refunds && o.refunds.length ? 'Tiền hoàn ' + vnd(o.refunds[o.refunds.length - 1].amount) + ' đang được xử lý, xem tiến độ ngay trên trang này.' : ''}`, `Ticket order **${o.code}** is cancelled. ${o.refunds && o.refunds.length ? 'Your refund of ' + vnd(o.refunds[o.refunds.length - 1].amount) + ' is being processed; track it on this page.' : ''}`), { chips: o.refunds && o.refunds.some(x => x.needs_form) ? [chip(T('Nhập tài khoản nhận tiền', 'Enter refund account'), T('mở trang nhận tiền hoàn', 'open refund form'))] : [chip(T('Đặt vé khác', 'Book another'), T('Đặt vé', 'book tickets'))] }); }
+        case 'reported': mem.order = d.order ? d.order.code : mem.order; return out(d.message, { chips: d.order && d.order.has_ticket ? [chip(T('Mở vé', 'Open ticket'), T('Mở vé ' + d.order.code, 'open ticket ' + d.order.code))] : [chip(T('Xem đơn', 'View order'), T('Kiểm tra đơn ' + mem.order, 'check order ' + mem.order))] });
+        case 'resent': return out(T(`Mình đã gửi lại vé tới ${d.email}. Bạn xem cả mục Thư rác nhé.`, `I resent the ticket to ${d.email}. Check your spam folder too.`));
+        case 'ticketed': mem.support = null; return out(T(`Mình đã gửi yêu cầu, mã phiếu **${d.ticket_code}**. Nhân viên trả lời từ 08:00 đến 22:00, bạn xem ở Trung tâm hỗ trợ.`, `Request sent, ticket **${d.ticket_code}**. Staff reply from 08:00 to 22:00 in the Help center.`), { chips: [chip(T('Xem phiếu hỗ trợ', 'My support requests'))] });
+        case 'support_list': return out(d.tickets.length ? T('Phiếu hỗ trợ của bạn:', 'Your support requests:') + '\n' + d.tickets.map(t => `• **${t.code}** ${t.about}: ${t.status}${t.last_reply ? '. ' + T('Nhân viên: ', 'Staff: ') + t.last_reply : ''}`).join('\n') : T('Bạn chưa có phiếu hỗ trợ nào.', 'You have no support requests.'), { chips: [chip(T('Gặp nhân viên', 'Talk to staff'))] });
+        case 'points': return out(T(`Bạn có **${String(d.balance).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} điểm** (bằng ${vnd(d.value)}), hạng **${d.tier}**, mỗi tháng tự hủy được ${d.cancels} lần.`, `You have **${d.balance} points** (worth ${vnd(d.value)}), tier **${d.tier}**, with ${d.cancels} self-cancellations a month.`) + (d.next_tier ? ' ' + T(`Chi thêm ${vnd(d.next_tier.need)} trong năm nay là lên ${d.next_tier.label}.`, `Spend ${vnd(d.next_tier.need)} more this year to reach ${d.next_tier.label}.`) : '') + (d.expiring_soon ? ' ' + T(`${d.expiring_soon} điểm sắp hết hạn.`, `${d.expiring_soon} points expire soon.`) : ''), { chips: F() ? back() : [chip(T('Đặt vé', 'Book tickets'))] });
+        case 'prices': return onPrices(d);
+        case 'offers': mem.ask = ''; return out(d.posts.length ? T('Ưu đãi và tin đang có:', 'Current offers and news:') + '\n' + d.posts.slice(0, 5).map(x => `• **${x.title}**${x.summary ? ': ' + x.summary : ''}`).join('\n') : T('Hiện chưa có chương trình nào.', 'No offers right now.'), { chips: [chip(T('Mở trang Ưu đãi', 'Open offers page'), T('mở trang ưu đãi', 'open offers')), chip(T('Đặt vé', 'Book tickets'))] });
+        case 'voucher': { if (F()) { F().voucher = d.code; if (F().comboDone && F().seats) return advance(T(`Mã **${d.code}** dùng được.`, `Code **${d.code}** works.`)); } else mem.voucher = d.code; return out(T(`Mã **${d.code}** dùng được${d.label ? ': ' + d.label : ''}. Mình sẽ nhập mã này khi đặt đơn.`, `Code **${d.code}** works${d.label ? ': ' + d.label : ''}. I will apply it to your order.`), { chips: F() ? back() : [chip(T('Đặt vé', 'Book tickets'))] }); }
+        case 'info': return onInfo(d, w.about);
+        case 'page': return out([d.title ? `**${d.title}**` : '', summary(d.text)].filter(Boolean).join('\n') || T('Trang này chưa có nội dung.', 'This page has no content yet.'), { chips: (d.elements || []).filter(e => e.kind === 'button' && e.label && e.label.length < 28).slice(0, 3).map(e => chip(e.label, T('bấm nút ', 'click ') + e.label)) });
+        case 'did': return out(w.say || T('Xong rồi.', 'Done.'), { chips: w.chips || back() });
+        default: return out(w.say || T('Xong rồi.', 'Done.'));
+      }
+    }
+    const summary = (t) => { const s = String(t || '').replace(/\s+/g, ' '); return s.length > 420 ? s.slice(0, 420).replace(/\s\S*$/, '') + '…' : s; };
+    function onError(r, w) {
+      if (r.declined) { if (w.kind === 'order') { mem.ask = 'review'; return out(T('Mình chưa đặt gì cả. Bạn muốn sửa chỗ nào?', 'Nothing was ordered. What would you like to change?'), { chips: [chip(T('Đổi ghế khác', 'Different seats')), chip(T('Đổi suất', 'Change showtime')), chip(T('Nhập mã giảm giá', 'Add a voucher')), chip(T('Đặt đơn', 'Place order')), chip(T('Thôi không đặt nữa', 'Stop booking'))] }); } return out(T('Mình dừng lại, chưa làm gì cả.', 'Stopped. Nothing was changed.'), { chips: back() }); }
+      if (r.code === 'need_login') return askLogin(T('Việc này cần đăng nhập. Bạn đăng nhập xong mình làm tiếp ngay.', 'Please log in first; I will continue right after.'), F() && w.kind === 'order' ? { type: 'frame' } : { type: 'calls', wait: w, calls: [{ name: r.name, args: r.args }] });
+      if (r.code === 'need_phone') { mem.resume = { type: 'frame' }; return out(T('Tài khoản của bạn chưa có số điện thoại nên chưa đặt vé được. Bạn thêm số ở trang Tài khoản rồi nhắn "tiếp" nhé.', 'Your account needs a phone number before ordering. Add it under My account, then say "continue".'), { chips: [chip(T('Mở Tài khoản', 'Open My account'), T('mở trang tài khoản', 'open account')), chip(T('Tiếp', 'Continue'), T('đặt vé tiếp', 'continue booking'))] }); }
+      if (r.code === 'need_phone_number') { mem.ask = 'phone'; return out(T('Bạn cho mình số điện thoại để nhân viên liên hệ.', 'Please give me a phone number so staff can reach you.')); }
+      const s = F();
+      if (s && (w.kind === 'order' || w.kind === 'seats' || w.kind === 'opened')) {
+        if (r.code === 'conflict' && /gh[eế]/i.test(r.error)) { const old = s.seats || s.want; s.seats = null; s.want = null; s.count = s.count || (old || []).length; return findSeats(T('Ghế vừa có người giữ mất, mình tìm ghế khác.', 'Those seats were just taken. Finding others.')); }
+        if (r.code === 'no_seat') { s.want = null; s.seats = null; if (!s.count) mem.ask = 'count'; return out(r.error + '. ' + T('Bạn chọn ghế khác, hoặc để mình chọn giúp.', 'Pick other seats, or let me choose.'), { chips: [chip(T('Chọn giúp mình', 'Pick for me'), T('chọn giúp 2 ghế', 'dat ve 2 ghe'))] }); }
+        if (r.code === 'sold_out') { const left = r.free ? r.free.standard + r.free.vip + r.free.sweetbox * 2 : 0; s.show = null; s.showId = ''; mem.ask = 'show'; return out(T(`Suất này chỉ còn ${left} chỗ, không đủ cho ${s.count} người. Bạn đổi suất khác nhé?`, `Only ${left} places left, not enough for ${s.count}. Try another showtime?`), { chips: [chip(T('Tìm suất khác', 'Find another showtime'), T('đổi suất', 'change showtime'))] }); }
+        if (/voucher|gi[aả]m gi[aá]/i.test(r.error) && s.voucher) { s.voucher = ''; mem.ask = 'review'; return out(r.error + ' ' + T('Mình đặt đơn không dùng mã nhé?', 'Shall I order without the code?'), { chips: [chip(T('Đặt đơn', 'Place order')), chip(T('Nhập mã khác', 'Another code'), T('nhập mã giảm giá', 'voucher'))] }); }
+      }
+      if (w.kind === 'voucher') { if (s) s.voucher = ''; return out(r.error, { chips: back() }); }
+      if (r.code === 'busy') return out(T('Hệ thống đang bận, bạn đợi một phút rồi nhắn lại nhé.', 'The system is busy. Please try again in a minute.'), { chips: back() });
+      if (r.code === 'not_found' && r.nearby && r.nearby.length) return out(r.error + '. ' + T('Trang này có:', 'This page has:'), { chips: r.nearby.filter(x => x.length < 30).slice(0, 5).map(x => chip(x, T('bấm nút ', 'click ') + x)) });
+      if (r.name === 'order_status') { mem.ask = 'code'; mem.then = 'order_status'; return out(T('Mình không tìm thấy đơn này. Mã đơn bắt đầu bằng BC, bạn xem lại trong email hoặc trang Tài khoản giúp mình.', 'I could not find that order. Codes start with BC; check your email or My account.')); }
+      if (w.kind === 'ticketed') return run({ kind: 'did', say: T('Mình chưa gửi thẳng được nên đã mở sẵn biểu mẫu và điền phần mô tả. Bạn kiểm tra rồi bấm Gửi yêu cầu nhé.', 'I could not send it directly, so I opened the form and filled in the details. Please check it and press Send.') }, [{ name: 'open_page', args: { page: 'support' } }, { name: 'fill', args: { label: T('Mô tả sự cố', 'Description'), value: r.args.description } }]);
+      return out(T('Chưa làm được: ', 'That did not work: ') + r.error, { chips: back().concat([chip(T('Gặp nhân viên', 'Talk to staff'))]) });
+    }
+
+    // ------------------------------------------------ Đơn, hoàn tiền
+    const orderChips = (o) => [o.has_ticket ? chip(T('Mở vé', 'Open ticket'), T('Mở vé ', 'open ticket ') + o.code) : null, o.has_ticket ? chip(T('Gửi lại vé', 'Resend ticket'), T('Gửi lại vé ', 'resend ticket ') + o.code) : null, o.status === 'PENDING' ? chip(T('Trả tiền', 'Pay now'), T('Mở trang thanh toán ', 'open payment ') + o.code) : null, o.status === 'PENDING' || (o.has_ticket && o.cancel_until && Date.parse(o.cancel_until) > Date.now()) ? chip(T('Hủy đơn', 'Cancel order'), T('Hủy đơn ', 'cancel order ') + o.code) : null, ['PENDING', 'EXPIRED', 'FAILED'].includes(o.status) ? chip(T('Đã trả tiền mà chưa có vé', 'I paid but have no ticket'), T('Đã chuyển tiền mà chưa có vé đơn ', 'paid but no ticket ') + o.code) : null].filter(Boolean);
+    const orderLine = (o) => `**${o.code}** ${o.movie || T('Bắp nước', 'Snacks')}${o.show ? ', ' + o.show : ''}${o.seats ? ', ' + T('ghế ', 'seats ') + o.seats : ''}: ${o.status_label}`;
+    function onOrders(d, then) {
+      const l = d.orders || [];
+      if (!l.length) return out(T('Tài khoản của bạn chưa có đơn nào.', 'You have no orders yet.'), { chips: [chip(T('Đặt vé', 'Book tickets'))] });
+      const pool = then === 'cancel' ? l.filter(o => o.status === 'PENDING' || (o.has_ticket && o.cancel_until && Date.parse(o.cancel_until) > Date.now())) : then === 'paid' ? l.filter(o => ['PENDING', 'EXPIRED', 'FAILED', 'CANCELLED'].includes(o.status)) : then === 'refund' ? l.filter(o => (o.refunds || []).length) : then === 'resend' || then === 'ticket' ? l.filter(o => o.has_ticket) : l;
+      if (then && !pool.length) return out({ cancel: T('Bạn không có đơn nào hủy được lúc này. Vé chỉ hủy được trước giờ chiếu ít nhất 45 phút.', 'You have no order that can be cancelled now. Tickets can be cancelled up to 45 minutes before the show.'), paid: T('Các đơn của bạn đều đã có vé hoặc đã hoàn tiền.', 'All your orders already have tickets or refunds.'), refund: T('Bạn không có khoản hoàn tiền nào.', 'You have no refunds.'), resend: T('Bạn chưa có vé nào để gửi.', 'You have no tickets to resend.'), ticket: T('Bạn chưa có vé nào.', 'You have no tickets yet.') }[then], { chips: [chip(T('Đơn của mình', 'My orders'))] });
+      if (then && pool.length === 1) return orderDo(then, pool[0].code, pool[0]);
+      if (then) { mem.ask = 'order'; mem.then = then; mem.options = pool.slice(0, 5).map(o => ({ code: o.code })); return out(T('Bạn chọn đơn nào?', 'Which order?') + '\n' + pool.slice(0, 5).map(o => '• ' + orderLine(o)).join('\n'), { chips: pool.slice(0, 5).map(o => chip(o.code)) }); }
+      mem.order = l[0].code; mem.ask = 'order'; mem.then = 'order_status'; mem.options = l.map(o => ({ code: o.code }));
+      return out(T(`Bạn có ${d.count} đơn, gần nhất:`, `You have ${d.count} orders. Latest:`) + '\n' + l.slice(0, 4).map(o => '• ' + orderLine(o)).join('\n'), { chips: orderChips(l[0]).slice(0, 3).concat(l.length > 1 ? [chip(T('Mở trang Tài khoản', 'Open My account'), T('mở trang tài khoản', 'open account'))] : []) });
+    }
+    function onStatus(o) {
+      mem.order = o.code; mem.ask = '';
+      let more = o.status_sublabel || '';
+      if (o.status === 'PENDING') more = o.remaining_amount && o.paid_amount ? T(`Đã nhận ${vnd(o.paid_amount)}, còn thiếu **${vnd(o.remaining_amount)}**.`, `Received ${vnd(o.paid_amount)}, still missing **${vnd(o.remaining_amount)}**.`) : T(`Chưa thấy tiền về. Còn ${Math.floor(o.seconds_left / 60)} phút ${o.seconds_left % 60} giây giữ ghế.`, `No payment yet. ${Math.floor(o.seconds_left / 60)} min ${o.seconds_left % 60} s left on the hold.`);
+      else if (o.has_ticket) more = T('Vé đã sẵn sàng, đưa mã vạch khi vào rạp.', 'Your ticket is ready; show the barcode at the door.');
+      return out(orderLine(o) + '. ' + more, { chips: orderChips(o) });
+    }
+    function onRefund(o) {
+      mem.order = o.code;
+      const r = (o.refunds || []).slice(-1)[0];
+      if (!r) return out(T(`Đơn **${o.code}** không có khoản hoàn nào (${o.status_label}).`, `Order **${o.code}** has no refund (${o.status_label}).`), { chips: orderChips(o) });
+      return out(r.status === 'DONE' ? T(`Đã chuyển hoàn **${vnd(r.amount)}** cho đơn ${o.code}.`, `**${vnd(r.amount)}** has been refunded for order ${o.code}.`) : T(`Khoản hoàn **${vnd(r.amount)}** của đơn ${o.code} đang ở bước **${r.step}**. ${r.needs_form ? 'Bạn cần nhập tài khoản nhận tiền thì mới chuyển được.' : 'Tiền thường về sau 3 đến 7 ngày làm việc.'}`, `The **${vnd(r.amount)}** refund for ${o.code} is at step **${r.step}**. ${r.needs_form ? 'Please enter the account to receive it.' : 'It usually arrives in 3 to 7 business days.'}`), { chips: r.needs_form ? [chip(T('Nhập tài khoản nhận tiền', 'Enter refund account'), T('mở trang nhận tiền hoàn', 'open refund form'))] : [chip(T('Xem đơn', 'View order'), T('mở đơn ', 'open order ') + o.code)] });
+    }
+    function orderDo(what, code, o) {
+      mem.order = code; mem.ask = ''; mem.then = '';
+      if (what === 'cancel') return run({ kind: 'cancelled' }, [{ name: 'cancel_order', args: { code } }]);
+      if (what === 'paid') return run({ kind: 'reported' }, [{ name: 'report_payment', args: { code } }]);
+      if (what === 'resend') return run({ kind: 'resent' }, [{ name: 'resend_ticket', args: { code } }]);
+      if (what === 'refund') return run({ kind: 'refund' }, [{ name: 'order_status', args: { code } }]);
+      if (what === 'ticket') return run({ kind: 'did', say: T('Vé của bạn đây.', 'Here is your ticket.') }, [{ name: 'open_page', args: { page: 'ticket', id: code } }]);
+      if (what === 'refund_form') return run({ kind: 'did', say: T('Bạn nhập tài khoản nhận tiền ở đây. Số tài khoản là thông tin riêng nên bạn tự điền nhé.', 'Enter your refund account here. It is private, so please type it yourself.') }, [{ name: 'open_page', args: { page: 'refund_form', id: code } }]);
+      if (what === 'payment') return run({ kind: 'did', say: T('Bạn quét mã trên trang này để chuyển tiền.', 'Scan the code on this page to pay.') }, [{ name: 'open_page', args: { page: 'payment', id: code } }]);
+      if (what === 'open') return run({ kind: 'did', say: T('Đây là trang theo dõi đơn.', 'Here is the order page.') }, [{ name: 'open_page', args: { page: 'order', id: code } }]);
+      return o && o.status ? onStatus(o) : run({ kind: 'status' }, [{ name: 'order_status', args: { code } }]);
+    }
+    function withOrder(what, p) {
+      const code = p.code || (p.thisOrder || (!ctx.loggedIn && !p.code) ? (ctx.page && ctx.page.order) || mem.order : '') || (ctx.page && ctx.page.order) || '';
+      if (code) return orderDo(what, code);
+      if (!ctx.loggedIn && ['refund', 'paid', 'order_status'].includes(what)) { mem.ask = 'code'; mem.then = what; return out(T('Bạn gửi mình mã đơn (bắt đầu bằng BC) hoặc đăng nhập để mình tự tìm.', 'Send me the order code (starts with BC), or log in and I will look it up.'), { chips: [chip(T('Đăng nhập', 'Log in'), T('Đăng nhập', 'log in'))] }); }
+      return run({ kind: 'orders', then: what === 'order_status' ? '' : what }, [{ name: 'my_orders', args: {} }]);
+    }
+
+    function onPrices(d) {
+      const rows = (d.rules || []).map(r => `• ${r.name}: ${T('thường', 'standard')} **${vnd(r.price_standard)}**, VIP ${vnd(r.price_vip)}, ${T('ghế đôi', 'couple')} ${vnd(r.price_sweetbox)}`);
+      const t = Object.entries(d.ticket_types || {}).filter(([, x]) => x.off).map(([, x]) => `${x.label} -${vnd(x.off)}`);
+      return out(T('Giá vé 2D mỗi ghế:', 'Ticket prices per seat:') + '\n' + rows.join('\n') + (t.length ? '\n' + T('Vé ưu đãi: ', 'Discounted tickets: ') + t.join(', ') + '.' : ''), { chips: back().concat([chip(T('Đặt vé', 'Book tickets')), chip(T('Mở trang Giá vé', 'Open prices page'), T('mở trang giá vé', 'open prices'))]) });
+    }
+    function onInfo(m, about) {
+      mem.movie = m.key;
+      const facts = [m.genre, m.duration_min ? m.duration_min + T(' phút', ' min') : '', m.age].filter(Boolean).join(', ');
+      const say = about === 'people' ? T(`**${m.title}**: ${m.director ? 'đạo diễn ' + m.director : 'web chưa có tên đạo diễn'}${m.cast ? ', diễn viên ' + m.cast : ''}.`, `**${m.title}**: ${m.director ? 'directed by ' + m.director : 'director not listed'}${m.cast ? ', starring ' + m.cast : ''}.`)
+        : about === 'facts' ? `**${m.title}**: ${facts}. ${m.age_note || ''}` : `**${m.title}** (${facts}). ${m.synopsis || T('Web chưa có tóm tắt phim này.', 'No synopsis yet.')}`;
+      return out(say, { chips: [chip(T('Đặt vé phim này', 'Book this movie')), chip(T('Xem trailer', 'Watch trailer'), T('xem trailer phim này', 'trailer this movie'))].concat(back()) });
+    }
+
+    // ------------------------------------------------ Khách nhắn
+    function onUser(text) {
+      const p = NLU.parse(text, { movies, cinemas, combos: ctx.combos, today: ctx.today, nowMin: ctx.nowMin });
+      const ask = mem.ask, has = (i) => p.intents.includes(i);
+      if (!p.n) return out(T('Bạn nhắn giúp mình một câu nhé.', 'Please type a message.'), { chips: START });
+      if (p.intent === 'stop') { mem.wait = null; return out(T('Mình dừng rồi.', 'Stopped.'), { chips: back() }); }
+      if (p.quit && !(ask === 'combo' && /^thoi khoi$/.test(p.n)) && (F() || ask)) { mem.frame = null; mem.ask = ''; mem.options = []; return out(T('Mình bỏ phần đang đặt rồi. Bạn cần gì cứ nhắn.', 'I cleared the booking. Ask me anything else.'), { chips: START }); }
+
+      // Đang chờ khách trả lời một câu hỏi cụ thể
+      if (ask === 'code' || ask === 'order') {
+        const pick = p.code || (p.number || p.ordinal ? (mem.options[(p.number || p.ordinal) - 1] || {}).code : '') || (p.yes && mem.options.length ? mem.options[0].code : '');
+        if (pick && !(p.code && p.intent)) return orderDo(mem.then || 'order_status', pick);
+        if (ask === 'code' && !p.intent && !hasSlot(p) && /\d{5,}/.test(text)) return out(T('Mã đơn bắt đầu bằng BC, ví dụ BC2610279854. Bạn xem lại giúp mình.', 'Order codes start with BC, e.g. BC2610279854. Please check.'));
+      }
+      if (ask === 'phone') { const ph = (/(?:\+84|0)[\d\s.-]{8,13}/.exec(text) || [''])[0].replace(/[\s.-]/g, ''); if (ph) { mem.support.phone = ph; return sendSupport(); } }
+      if (ask === 'support' && !p.page && !['orders', 'book', 'movies', 'showtimes'].includes(p.intent)) { if (p.no) { mem.ask = ''; mem.support = null; return out(T('Ok, mình không gửi gì cả.', 'Okay, nothing was sent.'), { chips: START }); } if (String(text).trim().length < 10) return out(T('Bạn mô tả rõ hơn một chút (ít nhất 10 ký tự) để nhân viên hiểu nhé.', 'Please describe it in a bit more detail (at least 10 characters).')); mem.support = Object.assign({}, mem.support, { description: String(text).trim().slice(0, 900) }, p.code ? { order_code: p.code } : {}); return sendSupport(); }
+      if (ask === 'voucher') { const c = /^[A-Za-z0-9_-]{3,20}$/.exec(String(text).trim()); if (c && !p.no) { mem.ask = ''; return run({ kind: 'voucher' }, [{ name: 'check_voucher', args: { code: c[0].toUpperCase() } }]); } if (p.no) { mem.ask = ''; if (F()) return advance(); } }
+      if (ask === 'login' && (p.yes || (p.page && p.page.page === 'login'))) return run({ kind: 'did', say: T('Bạn đăng nhập ở trang này nhé, xong mình làm tiếp ngay.', 'Log in on this page and I will continue right after.'), chips: [] }, [{ name: 'open_page', args: { page: 'login' } }]);
+      if (ask === 'open' && p.yes) { mem.ask = ''; return openPage(mem.openPage); }
+
+      if (p.page && !(p.page.cmd === 'open' && /^(schedule|cinemas|movie)$/.test(p.page.page) && (p.movie || p.date))) { const r = pageCommand(p); if (r) return r; }
+
+      // Đang đặt vé: câu trả lời ngắn điền vào chỗ đang hỏi
+      if (F()) { const r = inFrame(p, has); if (r) return r; }
+
+      const faq = FAQ.find(([re]) => re.test(NLU.plainOf(text)) || re.test(p.n));
+      if (faq && !p.code && !(has('book') && (p.movie || p.count) && faq[3] !== 'rent')) { if (faq[3]) { mem.ask = 'open'; mem.openPage = faq[3]; } return out(T(faq[1], faq[2]), { chips: (faq[3] ? [chip(T('Mở trang đó', 'Open it'), T('ok', 'ok'))] : []).concat(back()) }); }
+
+      if (has('paid_no_ticket')) return withOrder('paid', p);
+      if (has('resend')) return withOrder('resend', p);
+      if (has('cancel_info') && !p.code) return out(T('Bạn tự hủy được vé mua trên web trước giờ chiếu ít nhất **45 phút**, khi chưa soát vé và chưa nhận bắp nước. Mỗi tháng hạng Thường hủy 2 lần, VIP 3, VVIP 4. Tiền hoàn về trong 3 đến 7 ngày làm việc.', 'You can cancel web tickets at least **45 minutes** before the show, if not scanned and snacks not collected. Per month: Regular 2 times, VIP 3, VVIP 4. Refunds take 3 to 7 business days.'), { chips: [chip(T('Hủy vé của mình', 'Cancel my ticket'))].concat(back()) });
+      if (has('refund_status') && !/^huy /.test(p.n)) return withOrder('refund', p);
+      if (has('cancel')) return withOrder('cancel', p);
+      if (/\bmo (ve|don|trang thanh toan)\b|\bopen (ve|don|payment)\b/.test(p.n) && p.code) return orderDo(/thanh toan|payment/.test(p.n) ? 'payment' : /\bdon\b/.test(p.n) ? 'open' : 'ticket', p.code);
+      if (/nhan tien hoan|refund form|hoan tien form/.test(p.n) && (p.code || mem.order)) return orderDo('refund_form', p.code || mem.order);
+      if (/(ho tro|yeu cau).*(cua minh|phieu)|phieu ho tro|my support/.test(p.n)) return run({ kind: 'support_list' }, [{ name: 'my_support_tickets', args: {} }]);
+      if (p.code) return orderDo('order_status', p.code);
+      if (has('points') && !has('book')) return run({ kind: 'points' }, [{ name: 'member_points', args: {} }]);
+      if (has('support')) { mem.ask = 'support'; mem.support = { category: /chuyen nham|sai noi dung|sai so tien/.test(p.n) ? 'WRONG_TRANSFER' : 'SERVICE' }; if (/thai do|ban qua|qua te|may lanh|dieu hoa|phan anh .{8,}|khieu nai .{12,}/.test(p.n)) { mem.support.description = String(text).trim(); return sendSupport(T('Mình rất tiếc về chuyện này.', 'I am sorry about this.')); } return out(T('Mình gửi giúp bạn yêu cầu tới nhân viên (trả lời 08:00 đến 22:00). Bạn kể chuyện gì đã xảy ra nhé.', 'I can send your request to staff (they reply 08:00 to 22:00). What happened?')); }
+      if (has('orders') && !p.movie) return /\bve\b/.test(p.n) && /\bmo\b|ve dien tu|ma ve/.test(p.n) ? withOrder('ticket', p) : run({ kind: 'orders' }, [{ name: 'my_orders', args: {} }]);
+      if (has('order_status') && !p.movie) return withOrder('order_status', p);
+      if (p.voucher) return run({ kind: 'voucher' }, [{ name: 'check_voucher', args: { code: p.voucher } }]);
+      if (has('voucher') && !has('book')) { mem.ask = 'voucher'; return out(T('Bạn gửi mã giảm giá cho mình kiểm tra nhé.', 'Send me the voucher code and I will check it.')); }
+      if (has('offers')) return run({ kind: 'offers' }, [{ name: 'list_offers', args: {} }]);
+      const mk = (p.movie && p.movie.key) || (p.thisMovie || has('trailer') || has('movie_info') ? (ctx.page && ctx.page.movie) || mem.movie : '');
+      if (has('trailer')) { if (!mk) return askMovie(T('Bạn muốn xem trailer phim nào?', 'Which trailer?')); mem.movie = mk; return run({ kind: 'did', say: T('Trailer đây, xem xong thích thì mình đặt vé giúp.', 'Here is the trailer. Want tickets after?'), chips: [chip(T('Đặt vé phim này', 'Book this movie'))] }, [{ name: 'open_page', args: { page: 'movie', id: mk } }, { name: 'click', args: { label: 'trailer' } }]); }
+      if (/\bnhac\b|\bbao (minh )?khi\b|\bhen bao\b|remind/.test(p.n) && mk) return run({ kind: 'did', say: T(`Mình sẽ báo qua email khi **${name(movieBy(mk))}** mở bán suất mới.`, `You will get an email when **${name(movieBy(mk))}** has new showtimes.`) }, [{ name: 'remind_movie', args: { movie_key: mk, on: !/dung|huy|bo|khong/.test(p.n) } }]);
+      if (/yeu thich|luu phim|favou?rite/.test(p.n) && mk) { const on = !/\bbo\b|xoa|khong/.test(p.n); return run({ kind: 'did', say: on ? T(`Mình đã lưu **${name(movieBy(mk))}** vào phim yêu thích.`, `Saved **${name(movieBy(mk))}** to favorites.`) : T('Mình đã bỏ phim khỏi danh sách yêu thích.', 'Removed from favorites.') }, [{ name: 'favorite_movie', args: { movie_key: mk, on } }]); }
+      if (/(nho|luu|dat|chon) .*rap|rap (mac dinh|yeu thich|hay di)/.test(p.n) && p.cinema && !has('book') && !p.movie) return run({ kind: 'did', say: T(`Mình nhớ rạp của bạn là **${p.cinema.name}**. Lần sau mình tìm suất ở đây trước.`, `Saved **${p.cinema.name}** as your cinema. I will search there first.`) }, [{ name: 'set_cinema', args: { cinema_id: p.cinema.id } }]);
+      if (has('movie_info') && mk && !p.date && !p.time && !has('book')) return run({ kind: 'info', about: /dao dien|dien vien|ai dong/.test(p.n) ? 'people' : /tuoi|phut|dai bao|dai may|thoi luong/.test(p.n) ? 'facts' : '' }, [{ name: 'movie_detail', args: { movie_key: mk } }]);
+      if (has('price') && !p.date && !p.time && !p.movie && !has('book')) return run({ kind: 'prices' }, [{ name: 'ticket_prices', args: {} }]);
+      if (has('cinemas') && !p.movie && !has('showtimes') && !has('book')) return cinemaList(p);
+      if ((p.wantCombo || p.combos || has('combos')) && !p.movie && !has('book') && !p.date && !p.count) return comboList(p);
+
+      // Tìm phim / suất, đặt vé
+      if (p.count > 8) return tooMany(p.count);
+      if (p.movies) { mem.frame = {}; fill(p); mem.ask = 'movie'; mem.options = p.movies.map(m => ({ key: m.key })); return out(T('Bạn muốn nói phim nào?', 'Which one do you mean?'), { cards: movieCards(p.movies) }); }
+      if (has('book') || has('change_show') || (p.seats && ctx.page && ctx.page.showtime)) return bookNow(p);
+      const place = p.cinema || p.city, when = p.date || p.time;
+      if (has('showtimes') || p.movie || when || (place && has('movies'))) {
+        start(p);
+        if (p.movie || F().movie || when || place) { const s = F(); if (s.showId) s.showId = ''; if (s.movie && !s.cinema && !s.city && !(ctx.cinema && cinemaBy(ctx.cinema))) return advance(); const r = F().movie ? advance() : findShows(''); if (mem.wait && mem.wait.kind === 'shows') mem.wait.browse = !p.count && !p.auto && !(p.time && p.time.near); return r; }
+        return advance();
+      }
+      if (has('movies') || p.genre || p.age != null) {
+        mem.frame = {}; fill(p);
+        const pool = moviePool(F()), none = !pool.length, l = none ? moviePool({}) : pool;
+        if (none) { F().genre = ''; F().age = null; }
+        mem.ask = 'movie'; mem.options = l.map(m => ({ key: m.key }));
+        return out(none ? T('Hiện chưa có phim đúng yêu cầu. Các phim đang chiếu:', 'Nothing matches right now. Now showing:') : p.age != null ? T(`Phim bé ${p.age} tuổi xem được:`, `Movies suitable for age ${p.age}:`) : p.genre ? T(`Có ${pool.length} phim đúng loại này:`, `${pool.length} matching movies:`) : T(`Đang chiếu ${pool.length} phim. Bạn chọn phim để mình tìm suất:`, `${pool.length} movies now showing. Pick one to see showtimes:`), { cards: movieCards(l), chips: [chip(T('Chọn giúp mình', 'Pick one for me')), chip(T('Phim cho bé', 'For kids')), chip(T('Phim kinh dị', 'Horror movies'))] });
+      }
+      if (place) { start(p); return findShows(''); }
+      if (p.count || p.seatType || p.position) return bookNow(p);
+
+      if (has('human_smalltalk')) return out(greeting(), { chips: START });
+      if (has('thanks')) return out(T('Không có gì. Chúc bạn xem phim vui!', 'You are welcome. Enjoy the movie!'), { chips: back() });
+      if (has('help') || /^(giup|help)/.test(p.n)) return help();
+      if (p.no) { mem.ask = ''; return out(T('Ok. Cần gì bạn cứ nhắn mình.', 'Okay. Just ask when you need me.'), { chips: back() }); }
+      if (p.yes) return F() ? advance() : out(T('Bạn muốn mình làm gì tiếp?', 'What should I do next?'), { chips: START });
+      mem.misses++;
+      return mem.misses > 1 ? out(T('Mình vẫn chưa hiểu. Bạn thử một trong các việc dưới đây, hoặc để mình chuyển câu hỏi cho nhân viên.', 'I still do not understand. Try one of these, or let me pass your question to staff.'), { chips: START.concat([chip(T('Gặp nhân viên', 'Talk to staff'))]) })
+        : out(T('Câu này mình chưa hiểu. Mình tìm phim, đặt vé, tra đơn, hủy vé, hoàn tiền và mở trang giúp bạn được.', 'I did not get that. I can find movies, book tickets, check orders, cancel, track refunds and open pages for you.'), { chips: START });
+    }
+    const greeting = () => T(`Chào ${ctx.name ? ctx.name : 'bạn'}, mình là BetaBot. Bạn nói muốn xem gì, mình tìm suất, chọn ghế và đặt đơn ngay trên web.`, `Hi${ctx.name ? ' ' + ctx.name : ''}, I am BetaBot. Tell me what you want to watch; I will find a showtime, pick seats and place the order on this site.`);
+    function help() { return out(T('Mình thao tác web giúp bạn:\n• Tìm phim, suất chiếu, chọn ghế đẹp, thêm bắp nước, đặt đơn\n• Tra đơn, mở vé, gửi lại vé, hủy vé, xem tiền hoàn\n• Báo đã trả tiền mà chưa có vé, gửi yêu cầu cho nhân viên\n• Mở trang, bấm nút, điền ô, đọc trang đang xem\nViệc đặt, hủy hay gửi đi luôn chờ bạn bấm xác nhận, và chỉ bạn mới trả tiền.', 'I operate this site for you:\n• Find movies and showtimes, pick good seats, add snacks, place orders\n• Check orders, open or resend tickets, cancel, track refunds\n• Report a payment with no ticket, send requests to staff\n• Open pages, press buttons, fill fields, read the current page\nOrders, cancellations and requests always wait for your confirmation, and only you can pay.'), { chips: START }); }
+    function askMovie(say) { mem.ask = 'movie_info'; return out(say, { cards: movieCards(moviePool({})) }); }
+    function openPage(pg) { return run({ kind: 'did', say: T('Mình mở trang rồi đó.', 'The page is open.') }, [{ name: 'open_page', args: { page: pg } }]); }
+    function sendSupport(lead) { const s = mem.support; mem.ask = ''; return run({ kind: 'ticketed' }, [{ name: 'create_support_ticket', args: { category: s.category || 'SERVICE', description: s.description, ...(s.phone ? { phone: s.phone } : {}), ...(s.order_code ? { order_code: s.order_code } : {}) } }], lead || ''); }
+    function cinemaList(p) { const l = cinemas.filter(c => !p.city || c.city === p.city); const by = {}; l.forEach(c => { (by[c.city || ''] = by[c.city || ''] || []).push(c.name.replace(/^Beta /, '') + (c.address ? ' (' + c.address + ')' : '')); }); return out(p.cinema ? `**${p.cinema.name}**, ${[p.cinema.address, p.cinema.city].filter(Boolean).join(', ')}.` : T(`Beta có ${l.length} rạp${p.city ? ' ở ' + p.city : ''}:`, `Beta has ${l.length} cinemas${p.city ? ' in ' + p.city : ''}:`) + '\n' + Object.entries(by).map(([c, x]) => `• ${c ? '**' + c + '**: ' : ''}${x.join(', ')}`).join('\n'), { chips: (p.cinema ? [chip(T('Suất hôm nay ở đây', 'Showtimes here today'), T('lịch chiếu hôm nay ở ', 'showtimes today ') + p.cinema.name), chip(T('Nhớ rạp này', 'Save this cinema'), T('nhớ rạp ', 'luu rap ') + p.cinema.name)] : [chip(T('Mở trang Rạp', 'Open cinemas page'), T('mở trang rạp', 'open cinemas'))]).concat(back()) }); }
+    function comboList(p) { if (F() && F().show) mem.ask = 'combo'; const C = ctx.combos || {}, l = Object.entries(C); return out(T('Món đang bán:', 'Snacks available:') + '\n' + l.slice(0, 15).map(([, c]) => `• ${c.name}: **${vnd(c.price)}**`).join('\n'), { chips: F() && F().show ? l.slice(0, 3).map(([, c]) => chip(c.name, '1 ' + c.name)).concat([chip(T('Không cần', 'No thanks'), T('Không cần bắp nước', 'no snacks'))]) : [chip(T('Mở trang Bắp nước', 'Open snacks page'), T('mở trang bắp nước', 'open snacks')), chip(T('Đặt kèm vé', 'Add to a ticket'), T('Đặt vé', 'book tickets'))] }); }
+    function bookNow(p) { if (p.count > 8) return tooMany(p.count); start(p); if (mem.voucher) { F().voucher = mem.voucher; mem.voucher = ''; } if (p.wantCombo && !p.combos) { const s = F(); if (s.count) { s.combos = { [recCombo(s.count)]: 1 }; s.comboDone = true; } } return advance(); }
+    function tooMany(n) { mem.ask = 'open'; mem.openPage = 'rent'; return out(T(`Mỗi đơn đặt tối đa 8 ghế. Nhóm ${n} người bạn đặt vé nhóm ở trang Thuê rạp, hoặc chia thành nhiều đơn nhé. Mình mở trang đó?`, `One order takes up to 8 seats. For ${n} people use the Private hire page or split into several orders. Open that page?`), { chips: [chip(T('Mở trang Thuê rạp', 'Open Private hire'), T('ok', 'ok'))] }); }
+
+    function pageCommand(p) {
+      const c = p.page, done = (say, chips) => ({ kind: 'did', say, chips });
+      if (c.cmd === 'scroll') return run(done(''), [{ name: 'scroll', args: { to: c.to } }]);
+      if (c.cmd === 'back') return run(done(''), [{ name: 'go_back', args: {} }]);
+      if (c.cmd === 'read') return run({ kind: 'page' }, [{ name: 'read_page', args: {} }]);
+      if (c.cmd === 'lang') return run(done(c.lang === 'en' ? 'The site is now in English.' : 'Web đã chuyển sang tiếng Việt.'), [{ name: 'set_language', args: { lang: c.lang } }]);
+      if (c.cmd === 'click') return run(done(T('Mình bấm rồi.', 'Pressed.')), [{ name: 'click', args: { label: c.label } }]);
+      if (c.cmd === 'fill') return run(done(T(`Mình đã điền "${c.value}".`, `Filled in "${c.value}".`)), [{ name: 'fill', args: { label: c.label, value: c.value } }]);
+      if (c.page === 'movie') return null;
+      if (c.page === 'login' && ctx.loggedIn) return out(T('Bạn đang đăng nhập rồi.', 'You are already logged in.'), { chips: back() });
+      return openPage(c.page);
+    }
+
+    // Trong lúc đặt vé. Trả null nếu câu này là việc khác (phần đặt vé vẫn giữ để làm tiếp sau).
+    function inFrame(p, has) {
+      const s = F(), ask = mem.ask;
+      if (/(dat ve |lam |mua )?tiep( tuc)?$|continue|quay lai dat ve/.test(p.n) && !p.movie) { if (ctx.loggedIn && mem.resume) mem.resume = null; return advance(); }
+      if (has('paid_no_ticket') || has('refund_status') || has('resend') || p.code || has('cancel_info') || (has('orders') && !has('book')) || has('order_status') || has('support') || (has('cancel') && /\b(ve|don)\b/.test(p.n))) return null;
+      if ((p.quit && !(ask === 'combo' && p.no)) || ((has('cancel') || /^(huy|bo)$/.test(p.n)) && !p.noCombo)) { mem.frame = null; mem.ask = ''; mem.options = []; return out(T('Mình bỏ phần đang đặt rồi.', 'I cleared the booking.'), { chips: START }); }
+      if (ask === 'movie' && !p.movie) {
+        const i = p.ordinal || p.number, pool = mem.options;
+        if (i || p.auto || p.yes) { const o = i ? pool[i > 0 ? i - 1 : pool.length - 1] : pool[0]; if (o) { s.movie = o.key; fill({ ...p, auto: false }); return advance(p.auto ? T(`Mình chọn **${name(movieBy(o.key))}**.`, `I picked **${name(movieBy(o.key))}**.`) : ''); } }
+      }
+      if (ask === 'show' && mem.options.length) {
+        const o = mem.options, byId = o.find(x => p.text.includes(x.id)), i = p.number || p.ordinal;
+        let hit = byId || (i && !p.count ? o[i > 0 ? i - 1 : o.length - 1] : null) || (p.auto || (p.yes && o.length) ? o[0] : null);
+        if (!hit && p.time && p.time.near && !p.date) { const m = o.filter(x => x.time === p.time.near && (!p.movie || x.movie_key === p.movie.key) && (!p.cinema || x.cinema_id === p.cinema.id)); if (m.length) hit = m[0]; else { const h = p.time.near.slice(0, 2), l = o.filter(x => x.time.slice(0, 2) === h || x.time.slice(0, 2) === String((Number(h) + 12) % 24).padStart(2, '0')); if (l.length === 1) hit = l[0]; } }
+        if (!hit && p.cinema && !p.date && !p.time && !p.movie) { const m = o.filter(x => x.cinema_id === p.cinema.id); if (m.length === 1) hit = m[0]; }
+        if (hit) { if (p.count > 8) return tooMany(p.count); if (p.count || p.seatType || p.position || p.combos || p.noCombo) fill({ count: p.count, seatType: p.seatType, position: p.position, combos: p.combos, noCombo: p.noCombo }); return pickShow(hit, T(`Suất ${showLine(hit)}.`, `Showtime ${showLine(hit)}.`)); }
+      }
+      // Đang chọn suất mà khách nói thêm số người, loại ghế: ghi nhận rồi hỏi tiếp, không tìm lại từ đầu
+      if (ask === 'show' && mem.options.length && p.cheap) { const o = mem.options.slice().sort((a, b) => a.price.standard - b.price.standard)[0]; fill({ count: p.count, seatType: 'standard' }); return pickShow(o, T(`Suất rẻ nhất là ${showLine(o)}, ghế thường ${vnd(o.price.standard)}.`, `The cheapest is ${showLine(o)}, standard seat ${vnd(o.price.standard)}.`)); }
+      if (ask === 'show' && mem.options.length && p.count <= 8 && !(p.movie || p.cinema || p.city || p.date || p.time || p.genre || p.shift || p.age != null)) { fill(p); const o = mem.options.filter(x => x.seats_free >= (s.count || 1)); if (o.length) { mem.options = o; return out(T(`Mình ghi nhận ${s.count} người. Bạn chọn suất nào?`, `Got it, ${s.count} people. Which showtime?`), { cards: [{ type: 'shows', items: o }], chips: [chip(T('Chọn giúp mình', 'Pick one for me'))] }); } }
+      if (ask === 'count' && !p.count && (p.number || /^(chi )?(minh|1 minh|toi)$/.test(p.n))) p.count = p.number || 1;
+      if (p.count > 8) return tooMany(p.count);
+      if (ask === 'combo') {
+        if (p.ordinal === 1 && !p.combos) p.yes = true;
+        if (p.no) { s.combos = {}; s.comboDone = true; return advance(T('Vậy là chỉ có vé.', 'Tickets only then.')); }
+        if (p.yes || p.auto) { const k = recCombo(s.count); s.combos = { [k]: 1 }; s.comboDone = true; return advance(T(`Mình thêm ${comboText(s.combos)}.`, `Added ${comboText(s.combos)}.`)); }
+        if ((p.wantCombo || has('combos')) && !p.combos) return comboList(p);
+      }
+      if (ask === 'review' && (p.yes || /^(dat don|dat ve|place order|dat luon)$/.test(p.n) || /place order/.test(p.n))) return advance();
+      // Đổi lựa chọn
+      if (/doix? (ghe|cho)|ghe khac|cho khac|different ghe|doix ghe/.test(p.n) && (s.seats || s.want) && !p.seats) { const old = s.seats || s.want; fill(p); s.seats = null; s.want = null; s.count = s.count || old.length; return findSeats('', p.seatType || p.position ? [] : (s.avoid = (s.avoid || []).concat(old).slice(-12))); }
+      if (/doix? (suat|gio)|suat khac|gio khac|tim suat/.test(p.n) && !p.time && !p.shift) { s.show = null; s.showId = ''; s.seats = null; s.auto = false; if (!p.date && s.time && s.time.near) s.time = null; fill(p); return s.movie || s.cinema || s.city ? findShows('') : advance(); }
+      if (/doix? rap|rap khac/.test(p.n) && !p.cinema && !p.city) { s.show = null; s.seats = null; s.cinema = ''; s.city = ''; mem.ask = 'place'; return out(T('Bạn muốn xem ở rạp nào?', 'Which cinema?'), { chips: cinemas.slice(0, 9).map(c => chip(c.name)) }); }
+      if (/doix? phim|phim khac/.test(p.n) && !p.movie) { mem.frame = { city: s.city, cinema: s.cinema, date: s.date, days: s.days, count: s.count }; const pool = moviePool({}).filter(m => m.key !== s.movie); mem.ask = 'movie'; mem.options = pool.map(m => ({ key: m.key })); return out(T('Bạn chọn phim khác nhé:', 'Pick another movie:'), { cards: movieCards(pool) }); }
+      if (/doix? ngay|ngay khac/.test(p.n) && !p.date) { mem.ask = 'date'; s.show = null; return out(T('Bạn xem ngày nào?', 'Which day?'), { chips: [0, 1, 2, 3].map(k => chip(Cap(dayName(add(ctx.today, k))), k ? 'ngày ' + dmy(add(ctx.today, k)) : T('hôm nay', 'today'))) }); }
+      if (p.movies && !p.movie) { mem.ask = 'movie'; mem.options = p.movies.map(m => ({ key: m.key })); return out(T('Bạn muốn nói phim nào?', 'Which one do you mean?'), { cards: movieCards(p.movies) }); }
+      const side = ['price', 'offers', 'points', 'movie_info', 'trailer', 'help', 'human_smalltalk', 'thanks'].find(i => has(i));
+      if (side && !(p.date || p.time || p.cinema || p.city || p.count || p.seats) && !(p.movie && has('book'))) return null;
+      if (has('voucher') && !p.voucher) return null;
+      if (p.voucher) return run({ kind: 'voucher' }, [{ name: 'check_voucher', args: { code: p.voucher } }]);
+      if (has('movies') && !p.movie && !p.genre && p.age == null && !p.date && !p.time && !p.cinema && !p.city) return null;
+      if (hasSlot(p)) { if (has('book') && p.movie && s.show && p.movie.key !== s.movie) { start(p); return advance(); } if (p.genre && !p.movie) s.movie = ''; fill(p); return advance(p.combos && s.seats ? T(`Mình thêm ${comboText(p.combos)}.`, `Added ${comboText(p.combos)}.`) : ''); }
+      if (p.yes) return advance();
+      return null;
+    }
+
+    if (ev.type === 'results') return onResults(ev.results || []);
+    if (ev.type === 'login') {
+      const r = mem.resume; mem.resume = null; mem.ask = '';
+      if (!r) return out('');
+      const hi = T('Bạn đăng nhập rồi, mình làm tiếp nhé.', 'You are logged in. Continuing.');
+      return r.type === 'frame' && F() ? advance(hi) : r.calls ? run(r.wait, r.calls, hi) : out('');
+    }
+    if (ev.type === 'greet') return out(greeting(), { chips: START });
+    const res = onUser(ev.text);
+    if (res.calls.length || res.cards.length || res.chips.length > 0 && mem.misses && res.say.indexOf('chưa hiểu') < 0) mem.misses = 0;
+    return res;
+  }
+  return { step, fresh, vnd };
+});

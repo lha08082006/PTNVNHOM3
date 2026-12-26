@@ -1,0 +1,209 @@
+// tools/betabot-e2e.js - BetaBot trên trình duyệt thật: điều khiển trang, nhớ việc khi chuyển trang, thẻ xác nhận
+// Chạy: npm run test:betabot:e2e   (cần Chrome/Edge; đặt CHROME_PATH nếu không tự tìm thấy, không có thì bỏ qua)
+// Hai phần chạy song song, mỗi phần một máy chủ riêng (DB_MODE=mock):
+//   A. Bộ não có sẵn    B. Bộ não Claude, với một máy chủ Claude giả kiểm đúng luật ghép lệnh và kết quả
+const { spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+  .filter(Boolean).find(p => { try { return fs.existsSync(p); } catch (e) { return false; } });
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); s.on('error', no); });
+const expect = (c, m) => { if (!c) throw new Error(m); };
+const results = [];
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { await fn(); results.push(['✓', name, Date.now() - t0]); } catch (e) { results.push(['✗', name + ' → ' + e.message]); throw e; }
+}
+async function server(env) {
+  const port = await freePort();
+  const proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, ANTHROPIC_API_KEY: '', AI_GATEWAY_API_KEY: '', ...env, PORT: String(port), DB_MODE: 'mock' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Server không khởi động được')), 15000); proc.stdout.on('data', d => { if (String(d).includes('ĐANG CHẠY')) { clearTimeout(t); ok(); } }); proc.on('exit', c => no(new Error('Server thoát sớm, mã ' + c))); });
+  return { url: 'http://localhost:' + port, stop: () => proc.kill() };
+}
+
+// Khung chat nhìn từ ngoài: nhắn, chờ rảnh, đọc nhật ký
+async function newChat(browser, B, start, vw = 1280) {
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errs = [];
+  await p.setViewport({ width: vw, height: 820, isMobile: vw < 700, hasTouch: vw < 700 });
+  await p.setRequestInterception(true);
+  p.on('request', r => (r.url().startsWith(B) || r.url().startsWith('data:') ? r.continue() : r.abort()));
+  p.on('pageerror', e => errs.push(e.message));
+  p.on('console', m => { if (/Content Security Policy|data-on-/.test(m.text())) errs.push(m.text()); });
+  await p.goto(B + start, { waitUntil: 'load' });
+  const st = () => p.evaluate(() => { try { return { ...JSON.parse(sessionStorage.getItem('BETABOT_V2')), live: !!window.BetaBot }; } catch (e) { return null; } }).catch(() => null);
+  const idle = async (ms = 15000) => {
+    for (let t = 0, same = 0; t < ms; t += 150) {
+      const s = await st();
+      same = s && s.live && (s.phase === 'idle' || s.phase === 'confirm') ? same + 1 : 0;
+      if (same > 2) return s;
+      await sleep(150);
+    }
+    throw new Error('BetaBot kẹt: ' + JSON.stringify(((await st()) || {}).log || []).slice(-400));
+  };
+  const c = {
+    p, errs, st, idle, close: () => ctx.close(),
+    open: async () => { await p.waitForSelector('.betabot-fab', { timeout: 8000 }); await p.click('.betabot-fab'); await p.waitForSelector('#bb-q', { visible: true, timeout: 8000 }); return idle(); },
+    say: async (t) => { await p.$eval('#bb-q', (q, v) => { q.value = v; q.form.requestSubmit(); }, t); await sleep(60); return idle(); },
+    tap: async (sel) => { await p.$eval(sel, b => b.click()); await sleep(60); return idle(); },
+    path: () => { const u = new URL(p.url()); return u.pathname + u.search; }
+  };
+  return c;
+}
+const lastBot = (s) => (s.log.filter(x => x.r === 'b').pop() || {}).t || '';
+async function register(p) {
+  return p.evaluate(async () => {
+    const id = String(Date.now()).slice(-8), r = await fetch('/api/auth?action=register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ full_name: 'Khach BetaBot', email: 'bb' + id + '@x.vn', phone: '09' + id, password: 'Matkhau2026', accept_terms: true }) });
+    if (!r.ok) throw new Error('Đăng ký lỗi: ' + (await r.text()));
+    return 'bb' + id + '@x.vn';
+  });
+}
+async function signIn(c, email) {
+  await c.p.waitForSelector('#input-login-id', { visible: true, timeout: 8000 });
+  await c.p.type('#input-login-id', email); await c.p.type('#input-login-password', 'Matkhau2026');
+  await Promise.all([c.p.waitForNavigation({ waitUntil: 'load', timeout: 10000 }), c.p.keyboard.press('Enter')]);
+}
+
+async function partLocal(browser) {
+  const S = await server({}), B = S.url;
+  try {
+    const c = await newChat(browser, B, '/home.html');
+    let s, seats;
+    await step('Mở khung chat từ nút nổi, trang không tải agent khi chưa bấm', async () => {
+      expect(!(await c.p.evaluate(() => !!window.BetaBotBrain)), 'agent tải ngay khi mở trang');
+      s = await c.open(); expect(/BetaBot/.test(lastBot(s)) && s.chips.length >= 3, 'thiếu lời chào hoặc gợi ý');
+    });
+    await step('Một câu: tìm suất, chọn ghế thật trên sơ đồ', async () => {
+      s = await c.say('đặt 2 vé suzume ngày mai ở hà nội, chọn giúp mình');
+      expect(/^\/seats/.test(c.path()), 'chưa sang trang chọn ghế: ' + c.path());
+      seats = s.mem.frame.seats; expect(seats && seats.length === 2, 'chưa chọn đủ 2 ghế');
+      const on = await c.p.$$eval('.r i.s[data-id]', l => l.map(e => e.dataset.id)); expect(on.sort().join() === seats.slice().sort().join(), 'sơ đồ sáng ghế ' + on + ', BetaBot nói ' + seats);
+    });
+    await step('Đổi ghế, bỏ bắp nước, sang đăng nhập; khung chat không che ô đăng nhập', async () => {
+      s = await c.say('đổi ghế khác'); expect(!s.mem.frame.seats.some(x => seats.includes(x)), 'vẫn ghế cũ');
+      s = await c.say('không cần'); expect(s.mem.ask === 'login', 'chưa mời đăng nhập');
+      const email = await register(c.p);
+      s = await c.say('đăng nhập'); expect(/^\/auth/.test(c.path()), 'chưa mở trang đăng nhập');
+      expect(await c.p.$eval('#betabot-root', e => e.hidden), 'khung chat che ô đăng nhập');
+      await signIn(c, email); s = await c.idle();
+      expect(/^\/checkout/.test(c.path()) && s.phase === 'confirm', 'đăng nhập xong không làm tiếp: ' + c.path() + ' ' + s.phase);
+    });
+    const orders = () => c.p.evaluate(async () => (await Pay.getOrders()).length);
+    await step('Thẻ xác nhận: chưa bấm thì chưa có đơn, tải lại trang vẫn còn hỏi', async () => {
+      expect((await orders()) === 0, 'đơn tạo trước khi khách đồng ý');
+      await c.p.reload({ waitUntil: 'load' }); s = await c.idle();
+      expect(s.phase === 'confirm' && (await c.p.$('.bb-confirm .bb-yes')), 'mất thẻ xác nhận sau khi tải lại'); expect((await orders()) === 0, 'tải lại trang tự đặt đơn');
+      s = await c.tap('.bb-no'); expect(s.phase === 'idle' && (await orders()) === 0, 'từ chối mà vẫn đặt'); expect(s.mem.frame, 'từ chối thì mất phần đang đặt');
+    });
+    let code;
+    await step('Đồng ý: đặt đúng một đơn, sang trang quét mã, BetaBot vẫn ở đó', async () => {
+      s = await c.say('đặt đơn'); expect(s.phase === 'confirm', 'không hỏi lại');
+      s = await c.tap('.bb-yes'); expect(/^\/gateway/.test(c.path()), 'chưa sang trang quét mã: ' + c.path());
+      expect((await orders()) === 1, 'số đơn: ' + (await orders())); code = s.mem.order; expect(lastBot(s).includes(code), 'không nói mã đơn');
+    });
+    await step('Lệnh có hậu quả đang chạy mà trang tải lại thì không chạy lần hai', async () => {
+      await c.p.evaluate((k) => { BetaBot.stop(); const x = JSON.parse(sessionStorage.BETABOT_V2); Object.assign(x, { phase: 'running', running: 'confirm', calls: [{ name: 'cancel_order', args: { code: k } }], i: 0, results: [], at: Date.now(), open: true }); sessionStorage.BETABOT_V2 = JSON.stringify(x); }, code);
+      await c.p.reload({ waitUntil: 'load' }); s = await c.idle();
+      expect(/chưa rõ/.test(lastBot(s)), 'không báo chưa rõ kết quả: ' + lastBot(s)); expect((await c.p.evaluate(async (k) => (await Pay.call('order-status?code=' + k)).status, code)) === 'PENDING', 'đơn bị đổi trạng thái');
+    });
+    await step('Hủy đơn: hỏi trước, đồng ý thì hủy', async () => {
+      s = await c.say('hủy đơn ' + code); expect(s.phase === 'confirm', 'không hỏi trước khi hủy');
+      await c.tap('.bb-yes'); expect((await c.p.evaluate(async (k) => (await Pay.call('order-status?code=' + k)).status, code)) === 'CANCELLED', 'đơn chưa hủy');
+    });
+    await step('Bấm và điền trên trang; nút có hậu quả phải hỏi; không điền mật khẩu', async () => {
+      await c.p.goto(B + '/support.html', { waitUntil: 'load' }); await c.idle();
+      s = await c.say('điền 0912345678 vào ô số điện thoại'); expect(await c.p.evaluate(() => [...document.querySelectorAll('main input')].some(e => e.value === '0912345678')), 'chưa điền ô');
+      s = await c.say('bấm nút gửi yêu cầu'); expect(s.phase === 'confirm', 'bấm nút gửi mà không hỏi');
+      await c.tap('.bb-no');
+      const r = await c.p.evaluate(async () => { const i = document.createElement('input'); i.type = 'password'; i.setAttribute('aria-label', 'Mật khẩu thử'); document.querySelector('main').prepend(i); const x = await BetaBotTools.run('fill', { label: 'Mật khẩu thử', value: 'abc' }); const v = i.value; i.remove(); return [x.code, v]; });
+      expect(r[0] === 'private_field' && r[1] === '', 'điền được ô mật khẩu');
+    });
+    await step('Chữ khách nhắn không thành HTML', async () => {
+      await c.say('<img src=x onerror="window.__hack=1"> **đậm**'); expect(!(await c.p.evaluate(() => window.__hack || document.querySelector('.bb-log img[src=x]'))), 'chèn được HTML');
+    });
+    await step('Không có lỗi JavaScript hay CSP', async () => { expect(!c.errs.length, c.errs.slice(0, 3).join(' | ')); });
+    await c.close();
+
+    const m = await newChat(browser, B, '/phim/suzume', 375);
+    await step('Điện thoại: khung chat không tràn ngang, thu gọn khi thao tác, thấy ghế vừa chọn', async () => {
+      await m.open(); s = await m.say('đặt 2 vé phim này ngày mai ở hà nội, chọn giúp mình');
+      expect(/^\/seats/.test(m.path()), 'chưa sang trang chọn ghế'); expect(s.size === 'mini', 'khung chat chưa thu gọn');
+      const v = await m.p.evaluate(() => { const b = document.querySelector('#betabot-root').getBoundingClientRect(), g = document.querySelector('.r i.s').getBoundingClientRect(); return { wide: document.documentElement.scrollWidth - innerWidth, left: b.left, right: innerWidth - b.right, seat: g.bottom <= b.top + 1 && g.top >= 0 }; });
+      expect(v.wide <= 0 && v.left >= 0 && v.right >= 0, 'tràn ngang ' + JSON.stringify(v)); expect(v.seat, 'ghế đang chọn bị khung chat che');
+    });
+    await step('Trang BetaBot: cùng cuộc trò chuyện, liên kết ?order= tự tra đơn', async () => {
+      const n = (await m.st()).log.length;
+      await m.p.goto(B + '/betabot.html?order=' + code, { waitUntil: 'load' }); await sleep(300); s = await m.idle();
+      expect(s.log.length > n && s.log.some(x => x.r === 'u' && x.t.includes(code)), 'không nối tiếp cuộc trò chuyện'); expect(!m.path().includes('order='), 'tải lại sẽ hỏi lại');
+      expect(await m.p.$('#betabot-inline #betabot-root h1'), 'khung chat không nằm trong trang'); expect(!(await m.p.$('.betabot-fab')), 'thừa nút nổi');
+      expect(!m.errs.length, m.errs.slice(0, 3).join(' | '));
+    });
+    await m.close();
+  } finally { S.stop(); }
+}
+
+// Máy chủ Claude giả: trả lời theo kịch bản và kiểm các luật mà API thật sẽ báo lỗi 400
+async function fakeClaude() {
+  const seen = { n: 0, bad: [], down: false, prev: null }, port = await freePort();
+  const srv = http.createServer((req, res) => {
+    let raw = ''; req.on('data', d => { raw += d; }); req.on('end', () => {
+      const b = JSON.parse(raw || '{}'), send = (code, j) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(j)); };
+      if (seen.down) return send(400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low' } });
+      seen.n++;
+      const M = b.messages, last = M[M.length - 1], prev = M[M.length - 2];
+      M.forEach((m, i) => { if (m.role !== (i % 2 ? 'assistant' : 'user')) seen.bad.push('sai thứ tự vai'); });
+      const uses = prev ? prev.content.filter(x => x.type === 'tool_use').map(x => x.id) : [], got = last.content.filter(x => x.type === 'tool_result').map(x => x.tool_use_id);
+      if (uses.join() !== got.join()) seen.bad.push('thiếu kết quả lệnh: ' + uses + ' / ' + got);
+      if (got.length && last.content.findIndex(x => x.type === 'text') === 0) seen.bad.push('kết quả lệnh phải đứng trước chữ');
+      if (seen.prev && M.length > 1 && JSON.stringify(M.slice(0, seen.prev.length)) !== JSON.stringify(seen.prev)) seen.bad.push('lịch sử bị sửa');
+      seen.prev = M; seen.body = b;
+      const data = last.content.filter(x => x.type === 'tool_result').map(x => JSON.parse(x.content)), text = (last.content.find(x => x.type === 'text') || {}).text || '', id = 'tu_' + seen.n;
+      const use = (name, input) => ({ type: 'tool_use', id: id + '_' + name, name, input }), think = { type: 'thinking', thinking: '', signature: 'sig' + seen.n };
+      let content;
+      if (/suzume/.test(text)) content = [think, use('find_showtimes', { movie_key: 'suzume', city: 'Hà Nội', days: 5 })];
+      else if (data[0] && data[0].showtimes) content = [{ type: 'text', text: 'Có mấy suất này, bạn chọn **suất nào**?' }, use('show_choices', { showtime_ids: data[0].showtimes.slice(0, 2).map(x => x.id), buttons: ['Suất đầu'] })];
+      else if (/\([\w-]{8,}\)|Suất đầu/.test(text)) { const sid = (/\(([\w-]{8,})\)/.exec(text.split('</boi_canh>')[1]) || [])[1]; content = [use('open_booking', { showtime_id: sid, step: 'seats', seats: ['C3'] }), use('read_page', {})]; }
+      else if (data[0] && data[0].step === 'seats') content = [{ type: 'text', text: 'Ghế C3 xong. Đang ở ' + data[0].now_on.path.split('?')[0] + ', đọc được ' + data[1].elements.length + ' phần tử.' }];
+      else content = [{ type: 'text', text: 'Mình nghe đây.' }];
+      send(200, { id: 'msg_' + seen.n, type: 'message', role: 'assistant', model: b.model, content, stop_reason: content.some(x => x.type === 'tool_use') ? 'tool_use' : 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } });
+    });
+  });
+  await new Promise(r => srv.listen(port, r));
+  return { url: 'http://localhost:' + port, seen, stop: () => srv.close() };
+}
+async function partClaude(browser) {
+  const F = await fakeClaude(), S = await server({ ANTHROPIC_API_KEY: 'khoa-thu', ANTHROPIC_BASE_URL: F.url });
+  try {
+    const c = await newChat(browser, S.url, '/home.html'); let s;
+    await step('Claude: gọi công cụ, hiện thẻ suất, khách bấm thẻ', async () => {
+      await c.open(); s = await c.say('tìm suất suzume ở hà nội'); expect(s.ai === true, 'chưa dùng Claude');
+      expect((await c.p.$$('.bb-shows button')).length === 2, 'thiếu thẻ suất: ' + lastBot(s)); expect(s.chips[0].t === 'Suất đầu', 'thiếu nút trả lời nhanh');
+    });
+    await step('Claude: hai lệnh nối nhau qua lần chuyển trang', async () => {
+      s = await c.tap('.bb-shows button'); expect(/^\/seats/.test(c.path()), 'chưa mở sơ đồ ghế'); expect(/^Ghế C3 xong\. Đang ở seats(\.html)?, đọc được [1-9]\d* phần tử/.test(lastBot(s)), 'mất kết quả khi chuyển trang: ' + lastBot(s));
+    });
+    await step('Claude: đúng luật ghép lệnh, lịch sử chỉ thêm vào cuối', async () => {
+      await c.say('cảm ơn'); expect(!F.seen.bad.length, F.seen.bad.join(' | '));
+      const b = F.seen.body; expect(b.model === 'claude-opus-5-6' && b.system[0].cache_control && b.tools.length === 30 && !b.thinking && !b.tool_choice, 'yêu cầu gửi Claude sai');
+    });
+    await step('Claude hết tiền hoặc lỗi: khách vẫn được trả lời bằng bộ não có sẵn', async () => {
+      F.seen.down = true; s = await c.say('rạp nào ở hà nội'); expect(/Mỹ Đình/.test(lastBot(s)), 'không chuyển bộ não: ' + lastBot(s)); expect(s.aiOff > Date.now(), 'chưa tạm ngưng gọi AI');
+    });
+    expect(!c.errs.length, c.errs.join(' | '));
+    await c.close();
+  } finally { S.stop(); F.stop(); }
+}
+
+(async () => {
+  if (!exe) { console.log('Bỏ qua kiểm thử BetaBot trên trình duyệt: không tìm thấy Chrome/Edge (đặt CHROME_PATH).'); return; }
+  const browser = await require('puppeteer-core').launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
+  const done = await Promise.allSettled([partLocal(browser), partClaude(browser)]);
+  await browser.close();
+  results.forEach(r => console.log(r[0], r[1], r[2] ? `(${r[2]} ms)` : ''));
+  done.filter(d => d.status === 'rejected').forEach(d => { console.log('LỖI:', d.reason.message); process.exitCode = 1; });
+  if (!process.exitCode) console.log('BetaBot trên trình duyệt: tất cả ' + results.length + ' bước đạt');
+})().catch(e => { console.error(e); process.exit(1); });

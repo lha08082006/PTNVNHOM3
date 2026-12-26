@@ -877,6 +877,8 @@ html:has(.header-main-official) { scroll-padding-top: 88px; }
 .betabot-fab .betabot-fab-label { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .25s, padding .25s; }
 .betabot-fab:hover .betabot-fab-label, .betabot-fab:focus-visible .betabot-fab-label { max-width: 240px; padding-right: 10px; }
 body.has-dock .betabot-fab { bottom: 84px; }
+/* Luồng đặt vé có thanh nút dính đáy: nút BetaBot đứng trên thanh đó */
+body:has(.flow-foot) .betabot-fab { bottom: 104px; }
 
 /* Nút chọn trong một nhóm: tự xuống hàng, không cắt hay bắt vuốt ngang */
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }

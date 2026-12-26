@@ -122,7 +122,7 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `order.html`, `account.html` | Theo dõi đơn; tài khoản thành viên (đơn, điểm, hạng, yêu thích, dữ liệu cá nhân) |
 | `refund.html`, `refund-track.html` | Biểu mẫu nhận hoàn tiền (khi phải xử lý thủ công); theo dõi hoàn tiền |
 | `ticket-cancelled.html`, `ticket-refunded.html` | Chi tiết đơn đã hủy / đã hoàn |
-| `support.html`, `betabot.html` | Trung tâm hỗ trợ / khiếu nại; trợ lý BetaBot (tra đối soát, trả lời theo trạng thái đơn thật) |
+| `support.html`, `betabot.html` | Trung tâm hỗ trợ / khiếu nại; trợ lý BetaBot cỡ lớn, cùng cuộc trò chuyện với nút nổi ở mọi trang (mục 17) |
 | `auth.html`, `login.html`, `register.html` | Đăng nhập / đăng ký / quên mật khẩu (OTP) |
 | `gia-ve.html`, `tin-tuc.html`, `policy.html`, `thue-rap.html` | Bảng giá; tin tức & ưu đãi; chính sách; thuê rạp / vé nhóm / Private Show |
 | `invoice.html` | Hóa đơn bán hàng điện tử; tiến trình hoàn tiền (nếu có) lấy từ đơn thật |
@@ -152,6 +152,7 @@ Vercel bật `cleanUrls`: `/home.html` phục vụ tại `/home`.
 | `invoice` | Yêu cầu hóa đơn điện tử |
 | `seats` | Ghế đang giữ / đã bán của một suất |
 | `movie-page` | Phục vụ `/phim/<mã>` có sẵn thẻ SEO |
+| `agent` | Bộ não Claude của BetaBot (mục 17): GET có bật AI không, POST một lượt suy nghĩ. Không có khóa hoặc lỗi trả 503, trang tự dùng bộ não có sẵn |
 | `sitemap` | `sitemap.xml`, `robots.txt` |
 | `health` | Sống / chết; `?schema=1` thêm **tự kiểm tra database** (42 bảng, 513 cột từ Đợt 16) và **chẩn đoán SePay** (khóa, API, webhook gần nhất) – chỉ đúng/sai, không lộ khóa |
 | `cron` | Job hằng ngày (header `Bearer <CRON_SECRET>`): đối soát Tầng 2 / 3, thư nhắc, tự gia hạn lịch chiếu, tổng kết ngày cho Kế toán, kiểm tra vận hành; `?job=quick` chỉ đối soát đơn |
@@ -382,6 +383,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt E giao diện (25/12/2026) | Trang khách, theo nghiên cứu đặt vé của Baymard và bốn bộ quy tắc giao diện (Vercel Web Interface Guidelines, Impeccable, Refactoring UI, Emil Kowalski). Thẻ phim ở trang chủ có ba giờ chiếu gần nhất của rạp đang chọn, chạm là tới sơ đồ ghế; nhắc vé sắp xem và đơn chờ thanh toán; chọn số ghế rồi bấm một ghế là đủ dãy liền nhau, có góc nhìn mô phỏng từ ghế; lịch chiếu lọc theo buổi, giá ghi trên ô suất khi khác nhau; trang rạp gom tỉnh một rạp và ghi số suất còn lại hôm nay; khung chờ thay chữ "Đang tải", chuyển trang mượt |
 | Đợt F giao diện (25/12/2026) | Soát lại 31 trang khách. Ba trang về tiền làm lại: `underpay.html`, `overpay.html` theo khung luồng đặt vé (`body.flow`, `.pay-frame`), `refund.html` theo khung `.page`. Bỏ số mẫu viết sẵn trong HTML (đã nhận 100.000 đ, combo 89.000 đ, "Phòng 01"), biểu mẫu nhận tiền không chọn sẵn ngân hàng và ô xác nhận. Bước chọn suất dùng chung dải ngày và ô suất với Lịch chiếu, có giá từng suất. Thẻ phim ghi hai thể loại đầu; rạp chưa có suất thì nút là "Chọn rạp khác" |
 | Đợt 17 (25/12/2026) | Thêm phim và bắp nước. Phim nằm trong bảng `movies` (không đưa vào `catalog.js`), thông tin theo Moveek và MoMo. Phim "Sắp chiếu" tới ngày khởi chiếu tự thành "Đang chiếu" nếu đã có nhãn tuổi (`statusOf()` trong `lib/catalog-db.js`). Danh sách phim: mới khởi chiếu lên đầu, phim sắp chiếu xếp theo ngày gần nhất. Giá món lẻ theo mức Beta Cinemas niêm yết; combo mới đặt cho khớp thang giá sẵn có, Quản lý sửa ở admin. Ảnh 15 món (`images/combos/*.webp`, 960×720) ghép từ ảnh chụp trên Unsplash (popcorn CkgqmxCRh5g, chai nước, gói snack) và Pexels (7234380 ly nước, 24738516 xúc xích), giấy phép miễn phí, đổi màu theo Beta; không phải ảnh món thật của rạp, Quản lý thay ở admin |
+| Đợt 18 (26/12/2026) | BetaBot thành agent điều khiển web: 29 công cụ, bộ não có sẵn và bộ não Claude, thẻ xác nhận, làm tiếp khi chuyển trang (mục 17) |
 
 ---
 
@@ -437,3 +439,24 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 - **Dùng chung từ Đợt F:** trang mở từ một đơn gọi `Pay.openOrder(mã, hàm vẽ, ms)` (tự báo khi thiếu mã hoặc không mở được đơn); thẻ tóm tắt đơn `Pay.orderCard(thẻ, đơn)`; ô suất dạng nút chọn `Pay.slots(list, true)`. Không viết số tiền, ghế, phòng mẫu vào HTML: chưa có dữ liệu thì để "—".
 - Chữ mới trên trang khách phải có bản tiếng Anh trong `i18n/en.json` (`strings`, hoặc `patterns` khi câu có số).
 - Mỗi tính năng có kiểm thử trong `tools/smoke-test.js` (và e2e khi đụng luồng giao diện); chạy `npm test` trước khi đẩy.
+
+## 17. BetaBot (agent)
+
+Khách nhắn một câu, BetaBot tự tìm suất, chọn ghế, mở trang, điền ô, đặt đơn, hủy vé ngay trên trang đang mở, bằng phiên đăng nhập của chính khách và đúng các API mà nút trên web dùng.
+
+| Tệp | Việc |
+|---|---|
+| `js/betabot-boot.js` | Nút nổi ở mọi trang khách (`site-chrome.js` nạp; `gateway.html`, `betabot.html` nạp thẳng). Phần còn lại chỉ tải khi khách bấm hoặc đang có việc dở |
+| `js/betabot-agent.js`, `css/betabot.css` | Khung chat và vòng lặp: bộ não chọn công cụ, trang chạy, trả kết quả, lặp lại (tối đa 14 bước một câu). Trạng thái ở `sessionStorage` `BETABOT_V2` |
+| `js/betabot-tools-def.js` | Khai báo 29 công cụ và các trang được mở, dùng chung cho trình duyệt và máy chủ |
+| `js/betabot-tools.js` | Chạy công cụ trên trang; nội dung thẻ xác nhận (`preview`) |
+| `js/betabot-nlu.js`, `js/betabot-brain.js` | Bộ não có sẵn: hiểu tiếng Việt có dấu, không dấu, viết tắt và tiếng Anh; lập kế hoạch theo luật. Không cần khóa, không tốn tiền |
+| `lib/routes/agent.js` | Bộ não Claude: lời dặn hệ thống, gọi API, hạn mức ngày (bảng `auth_throttle`, dòng `agent-all` và `agent-ip:…`) |
+| `tools/betabot-eval.js`, `tools/betabot-e2e.js` | Bộ câu thử (`npm run test:betabot`, `npm test` cũng chạy) và thử trên trình duyệt (`npm run test:betabot:e2e`) |
+
+- **Quyền của công cụ (`risk`):** `read` xem dữ liệu; `act` thao tác thấy được và lấy lại được, chạy ngay; `confirm` (đặt đơn, hủy, gửi lại vé, báo lỗi thanh toán, gửi phiếu) chỉ chạy khi khách bấm nút trên thẻ xác nhận. `click` vào nút có hậu quả cũng phải hỏi (`isRisky`). Bộ não nào cũng qua chốt này, vì chốt nằm ở `js/betabot-agent.js`.
+- Không điền mật khẩu, mã xác thực, số thẻ, số tài khoản. Không mở trang nội bộ. BetaBot không trả tiền thay khách.
+- Trang tải lại khi lệnh `confirm` đang chạy: báo chưa rõ kết quả, không tự chạy lần hai.
+- **Bật Claude:** đặt `ANTHROPIC_API_KEY` hoặc `AI_GATEWAY_API_KEY` trên Vercel rồi deploy lại. Mặc định `claude-opus-5-6` (Anthropic giữ dữ liệu 30 ngày), đổi bằng `BETABOT_MODEL`. Mặc định 600 lượt gọi một ngày cho cả web, 120 cho một địa chỉ mạng. Lỗi hoặc hết hạn mức thì trang tự dùng bộ não có sẵn 10 phút rồi thử lại.
+- **Huấn luyện thêm:** gặp câu BetaBot hiểu sai thì thêm câu đó vào `CASES` hoặc `TALKS` của `tools/betabot-eval.js`, rồi sửa `js/betabot-nlu.js` / `js/betabot-brain.js` tới khi đạt.
+- Đổi chính sách ở `policy.html` thì sửa cả `FAQ` trong `js/betabot-brain.js` và `SYSTEM` trong `lib/routes/agent.js`.
