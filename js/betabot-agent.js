@@ -104,12 +104,14 @@
         }
       }
       if (me !== run) return;
+      if (!r && ev && ev.type === 'user' && Voice) ev = { ...ev, text: Voice.fix(ev.text, t => window.BetaBotNLU.parse(t, ctx)) };
       if (!r) r = ev ? Brain.step(S.mem, ev, ctx) : { say: T('Mình làm xong các bước ở trên rồi. Bạn cần gì tiếp không?', 'The steps above are done. Anything else?'), calls: [], chips: [], cards: [], mem: S.mem };
     } catch (e) {
       if (me !== run) return;
       r = { say: T('Mình chưa tải được dữ liệu, có thể mạng đang yếu. Bạn thử lại nhé.', 'I could not load the data; the connection may be weak. Please try again.'), calls: [], chips: S.last ? [{ t: T('Thử lại', 'Try again'), s: S.last }] : [], cards: [] };
     }
     if (r.mem) S.mem = r.mem;
+    if (S.voice && phone()) S.size = r.cards.length ? 'norm' : 'mini';   // đang nói chuyện: chừa chỗ cho khách nhìn trang
     if (r.say || r.cards.length) S.log.push({ r: 'b', t: r.say, cards: r.cards });
     S.chips = r.chips || [];
     S.ev = null;
@@ -241,6 +243,11 @@
   function hear(text) {
     const t = text.toLowerCase().replace(/[.!?,]/g, '').trim(), busy = S.phase === 'thinking' || S.phase === 'running';
     if (t.length < 2 && !/\d/.test(t)) return;
+    if (/^(đọc|nói|nhắc) lại( đi| giúp mình| câu vừa rồi| xem nào)?$|^(repeat( that)?|say (that|it) again)$/.test(t)) return readOut(S.log.filter(x => x.r === 'b').pop(), true);
+    const pace = /^(?:nói|đọc) (chậm|nhanh)(?: lại| lên| hơn| thôi| một chút| chút)*(?: đi)?$|^(?:speak )?(slower|faster)$/.exec(t);
+    if (pace) { const slow = /chậm|slower/.test(pace[0]); setRate(rate() + (slow ? -0.2 : 0.2)); return speak(slow ? T('Mình nói chậm lại rồi nhé.', 'Speaking slower now.') : T('Mình nói nhanh hơn rồi nhé.', 'Speaking faster now.')); }
+    if (/^(tắt tiếng|im lặng|(đừng|không cần|khỏi) (đọc|nói)( nữa)?|mute)( đi)?$/.test(t)) { S.mute = true; ears.hush(); save(); return paint(); }
+    if (/^(bật tiếng|đọc (tiếp|to lên)|nói tiếp|unmute)( đi)?$/.test(t)) { S.mute = false; save(); paint(); return speak(T('Mình đọc câu trả lời tiếp nhé.', 'I will read replies again.')); }
     if (/^(tắt|ngừng|dừng) (mic|micro|nghe|giọng nói)( đi)?$|^(stop listening|turn off (the )?mic(rophone)?)$/.test(t)) return voiceOff();
     if (busy && /^(dừng|dừng lại|khoan|khoan đã|thôi dừng( lại)?|stop|wait)( đi)?$/.test(t)) return stop();
     if (S.phase === 'confirm') {
@@ -263,11 +270,13 @@
       state: () => paint(),
       error: (why) => { S.voice = false; S.log.push({ r: 'b', t: T(...WHY[why]) }); save(); paint(true); },
       resumed: () => back,
+      barge: () => !matchMedia('(pointer: coarse)').matches,
       score
     });
     back = !touched;   // tự nghe lại sau khi chuyển trang: trình duyệt có thể đòi chạm micro lần nữa
     S.voice = true;
-    try { if (touched && !localStorage.getItem('BETA_VOICE_NOTE')) { localStorage.setItem('BETA_VOICE_NOTE', '1'); S.log.push({ r: 'b', t: T('Mình đang nghe, bạn cứ nói tự nhiên, ví dụ "đặt hai vé tối mai ở Mỹ Đình". Trình duyệt đổi giọng nói thành chữ, có thể qua máy chủ của Google hoặc Apple. Web không lưu âm thanh.', 'I am listening. Say something like "two tickets tomorrow night". Your browser turns speech into text, possibly through Google or Apple servers. This site stores no audio.') }); } } catch (e) { /* trình duyệt chặn lưu */ }
+    if (touched && phone()) S.size = 'mini';
+    try { if (touched && !localStorage.getItem('BETA_VOICE_NOTE')) { localStorage.setItem('BETA_VOICE_NOTE', '1'); S.log.push({ r: 'b', t: T('Mình đang nghe, bạn cứ nói tự nhiên, ví dụ "đặt hai vé tối mai ở Mỹ Đình", hoặc "hiện số" để bấm nút bằng số. Trình duyệt đổi giọng nói thành chữ, có thể qua máy chủ của Google hoặc Apple. Web không lưu âm thanh.', 'I am listening. Say something like "two tickets tomorrow night", or "show numbers" to press buttons by number. Your browser turns speech into text, possibly through Google or Apple servers. This site stores no audio.') }); } } catch (e) { /* trình duyệt chặn lưu */ }
     context().then(c => { heardCtx = c; }).catch(() => { /* chưa chấm điểm được: dùng cách nghe đầu tiên */ });
     save(); paint(true);
     ears.start(lang() === 'en' ? 'en-US' : 'vi-VN', touched);
@@ -278,11 +287,13 @@
     if (ears.hush()) return;   // đang đọc: chạm để ngắt lời và nói luôn
     voiceOff();
   }
-  function speak(t) { if (S.voice && !S.mute && ears) ears.speak(t); }
-  function readOut(x) {
+  const rate = () => { try { return Number(localStorage.getItem('BETA_VOICE_RATE')) || 1.1; } catch (e) { return 1.1; } };
+  const setRate = (v) => { try { localStorage.setItem('BETA_VOICE_RATE', String(Math.round(Math.min(1.7, Math.max(0.7, v)) * 10) / 10)); } catch (e) { /* trình duyệt chặn lưu */ } };
+  function speak(t, force) { if (S.voice && (!S.mute || force) && ears) ears.speak(t, rate()); }
+  function readOut(x, force) {
     if (!x || x.r !== 'b') return;
     const shows = ((x.cards || []).find(c => c.type === 'shows') || { items: [] }).items.slice(0, 3), movies = ((x.cards || []).find(c => c.type === 'movies') || { items: [] }).items.slice(0, 3);
-    speak(x.t + (shows.length ? ' ' + shows.map(s => s.time + ' ' + s.cinema).join(', ') + '.' : movies.length ? ' ' + movies.map(m => m.title).join(', ') + '.' : ''));
+    speak(x.t + (shows.length ? ' ' + shows.map(s => s.time + ' ' + s.cinema).join(', ') + '.' : movies.length ? ' ' + movies.map(m => m.title).join(', ') + '.' : ''), force);
   }
 
   function stop() {
@@ -295,13 +306,36 @@
     S.chips = [{ t: T('Đặt vé tiếp', 'Continue booking'), s: T('Đặt vé tiếp', 'Continue booking') }].filter(() => S.mem && S.mem.frame);
     save(); paint(true); focus();
   }
+  // "Hiện số": mỗi nút đang thấy trên trang có một số, khách nói hoặc gõ số là BetaBot bấm nút đó.
+  // Nút có hậu quả vẫn qua thẻ xác nhận như khi khách nhờ bấm bằng tên. Trả câu thay thế, '' nếu đã xử lý xong, null nếu không liên quan.
+  const NUM = { 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9, 'mười': 10 };
+  function byNumber(text) {
+    const t = text.toLowerCase().replace(/[.!?,]/g, '').trim(), say = (a) => { S.log.push({ r: 'u', t: text }, { r: 'b', t: a }); S.chips = []; save(); paint(true); speak(a); return ''; };
+    if (/^(hiện|hiển thị|đánh|cho (mình )?(xem|hiện)|bật)( các| mấy)? số( lên| đi| ra)?( các nút| nút)?$|^show (the )?numbers$/.test(t)) {
+      if (inline) return say(T('Ở trang này mình không có nút nào để đánh số. Bạn mở trang khác rồi nói "hiện số" nhé.', 'There is nothing to number on this page. Open another page, then say "show numbers".'));
+      if (phone()) { S.size = 'mini'; paint(); }
+      const n = Tools.mark();
+      return say(n ? T('Mỗi nút trên trang có một số rồi. Bạn đọc số nào mình bấm nút đó, nói "ẩn số" để tắt.', 'Every button now has a number. Say one and I will press it, or "hide numbers".') : T('Mình chưa thấy nút nào trên màn hình.', 'I see no buttons on the screen.'));
+    }
+    if (!Tools.marking()) return null;
+    if (/^(ẩn|tắt|bỏ)( các| mấy)? số( đi)?$|^hide (the )?numbers$/.test(t)) { Tools.unmark(); return say(T('Mình ẩn số rồi.', 'Numbers hidden.')); }
+    const m = /^(?:(?:bấm|chọn|nhấn|mở|press|click)(?: vào)? )?(?:(?:nút |cái )?(?:số|number) )?(\d{1,2}|[a-zăâêôơưđà-ỹ]+)(?: đi)?$/.exec(t), n = m && (Number(m[1]) || NUM[m[1]]);
+    if (!n) { if (!/^(cuộn|kéo|lướt|lên|xuống|scroll)/.test(t)) Tools.unmark(); return null; }
+    const x = Tools.markOf(n);
+    if (!x) return say(T('Không có số ' + n + ' trên màn hình.', 'There is no number ' + n + ' on the screen.'));
+    Tools.unmark();
+    return T('Bấm', 'Press') + ' “' + x.label.replace(/[“”]/g, '"') + '” (' + x.ref + ')';
+  }
   // id: mã suất khi khách bấm thẻ suất chiếu, chỉ bộ não thấy
   function send(text, id) {
     text = String(text || '').trim().slice(0, 600);
     if (!text || leaving) return;
+    const num = S.phase === 'confirm' ? null : byNumber(text);
+    if (num === '') return;
+    if (num) { const ref = / \((e\d+)\)$/.exec(num); text = num.slice(0, ref.index); id = ref[1]; }
     S.log.filter(x => x.st === 'run').forEach(x => { x.st = 'bad'; });
     if (S.phase === 'confirm' && S.mem) S.mem.wait = null;
-    if (S.size === 'mini') S.size = 'norm';
+    if (S.size === 'mini' && !S.voice) S.size = 'norm';
     S.log.push({ r: 'u', t: text });
     // Gõ "thử lại" sau khi mất mạng: làm lại câu trước, giống bấm nút
     const again = /^(thử lại|thu lai|try again|retry)[\s.!]*$/i.test(text) && S.chips.find(c => c.s && c.t === T('Thử lại', 'Try again'));
@@ -409,7 +443,7 @@
     if (last && last.classList.contains('bb-b') && last.offsetHeight > l.clientHeight) l.scrollTop = last.offsetTop - l.offsetTop - 8;
   }
   const focus = () => { const q = $('#bb-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus({ preventScroll: true }); };
-  function close() { if (S.voice) voiceOff(); S.open = false; save(); paint(); const f = document.querySelector('.betabot-fab'); if (f) f.focus({ preventScroll: true }); }
+  function close() { if (S.voice) voiceOff(); Tools.unmark(); S.open = false; save(); paint(); const f = document.querySelector('.betabot-fab'); if (f) f.focus({ preventScroll: true }); }
   function open(text) {
     render();
     S.open = true; tucked = false;

@@ -6,7 +6,7 @@
   font: 400 var(--fs-sm)/1.5 var(--font-main);
 }
 .bb[hidden], .bb [hidden] { display: none !important; }
-body.bb-open .betabot-fab { visibility: hidden; }
+body.bb-open .betabot-fab, body.bb-open #quick-dock-widget { visibility: hidden; }
 .bb[data-size="tall"] { width: min(520px, calc(100vw - 36px)); height: calc(100dvh - 36px); }
 .bb-inline { position: static; width: auto; height: calc(100dvh - 160px); min-height: 480px; background: var(--slate-50); box-shadow: none; border-radius: var(--radius-lg); z-index: auto; }
 .bb button { font: inherit; cursor: pointer; }
@@ -96,6 +96,10 @@ body.bb-open .betabot-fab { visibility: hidden; }
 /* Khung khoanh chỗ BetaBot đang bấm hoặc điền */
 .bb-ring { position: fixed; z-index: 8990; border: 3px solid var(--beta-orange); border-radius: var(--radius-sm); pointer-events: none; }
 .bb-ring[hidden] { display: none; }
+/* Số trên từng nút khi khách nói "hiện số" */
+.bb-marks { position: fixed; inset: 0; z-index: 8995; pointer-events: none; }
+.bb-marks[hidden] { display: none; }
+.bb-marks b { position: absolute; min-width: 24px; padding: 0 5px; border-radius: var(--radius-full); background: var(--slate-900); color: var(--white); box-shadow: 0 0 0 2px var(--white); font: 700 var(--fs-xs)/22px var(--font-main); text-align: center; }
 
 /* Luồng đặt vé có thanh nút dính đáy: nút và khung chat đứng trên thanh đó */
 @media (min-width: 641px) { body:has(.flow-foot) .bb:not(.bb-inline) { bottom: 104px; height: min(620px, calc(100dvh - 124px)); } }
@@ -109,4 +113,4 @@ body.bb-open .betabot-fab { visibility: hidden; }
   .bb[data-size="mini"]:not(.bb-inline) .bb-chips button { flex: none; }
   .bb-inline { height: calc(100dvh - 190px); min-height: 420px; }
 }
-@media print { .bb, .bb-ring { display: none !important; } }
+@media print { .bb, .bb-ring, .bb-marks { display: none !important; } }

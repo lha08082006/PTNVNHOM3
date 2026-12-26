@@ -160,6 +160,24 @@
     await wait(calm() ? 120 : 380);
   }
 
+  // Đánh số các nút đang thấy trên màn hình để khách đọc số thay vì đọc tên nút. Cuộn trang thì đánh số lại.
+  let marks = null, marked = [];
+  function mark() {
+    const top = (el, r) => { const x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return h && (el.contains(h) || h.contains(el)); };
+    marked = items().filter(el => { const r = el.getBoundingClientRect(), y = r.top + r.height / 2; return y > 0 && y < innerHeight && r.right > 8 && r.left < innerWidth - 8 && top(el, r); }).slice(0, 99);
+    if (!marks) {
+      marks = document.createElement('div'); marks.className = 'bb-marks'; marks.setAttribute('aria-hidden', 'true'); document.body.appendChild(marks);
+      let t = 0; const again = () => { if (marks.hidden) return; marks.style.visibility = 'hidden'; clearTimeout(t); t = setTimeout(() => { if (!marks.hidden) mark(); }, 180); };
+      addEventListener('scroll', again, { passive: true, capture: true }); addEventListener('resize', again);
+    }
+    marks.hidden = false; marks.style.visibility = '';
+    marks.replaceChildren(...marked.map((el, i) => { const r = el.getBoundingClientRect(), b = document.createElement('b'); b.textContent = i + 1; b.style.left = Math.min(innerWidth - 30, Math.max(2, r.left - 6)) + 'px'; b.style.top = Math.max(2, r.top - 8) + 'px'; return b; }));
+    return marked.length;
+  }
+  function unmark() { if (marks) marks.hidden = true; marked = []; }
+  const marking = () => !!(marks && !marks.hidden);
+  const markOf = (n) => { const el = marked[n - 1]; return el && el.isConnected ? { ref: refOf(el), label: labelOf(el) } : null; };
+
   // Nút có hậu quả hoặc thay khách đồng ý điều khoản: phải hỏi khách dù mô hình nghĩ là không cần
   const RISKY = /thanh toan|dat don|dat ve ngay|xac nhan|huy|xoa|gui|dang xuat|doi mat khau|hoan tien|luu thong tin|dong y|quen mat khau|dang ky|danh gia|\bpay\b|cancel|delete|submit|confirm|log ?out|sign ?out|agree|send/;
   const SECRET = /mat khau|password|otp|ma xac thuc|xac minh 2|cvv|cvc|so the|card|so tai khoan|chu tai khoan|account number/;
@@ -388,5 +406,5 @@
     if (bad) return err(bad, 'bad_args');
     try { return await RUN[name](args || {}, seen); } catch (e) { return fromError(e); }
   }
-  return { run, preview: (n, a, T) => preview(n, a, T).catch(fromError), isRisky, pageInfo, movies, cinemas, combos, loggedIn, url, norm, vnToday, addDays, minutes, filterShows, pickSeats, slim, slimOrder };
+  return { run, mark, unmark, marking, markOf, preview: (n, a, T) => preview(n, a, T).catch(fromError), isRisky, pageInfo, movies, cinemas, combos, loggedIn, url, norm, vnToday, addDays, minutes, filterShows, pickSeats, slim, slimOrder };
 });

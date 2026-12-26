@@ -185,7 +185,7 @@ function fakeVoice() {
     abort() { this.end(); }
   };
   window.__hear = (...alts) => { const r = window.__ear.rec, part = Object.assign([{ transcript: alts[0] }], { isFinal: false }), done = Object.assign(alts.map(t => ({ transcript: t })), { isFinal: true }); r.onresult({ results: [part] }); const seen = document.querySelector('#bb-q').value; r.onresult({ results: [done] }); r.end(); return seen; };
-  const synth = Object.assign(new EventTarget(), { getVoices: () => [{ lang: 'vi-VN', name: 'Thử' }], cancel() { }, speak(u) { if (u.text.trim()) { window.__ear.said.push(u.text); window.__ear.hot = !!window.__ear.rec; setTimeout(() => u.onend && u.onend(), 60); } } });
+  const synth = Object.assign(new EventTarget(), { getVoices: () => [{ lang: 'vi-VN', name: 'Thử' }], cancel() { }, speak(u) { if (u.text.trim()) { window.__ear.said.push(u.text); window.__ear.hot = !!window.__ear.rec; setTimeout(() => u.onend && u.onend(), window.__ear.slow || 60); } } });
   Object.defineProperty(window, 'speechSynthesis', { value: synth });
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
 }
@@ -216,6 +216,28 @@ async function partVoice(browser) {
     });
     expect(!c.errs.length, c.errs.join(' | '));
     await c.close();
+
+    const d = await newChat(browser, S.url, '/home.html', 1280, fakeVoice);
+    const ear = (state) => d.p.waitForFunction((x) => window.__ear.rec && document.querySelector('.bb-mic').dataset.ear === x, { timeout: 5000 }, state);
+    const part = (t, end) => d.p.evaluate((x, f) => { const r = window.__ear.rec; r.onresult({ results: [Object.assign([{ transcript: x }], { isFinal: f })] }); if (f) r.end(); }, t, !!end);
+    await step('Giọng nói trên máy tính: nói chen lúc BetaBot đang đọc, không tự nghe lại giọng mình', async () => {
+      await d.open(); await d.tap('.bb-mic'); await ear('listening'); await d.p.evaluate(() => { window.__ear.slow = 6000; });
+      await part('tối mai có phim gì', true); await d.idle(); await ear('speaking'); const n = (await d.st()).log.length, said = await d.p.evaluate(() => window.__ear.said.slice(-1)[0]);
+      await part(said.split(' ').slice(0, 6).join(' '), true); await sleep(200); expect((await d.st()).log.length === n, 'tự nghe giọng mình'); await ear('speaking');
+      await part('đổi sang suất chiều hôm nay', false); await ear('listening'); await part('đổi sang suất chiều hôm nay', true); s = await d.idle(); expect(s.log.some(x => x.r === 'u' && /chiều hôm nay/.test(x.t)), 'nói chen không được nghe');
+    });
+    await step('"Hiện số": đánh số nút, đọc số là bấm, nút có hậu quả vẫn hỏi, tự ẩn sau khi bấm', async () => {
+      await d.p.goto(S.url + '/support.html', { waitUntil: 'load' }); await d.idle(); s = await d.say('hiện số');
+      const m = await d.p.$$eval('.bb-marks b', e => e.length); expect(m > 3, 'thiếu số: ' + m);
+      s = await d.say('số 99'); expect(/Không có số 99/.test(lastBot(s)), 'không báo số sai');
+      await d.p.evaluate(() => [...document.querySelectorAll('main button')].find(b => /gửi yêu cầu/i.test(b.textContent)).scrollIntoView({ block: 'center' })); await sleep(400);
+      const k = await d.p.evaluate(() => { for (let i = 1; i < 99; i++) { const x = BetaBotTools.markOf(i); if (x && /^gửi yêu cầu/i.test(x.label)) return i; } return 0; }); expect(k, 'nút Gửi yêu cầu không có số');
+      s = await d.say('bấm số ' + k); expect(s.phase === 'confirm', 'bấm bằng số mà không hỏi'); expect(await d.p.$eval('.bb-marks', e => e.hidden), 'số còn hiện'); await d.tap('.bb-no');
+      await d.say('hiện số'); const q = await d.p.evaluate(() => { for (let i = 1; i < 99; i++) { const x = BetaBotTools.markOf(i); if (x && /lịch chiếu/i.test(x.label)) return i; } return 0; }); expect(q, 'menu không có số');
+      await d.say('số ' + q); expect(/lich-chieu|showtimes|schedule/.test(d.path()), 'đọc số mà không mở trang: ' + d.path());
+    });
+    expect(!d.errs.length, d.errs.join(' | '));
+    await d.close();
   } finally { S.stop(); }
 }
 async function partClaude(browser) {

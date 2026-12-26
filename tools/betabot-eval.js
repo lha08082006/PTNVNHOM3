@@ -97,7 +97,16 @@ const SPOKEN = [
   ['cho tôi hai vé su du mê tối mai ở mỹ đình', { movie: 'suzume', count: 2, cinema: 'beta-my-dinh', date: '2026-12-27' }], ['đặt ba vé blue lốc bảy giờ rưỡi tối mai', { movie: 'blue-lock', count: 3, near: '19:30' }],
   ['suất mười chín giờ ba mươi', { near: '19:30' }], ['suất hai mốt giờ mười lăm', { near: '21:15' }], ['suất chín rưỡi sáng', { near: '09:30' }], ['tám giờ kém mười lăm tối nay', { near: '19:45' }], ['hai mươi mốt giờ', { near: '21:00' }],
   ['ghế e bốn e năm', { seats: ['E4', 'E5'] }], ['ghế ê bốn và ê năm', { seats: ['E4', 'E5'] }], ['đổi sang ghế víp', { seatType: 'vip' }], ['lấy combo cúp bồ', { combos: { couple: 1 } }], ['ngày hai mươi tám tháng mười hai', { date: '2026-12-28' }],
-  ['cho mình bốn người đi xem mẹ mìn chủ nhật này ở thanh xuân', { movie: 'me-min', count: 4, date: '2026-12-27' }], ['mai mốt rảnh thì xem', { near: '' }], ['suất thứ hai', { ordinal: 2 }], ['two tickets for blue lock tomorrow', { movie: 'blue-lock', count: 2 }]
+  ['cho mình bốn người đi xem mẹ mìn chủ nhật này ở thanh xuân', { movie: 'me-min', count: 4, date: '2026-12-27' }], ['mai mốt rảnh thì xem', { near: '' }], ['suất thứ hai', { ordinal: 2 }], ['two tickets for blue lock tomorrow', { movie: 'blue-lock', count: 2 }],
+  // Nói vấp, tự sửa giữa chừng
+  ['ờ cho mình ừm hai vé suzume', { movie: 'suzume', count: 2 }], ['bê ta bót ơi đặt hai vé suzume tối mai', { movie: 'suzume', count: 2, date: '2026-12-27' }], ['hai vé suzume à nhầm ba vé', { movie: 'suzume', count: 3 }], ['đặt hai vé suzume tối mai ở mỹ đình à không blue lốc', { movie: 'blue-lock', count: 2, cinema: 'beta-my-dinh', date: '2026-12-27' }],
+  ['hai vé tối nay à nhầm tối mai', { count: 2, date: '2026-12-27' }], ['bảy giờ tối mai à nhầm tám giờ', { near: '20:00', date: '2026-12-27' }], ['ghế e bốn e năm à nhầm ghế d bốn d năm', { seats: ['D4', 'D5'] }], ['hai vé suzume ở mỹ đình nói nhầm ở thanh xuân', { movie: 'suzume', count: 2, cinema: 'beta-thanh-xuan' }]
+];
+const UNFIXED = ['mình đặt nhầm suất rồi', 'chuyển khoản nhầm tiền thì sao', 'không phải phim này'];   // không phải câu tự sửa: giữ nguyên
+// Lọc tiếng vọng khi khách nói chen: [micro nghe thấy, câu BetaBot đang đọc, phần giữ lại]
+const ECHO = [
+  ['mình tìm được ba suất', 'Mình tìm được ba suất chiếu tối mai, bạn chọn suất nào?', ''], ['bạn chọn xuất nào', 'Mình tìm được ba suất chiếu tối mai, bạn chọn suất nào?', ''], ['dừng lại', 'Mình tìm được ba suất chiếu tối mai', 'dừng lại'],
+  ['đổi sang ngày kia đi', 'Mình tìm được ba suất chiếu tối mai', 'đổi sang ngày kia đi'], ['mình tìm được ba suất đổi sang phim khác', 'Mình tìm được ba suất chiếu tối mai', 'đổi sang phim khác']
 ];
 
 function check([text, want]) {
@@ -222,9 +231,9 @@ const TALKS = [
 ];
 
 function run() {
-  const errs = CASES.concat(SPOKEN.map(([t, w]) => [Voice.spoken(t), w])).map(check).filter(Boolean);
+  const errs = CASES.concat(SPOKEN.map(([t, w]) => [Voice.fix(Voice.spoken(t), x => NLU.parse(x, BASE)), w])).map(check).concat(UNFIXED.map(t => (Voice.fix(t, x => NLU.parse(x, BASE)) === t ? '' : 'sửa nhầm câu "' + t + '"')), ECHO.map(([h, s, w]) => { const g = Voice.beyond(h, s); return g === w ? '' : 'tiếng vọng "' + h + '": còn "' + g + '", cần "' + w + '"'; })).filter(Boolean);
   for (const [name, fn] of TALKS) { try { fn(); } catch (e) { errs.push(name + ' → ' + e.message); } }
-  return { errs, total: CASES.length + SPOKEN.length + TALKS.length };
+  return { errs, total: CASES.length + SPOKEN.length + UNFIXED.length + ECHO.length + TALKS.length };
 }
 module.exports = { run, talk, BASE };
 if (require.main === module) {
