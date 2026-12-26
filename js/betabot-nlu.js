@@ -18,7 +18,7 @@
   };
   // Câu tiếng Anh: đổi các cụm hay gặp sang từ khóa tiếng Việt không dấu
   const EN = [
-    [/\b(what|which).*\brecommend\b|\brecommend( me| us)?\b/g, 'goi y phim'], [/\b(\d) adults?,? (?:and )?(\d|one|a|two) (?:child|children|kids?)\b/g, (m, a, b) => Number(a) + (({ one: 1, a: 1, two: 2 })[b] || Number(b)) + ' nguoi co tre em'], [/\bchange (my |the )?seats?\b/g, 'doix ghe'], [/\bback row\b/g, 'hang sau'], [/\bfront row\b/g, 'hang dau'], [/\bbook again\b|\bsame as last time\b/g, 'dat nhu lan truoc'], [/\bwhere (is|are)\b(?=.*\b(cinema|theater|theatre))|\baddress of\b/g, 'dia chi'], [/\bwhat(?:'?s| is) (.+?) about\b/g, 'noi dung $1'], [/\bhow long is\b/g, 'dai bao lau'], [/\bwho (directed|made)\b/g, 'dao dien'], [/\bwho (stars|is|plays) in\b|\bcast of\b/g, 'dien vien'], [/\bwith (my |a )?(girlfriend|boyfriend|wife|husband|partner|date|gf|bf)\b/g, 'voix nguoi yeu'], [/\b(?:on )?((?:mon|tues|wednes|thurs|fri|satur|sun)day) (evening|night|morning|afternoon)\b/g, (m, d, b) => ({ morning: 'sang ', afternoon: 'chieu ' }[b] || 'toi ') + d],
+    [/\b(what|which).*\brecommend\b|\brecommend( me| us)?\b/g, 'goi y phim'], [/\b(\d) adults?,? (?:and )?(\d|one|a|two) (?:child|children|kids?)\b/g, (m, a, b) => Number(a) + (({ one: 1, a: 1, two: 2 })[b] || Number(b)) + ' nguoi co tre em'], [/\bchange (my |the )?seats?\b/g, 'doix ghe'], [/\bback row\b/g, 'hang sau'], [/\bfront row\b/g, 'hang dau'], [/\bbook again\b|\bsame as last time\b/g, 'dat nhu lan truoc'], [/\bwhere (is|are)\b(?=.*\b(cinema|theater|theatre))|\baddress of\b/g, 'dia chi'], [/\b(shortest|longest) (movie|film)\b/g, (m, a) => 'phim nao ' + (a === 'shortest' ? 'ngan' : 'dai') + ' nhat'], [/\b(coming soon|upcoming)\b/g, 'sap chieux'], [/\bwhat(?:'?s| is) (.+?) about\b/g, 'noi dung $1'], [/\bhow long is\b/g, 'dai bao lau'], [/\bwho (directed|made)\b/g, 'dao dien'], [/\bwho (stars|is|plays) in\b|\bcast of\b/g, 'dien vien'], [/\bwith (my |a )?(girlfriend|boyfriend|wife|husband|partner|date|gf|bf)\b/g, 'voix nguoi yeu'], [/\b(?:on )?((?:mon|tues|wednes|thurs|fri|satur|sun)day) (evening|night|morning|afternoon)\b/g, (m, d, b) => ({ morning: 'sang ', afternoon: 'chieu ' }[b] || 'toi ') + d],
     [/\bwhere .*\brefunds?\b|\brefunds? (status|yet|progress)\b/g, 'hoan tien bao gio'], [/\b(can|could) i (get|have) (a |my )?refunds?\b|\bcan i cancel\b|\bcancell?ation policy\b|\brefund policy\b/g, 'huy ve duoc khong'], [/\bparking\b/g, 'bai xe'], [/\b(how|ways?) (do i|can i|to) pay\b|\bpayment methods?\b/g, 'thanh toan the nao'], [/\bbring (my own |outside )?food\b|\boutside food\b/g, 'mang do an ngoai'], [/\bwhat day\b/g, 'hom nay thu may'], [/\b(are you|r u) (an? )?(bot|robot|ai|human|real|chatgpt)\b/g, 'ban la nguoi that a'], [/\b(lost|left) (my|something|an?)\b/g, 'de quen do'], [/\banywhere\b/g, 'o dau cung duoc'], [/\bstudents?\b/g, 'sinh vien'], [/\bopen(ing)? hours?\b|\bwhat time do you open\b/g, 'may gio mo cua'], [/\bday after tomorrow\b/g, 'ngay kia'], [/\btomorrow (night|evening)\b/g, 'toi mai'], [/\btomorrow morning\b/g, 'sang mai'], [/\btomorrow afternoon\b/g, 'chieu mai'], [/\btonight\b/g, 'toi nay'], [/\btomorrow\b/g, 'ngay mai'], [/\btoday\b/g, 'hom nay'], [/\bthis weekend\b|\bweekend\b/g, 'cuoi tuan'],
     [/\b(monday)\b/g, 'thu 2'], [/\btuesday\b/g, 'thu 3'], [/\bwednesday\b/g, 'thu 4'], [/\bthursday\b/g, 'thu 5'], [/\bfriday\b/g, 'thu 6'], [/\bsaturday\b/g, 'thu 7'], [/\bsunday\b/g, 'chu nhat'],
     [/\b(\d{1,2})(?::(\d\d))?\s*pm\b/g, (m, h, p) => (Number(h) % 12) + 12 + ':' + (p || '00')], [/\b(\d{1,2})(?::(\d\d))?\s*am\b/g, (m, h, p) => (Number(h) % 12) + ':' + (p || '00') + ' sangx'], [/\bat (\d{1,2}:\d\d)\b/g, 'luc $1'], [/\bafter (\d)/g, 'sau $1'], [/\bbefore (\d)/g, 'truoc $1'], [/\baround (\d)/g, 'khoang $1'],
@@ -206,8 +206,10 @@
   };
   function findCombos(n, combos) {
     const out = {};
-    let s = plain(n);
+    let s = n;   // giữ dấu phân biệt (chieuz, toix) để phần còn lại vẫn đọc được giờ chiếu
     const take = (key, re) => {
+      const after = new RegExp('(?:' + re.source + ') (?:x ?)?(\\d)(?! ?(?:nguoi|ve|ghe|dua|gio|vi|h)\\b)(?= |$)').exec(s), before = new RegExp('\\b' + N + '\\s(?:phan |cai |ly |chai |goi |que |suat |hop |set )?(?:' + re.source + ')').test(s);
+      if (after && !before && (!combos || combos[key])) { out[key] = Math.max(1, Number(after[after.length - 1])); s = s.replace(after[0], ' | '); return; }
       const m = new RegExp('(?:\\b' + N + '\\s(?:phan |cai |ly |chai |goi |que |suat |hop |set )?)?(?:' + re.source + ')').exec(s);
       if (!m) return;
       if (combos && !combos[key]) return;
@@ -215,6 +217,7 @@
       s = s.replace(m[0], ' | ');
     };
     for (const [k, re] of Object.entries(COMBO_WORDS)) take(k, re);
+    if (!out['drink-soda'] && !out['drink-water'] && /(^| )(\d|mot|hai|ba|bon) (ly |chai |coc )?nuoc(?= |$)(?! (suoi|ngoai))|\bnuoc \d(?= |$)/.test(s)) take('drink-soda', /nuoc/);
     // Món Quản lý mới thêm: nhận theo tên đang bán
     for (const [k, c] of Object.entries(combos || {})) if (!COMBO_WORDS[k]) take(k, new RegExp(plainOf(c.name)));
     return Object.keys(out).length ? { combos: out, rest: s } : { combos: null, rest: s };
@@ -250,7 +253,7 @@
     ['price', /(giax?|bang giax?|tien) (ve|ghe|xem phim|suat|bao nhieu|the nao)|(ve|ghe|suat)( nay| do| vip| doi| thuong)? (giax? )?(bao nhieu|nhieu tien|may tien|het may)|bao nhieu (tien )?(1|mot)? ?(ve|ghe)|giax? (hssv|sinh vien|hoc sinh|tre em|cuoi tuan|thu ba)|ve (re|dat) nhat|nhieu tien (1|mot) ve|bao nhieu tien$|hoc sinh .*giam|sinh vien .*(giam|giax?|uu)|ve (sinh vien|hssv|tre em|hoc sinh|nguoi giay)/],
     ['trailer', /trailer/],
     ['movie_info', /(noi dung|noi vex|ke vex|cot truyen|tom tat|review|dao dien|dien vien|ai dong|dai bao|dai may|bao nhieu phut|may phut|thoi luong|may tuoi|do tuoi|gioi han tuoi|bao nhieu tuoi|co hay khong|hay khong|thong tin|gioi thieu|chi tiet|dang (xem|tien)|co hay|co dang so|dai (bao|may))/],
-    ['cinemas', /(rap|chi nhanh|cum rap) (nao|gi|o daux|o dau|gan|co)|(co|nhung|cac|danh sach|may|bao nhieu) rap\b|dia chi|(o|cho) (dau|daux) (co )?rap|rap .*(o daux|o dau|dia chi|duong nao)|gan (day|minh|nhat|toi)( nhat)?$|chi duong/],
+    ['cinemas', /(rap|chi nhanh|cum rap) (nao|gi|o daux|o dau|gan|co)|(co|nhung|cac|danh sach|may|bao nhieu) rap\b|dia chi|(o|cho) (dau|daux) (co )?rap|rap .*(o daux|o dau|dia chi|duong nao)|\bgan (day|minh|nhat|toi)( nhat)?$|chi duong/],
     ['showtimes', /(suat|lich) ?(chieux?|nao|gi|som|muonx?|cuoi|dau)|may gio (chieux?|co)|(chieux?|co) (luc )?may gio|gio (nao|chieux?)|(con|co) suat|lich (phim|hom|toi|mai|tuan)|chieux (o daux|luc nao|khi nao|ngay nao)|khi nao (chieux?|co)/],
     ['book', /\b(dat|mua|book|lay|chot|giu)( giup| ho| gium| dum| them| luon| ngay)*( cho| minh| toi| em)*( |$).*\b(ve|ghe|cho|suat|phim)\b|\b(muon|di|cho|dinh|ru|thich) (di )?(xem|ngo) |\bxem phim\b.*\b(voix|cung|toi|toix|mai)\b|\bdat ve\b|\bmua ve\b|\bchon (giup |ho )?(ghe|cho)\b|^(cho (minh |toi |em )?)?\d+ (ve|ghe|cho|suat)\b/],
     ['combos', /bap (nuoc|rang)|\bcombo\b|do an|nuoc uong|an vat|\bdoid\b|bap va nuoc|mua bap|(co|ban|banx) (gi )?(bap|nuoc)|(xem|co|cac|nhung) (cac |nhung )?mon\b/],
@@ -299,7 +302,7 @@
     const cb = findCombos(rest, ctx.combos);
     if (cb.combos) out.combos = cb.combos;
     out.rest = rest = cb.combos ? cb.rest : rest;
-    out.noCombo = /\b(khong|khoi|khong can|thoi)( .{0,10})? (bap|nuoc|combo|do an|an uong)/.test(n);
+    out.noCombo = /(\b(khong|khoi|khong can)( .{0,10})? (bap|nuoc|combo|do an|an uong)|(?<!\d )\bthoi (khoi |khong )?(bap|nuoc|combo|do an|an uong))/.test(n);
     if (out.noCombo) delete out.combos;
     out.wantCombo = !out.noCombo && !out.combos && /\bbap (va )?nuoc\b|\bcombo\b|\bbap rang\b|\bdo an\b|\bbap\b/.test(n);
 
@@ -317,6 +320,7 @@
     if (t.raw || t.part) out.time = { from: t.from, to: t.to, near: t.near, exact: t.exact, part: t.part };
     if (/\b(muonx hon|tre hon|gio khac muonx|suat sau|tre xiu|muonx xiu)\b/.test(n)) out.shift = 'later';
     else if (/\b(som hon|suat truoc|som xiu)\b/.test(n)) out.shift = 'earlier';
+    const kid = /\b(\d) (?:nguoi )?lon(?: va| voix)? (\d) (?:nho|be|bex|tre em|tre)\b/.exec(rest); if (kid) out.count = Number(kid[1]) + Number(kid[2]);
     if (/\bve doi\b/.test(rest)) out.count = 2;
     const more = new RegExp('\\b(them|botx|bot|giam)\\s' + N + '\\s(nguoi|ghe|ve|dua|cho)\\b').exec(rest);
     if (more) out.countBy = (more[1] === 'them' ? 1 : -1) * num(more[2]);

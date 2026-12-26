@@ -68,6 +68,7 @@ const CASES = [
   ['xem các món', { intent: 'combos' }],
   // Hỏi thêm về phim, rạp, định dạng (vòng huấn luyện 2)
   ['mẹ mìn có đáng xem không', { intent: 'movie_info', movie: 'me-min' }], ['phim đó dài bao lâu', { intent: 'movie_info', thisMovie: true }], ['rạp có phòng imax không', { format: 'IMAX' }], ['suất lồng tiếng', { format: 'lồng tiếng' }],
+  ['bắp ngọt 1 thôi, nước 2', { combos: { 'corn-sweet': 1, 'drink-soda': 2 }, noCombo: false }], ['phim hài tầm chiều mai, thêm 2 combo couple', { from: '12:00', combos: { couple: 2 } }], ['thôi khỏi bắp nước', { noCombo: true }],
   ['ở đâu cũng được', { anyPlace: true }], ['địa chỉ mỹ đình', { intent: 'cinemas', cinema: 'beta-my-dinh' }], ['đổi vé sang ngày khác', { from: '', time: '' }], ['suất sáng mai', { from: '05:00', date: '2026-12-27' }], ['em để quên đồ ở rạp', { intent: 'support' }], ['vé đôi suzume', { count: 2 }],
   // Đơn, tiền
   ['hủy đơn BC2610279854 giúp mình', { intent: 'cancel', code: 'BC2610279854' }], ['huy ve gium minh', { intent: 'cancel' }], ['mình muốn trả vé', { intent: 'cancel' }],
@@ -194,6 +195,11 @@ const TALKS = [
   ['Chỉ mua bắp nước', () => { eq(talk(['mua 1 combo solo thôi không mua vé']).log[0].args, { page: 'snacks' }); }],
   ['Hỏi về phim chưa nói tên: hỏi tên rồi trả lời, không nhảy sang đặt vé', () => { eq(talk(['bộ phim này dành cho mấy tuổi', 'suzume']).calls, ['movie_detail']); }],
   ['Vừa chọn suất vừa nói số vé', () => { const t = talk(['blue lock ngày mai ở mỹ đình', '2 vé cho suất cuối, không bắp nước']); eq(lastCall(t, 'suggest_seats').count, 2); eq(t.mem.frame.combos, {}); }],
+  ['Đang hỏi bắp nước mà đổi ngày: đổi ngày, không hiểu là không cần bắp nước', () => { const t = talk(['suzume 19h30 mỹ đình 2 vé', 'thôi đổi sang mai đi']); eq(lastCall(t, 'find_showtimes').date, '2026-12-27'); eq(!!t.mem.frame.comboDone, false); }],
+  ['Kêu đắt: đưa suất rẻ nhất trong danh sách, không tìm lại', () => { const t = talk(['suzume tối nay ở mỹ đình', 'sao đắt thế']); eq(t.calls, ['find_showtimes']); }],
+  ['Chê vé đắt khi chưa đặt: xem bảng giá', () => { eq(talk(['vé đắt quá']).calls, ['ticket_prices']); }],
+  ['Chuyển thiếu, chuyển thừa, tặng vé: trả lời theo chính sách, không gọi công cụ', () => { const t = talk(['chuyển khoản thiếu tiền thì sao', 'chuyển thừa thì sao', 'tặng vé cho bạn được không']); eq(t.calls, []); eq(t.mem.misses, 0); }],
+  ['Phim cho bé rồi đặt luôn', () => { const t = talk(['con mình 10 tuổi xem được phim gì', 'đặt đi 1 lớn 1 nhỏ']); eq(t.mem.frame.count, 2); }],
   ['Bỏ đặt giữa chừng', () => { const t = talk(['đặt vé suzume mỹ đình', 'thôi không đặt nữa']); eq(t.mem.frame, null); }],
   ['Không hiểu hai lần thì mời gặp nhân viên', () => { const t = talk(['asdkjh', 'qwe rty']); if (!t.last.chips.some(c => /nhân viên/i.test(c.t))) throw new Error('chưa mời gặp nhân viên'); }],
   ['Tiếng Anh trọn luồng', () => { const t = talk(['book 2 tickets for suzume tonight in Hanoi', 'the first one', 'no', '#login'], { ctx: { lang: 'en' } }); eq(t.calls.pop(), 'create_order'); if (/[ạảãàáâậầấẩẫăắằặẳẵ]/.test(t.last.say.replace(/Beta [^,.*]+/g, ''))) throw new Error('còn tiếng Việt: ' + t.last.say); }],
