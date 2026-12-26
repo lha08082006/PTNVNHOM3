@@ -32,7 +32,7 @@ const CASES = [
   // Giờ, ngày
   ['suất nào sau 7h tối', { intent: 'showtimes', from: '19:00' }],
   ['từ 7h đến 9h tối', { from: '19:00', to: '21:00' }],
-  ['trước 10h sáng mai', { to: '10:00', date: '2026-12-27' }],
+  ['tầm 7-9h tối t7', { from: '19:00', to: '21:00', date: '2026-12-26' }], ['trước 10h sáng mai', { to: '10:00', date: '2026-12-27' }],
   ['8 rưỡi tối nay', { date: '2026-12-26', from: '18:00' }],
   ['8 giờ rưỡi tối nay', { near: '20:30', date: '2026-12-26' }],
   ['9h', { near: '21:00' }], ['7h', { near: '19:00' }], ['22:45', { near: '22:45' }], ['19g30', { near: '19:30' }],
@@ -65,6 +65,10 @@ const CASES = [
   ['E5, E6', { seats: ['E5', 'E6'] }], ['lấy H1-H2', { seats: ['H1-H2'] }], ['f7 f8 nhé', { seats: ['F7', 'F8'] }], ['đổi sang ghế đôi', { seatType: 'sweetbox' }], ['gần lối đi', { position: 'aisle' }],
   // Bắp nước
   ['2 bắp phô mai với 2 coca', { combos: { 'corn-cheese': 2, 'drink-soda': 2 } }], ['combo gia đình', { combos: { family: 1 } }], ['không cần bắp nước', { noCombo: true }], ['có bán bắp nước không', { intent: 'combos' }], ['1 combo solo snack', { combos: { 'solo-snack': 1 } }],
+  ['xem các món', { intent: 'combos' }],
+  // Hỏi thêm về phim, rạp, định dạng (vòng huấn luyện 2)
+  ['mẹ mìn có đáng xem không', { intent: 'movie_info', movie: 'me-min' }], ['phim đó dài bao lâu', { intent: 'movie_info', thisMovie: true }], ['rạp có phòng imax không', { format: 'IMAX' }], ['suất lồng tiếng', { format: 'lồng tiếng' }],
+  ['ở đâu cũng được', { anyPlace: true }], ['địa chỉ mỹ đình', { intent: 'cinemas', cinema: 'beta-my-dinh' }], ['đổi vé sang ngày khác', { from: '', time: '' }], ['suất sáng mai', { from: '05:00', date: '2026-12-27' }], ['em để quên đồ ở rạp', { intent: 'support' }], ['vé đôi suzume', { count: 2 }],
   // Đơn, tiền
   ['hủy đơn BC2610279854 giúp mình', { intent: 'cancel', code: 'BC2610279854' }], ['huy ve gium minh', { intent: 'cancel' }], ['mình muốn trả vé', { intent: 'cancel' }],
   ['hủy vé có được hoàn tiền không', { intent: 'cancel_info' }], ['chính sách hủy vé', { intent: 'cancel_info' }],
@@ -84,7 +88,7 @@ const CASES = [
   ['chào bạn', { intent: 'human_smalltalk' }], ['cảm ơn nha', { intent: 'thanks' }], ['bạn làm được gì', { intent: 'help' }],
   // Tiếng Anh
   ['book 2 tickets for blue lock tomorrow night in Hanoi', { intent: 'book', movie: 'blue-lock', city: 'Hà Nội', date: '2026-12-27', from: '18:00', count: 2 }],
-  ['any showtimes after 7pm?', { intent: 'showtimes', from: '19:00' }], ['cancel my ticket', { intent: 'cancel' }], ['I paid but have no ticket', { intent: 'paid_no_ticket' }], ['how much is a ticket', { intent: 'price' }], ['the first one', { ordinal: 1 }], ['pick one for me', { auto: true }]
+  ['any showtimes after 7pm?', { intent: 'showtimes', from: '19:00' }], ['cancel my ticket', { intent: 'cancel' }], ['I paid but have no ticket', { intent: 'paid_no_ticket' }], ['how much is a ticket', { intent: 'price' }], ['the first one', { ordinal: 1 }], ['I want to see an anime with my girlfriend on Sunday evening', { date: '2026-12-27', from: '18:00', count: 2 }], ['kids movie in Ho Chi Minh city, 2 adults 1 child', { count: 3, city: 'TP.HCM' }], ['where is thanh xuan cinema', { intent: 'cinemas', cinema: 'beta-thanh-xuan' }], ['what is suzume about', { intent: 'movie_info', movie: 'suzume' }], ['which movie do you recommend', { intent: 'movies' }], ['where is my refund', { intent: 'refund_status' }], ['can I get a refund?', { intent: 'cancel_info' }], ['pick one for me', { auto: true }]
 ];
 
 function check([text, want]) {
@@ -116,7 +120,7 @@ function fakeTool(name, a, w) {
   if (name === 'suggest_seats') { const p = require('../js/betabot-tools').pickSeats(C.DEFAULT_LAYOUT, [], a); return { ok: true, data: { showtime: st(), seats: p.seats, together: p.together, note: '', seat_total: 1000 } }; }
   if (name === 'open_booking') return { ok: true, data: { step: a.step, showtime: st(), seats: a.seats || [] } };
   if (name === 'create_order') return { ok: true, data: { code: 'BC2612260001', total: 199000, seats: a.seats, hold_minutes: 10 } };
-  const order = { code: a.code || 'BC2612260001', status: 'CONFIRMED', status_label: 'Đã xuất vé', movie: 'Suzume', show: '19:30', seats: 'E4', total: 55000, has_ticket: true, cancel_until: '2999-01-01T00:00:00Z', refunds: [] };
+  const order = { code: a.code || 'BC2612260001', status: 'CONFIRMED', status_label: 'Đã xuất vé', movie: 'Khóa Chặt Cửa Nào Suzume', cinema: 'Beta Mỹ Đình', show: '19:30', seats: 'E4', total: 55000, has_ticket: true, cancel_until: '2999-01-01T00:00:00Z', refunds: [] };
   if (name === 'my_orders') return { ok: true, data: { count: 1, orders: [order] } };
   if (name === 'order_status') return { ok: true, data: order };
   if (name === 'cancel_order') return { ok: true, data: { ...order, status: 'REFUND_REQUESTED', refunds: [{ amount: 55000 }] } };
@@ -181,6 +185,15 @@ const TALKS = [
   ['Chuyển tiền chưa có vé: hỏi mã đơn rồi tra', () => { const t = talk(['ck rồi mà chưa thấy vé', 'BC2612260001']); eq(t.calls, ['report_payment']); eq(t.log[0].args, { code: 'BC2612260001' }); }],
   ['Khiếu nại: hỏi nội dung, thiếu số điện thoại thì hỏi thêm', () => { const t = talk(['khiếu nại', 'phòng 2 âm thanh bị rè cả buổi', '0901 234 567'], { fail: { create_support_ticket: { code: 'need_phone_number', error: 'x' } } }); eq(lastCall(t, 'create_support_ticket').phone, '0901234567'); eq(lastCall(t, 'create_support_ticket').description, 'phòng 2 âm thanh bị rè cả buổi'); }],
   ['Mã giảm giá đi cùng đơn', () => { const t = talk(['mã BETAVIP', 'đặt 2 vé suzume 19h30 mỹ đình không bắp nước'], { ctx: { loggedIn: true } }); eq(lastCall(t, 'create_order').voucher, 'BETAVIP'); }],
+  ['Hỏi giá không biến thành đặt vé; hỏi rạp chiếu gì thì ra lịch', () => { eq(talk(['bao nhiêu tiền 1 vé cuối tuần']).calls, ['ticket_prices']); const t = talk(['rạp giải phóng tối mai chiếu gì']); eq(t.log[0].args.cinema_id, GP); eq(t.log[0].args.date, '2026-12-27'); }],
+  ['"Ở đâu cũng được": tìm mọi rạp', () => { const t = talk(['2 vé suzume tối nay', 'ở đâu cũng được']); eq(lastCall(t, 'find_showtimes'), { date: '2026-12-26', days: 1, movie_key: 'suzume', from_time: '18:00', to_time: '23:59', min_seats: 2 }); }],
+  ['Đang chọn suất mà nói loại ghế: nhớ, không tìm lại', () => { const t = talk(['suzume tối nay ở mỹ đình', 'ghế vip', 'suất đầu', '2']); eq(t.calls.filter(x => x === 'find_showtimes').length, 1); eq(lastCall(t, 'suggest_seats').seat_type, 'vip'); }],
+  ['Thêm món khi đã chọn ghế', () => { const t = talk(['suzume 19h30 mỹ đình 2 vé', 'thêm 1 combo couple'], { ctx: { loggedIn: true } }); eq(lastCall(t, 'create_order').combos, { couple: 1 }); }],
+  ['Thêm, bớt người', () => { const t = talk(['suzume 19h30 mỹ đình 3 vé', 'bớt 1 người', 'thêm 2 người']); eq(t.log.filter(x => x.name === 'suggest_seats').map(x => x.args.count), [3, 2, 4]); }],
+  ['Đặt như lần trước', () => { const t = talk(['đặt như lần trước'], { ctx: { loggedIn: true, cinema: TX } }); eq(t.calls, ['my_orders', 'find_showtimes']); eq(lastCall(t, 'find_showtimes').movie_key, 'suzume'); eq(t.mem.frame.count, 1); }],
+  ['Chỉ mua bắp nước', () => { eq(talk(['mua 1 combo solo thôi không mua vé']).log[0].args, { page: 'snacks' }); }],
+  ['Hỏi về phim chưa nói tên: hỏi tên rồi trả lời, không nhảy sang đặt vé', () => { eq(talk(['bộ phim này dành cho mấy tuổi', 'suzume']).calls, ['movie_detail']); }],
+  ['Vừa chọn suất vừa nói số vé', () => { const t = talk(['blue lock ngày mai ở mỹ đình', '2 vé cho suất cuối, không bắp nước']); eq(lastCall(t, 'suggest_seats').count, 2); eq(t.mem.frame.combos, {}); }],
   ['Bỏ đặt giữa chừng', () => { const t = talk(['đặt vé suzume mỹ đình', 'thôi không đặt nữa']); eq(t.mem.frame, null); }],
   ['Không hiểu hai lần thì mời gặp nhân viên', () => { const t = talk(['asdkjh', 'qwe rty']); if (!t.last.chips.some(c => /nhân viên/i.test(c.t))) throw new Error('chưa mời gặp nhân viên'); }],
   ['Tiếng Anh trọn luồng', () => { const t = talk(['book 2 tickets for suzume tonight in Hanoi', 'the first one', 'no', '#login'], { ctx: { lang: 'en' } }); eq(t.calls.pop(), 'create_order'); if (/[ạảãàáâậầấẩẫăắằặẳẵ]/.test(t.last.say.replace(/Beta [^,.*]+/g, ''))) throw new Error('còn tiếng Việt: ' + t.last.say); }],

@@ -18,18 +18,19 @@
   };
   // Câu tiếng Anh: đổi các cụm hay gặp sang từ khóa tiếng Việt không dấu
   const EN = [
-    [/\bday after tomorrow\b/g, 'ngay kia'], [/\btomorrow (night|evening)\b/g, 'toi mai'], [/\btomorrow morning\b/g, 'sang mai'], [/\btomorrow afternoon\b/g, 'chieu mai'], [/\btonight\b/g, 'toi nay'], [/\btomorrow\b/g, 'ngay mai'], [/\btoday\b/g, 'hom nay'], [/\bthis weekend\b|\bweekend\b/g, 'cuoi tuan'],
+    [/\b(what|which).*\brecommend\b|\brecommend( me| us)?\b/g, 'goi y phim'], [/\b(\d) adults?,? (?:and )?(\d|one|a|two) (?:child|children|kids?)\b/g, (m, a, b) => Number(a) + (({ one: 1, a: 1, two: 2 })[b] || Number(b)) + ' nguoi co tre em'], [/\bchange (my |the )?seats?\b/g, 'doix ghe'], [/\bback row\b/g, 'hang sau'], [/\bfront row\b/g, 'hang dau'], [/\bbook again\b|\bsame as last time\b/g, 'dat nhu lan truoc'], [/\bwhere (is|are)\b(?=.*\b(cinema|theater|theatre))|\baddress of\b/g, 'dia chi'], [/\bwhat(?:'?s| is) (.+?) about\b/g, 'noi dung $1'], [/\bhow long is\b/g, 'dai bao lau'], [/\bwho (directed|made)\b/g, 'dao dien'], [/\bwho (stars|is|plays) in\b|\bcast of\b/g, 'dien vien'], [/\bwith (my |a )?(girlfriend|boyfriend|wife|husband|partner|date|gf|bf)\b/g, 'voix nguoi yeu'], [/\b(?:on )?((?:mon|tues|wednes|thurs|fri|satur|sun)day) (evening|night|morning|afternoon)\b/g, (m, d, b) => ({ morning: 'sang ', afternoon: 'chieu ' }[b] || 'toi ') + d],
+    [/\bwhere .*\brefunds?\b|\brefunds? (status|yet|progress)\b/g, 'hoan tien bao gio'], [/\b(can|could) i (get|have) (a |my )?refunds?\b|\bcan i cancel\b|\bcancell?ation policy\b|\brefund policy\b/g, 'huy ve duoc khong'], [/\bparking\b/g, 'bai xe'], [/\b(how|ways?) (do i|can i|to) pay\b|\bpayment methods?\b/g, 'thanh toan the nao'], [/\bbring (my own |outside )?food\b|\boutside food\b/g, 'mang do an ngoai'], [/\bwhat day\b/g, 'hom nay thu may'], [/\b(are you|r u) (an? )?(bot|robot|ai|human|real|chatgpt)\b/g, 'ban la nguoi that a'], [/\b(lost|left) (my|something|an?)\b/g, 'de quen do'], [/\banywhere\b/g, 'o dau cung duoc'], [/\bstudents?\b/g, 'sinh vien'], [/\bopen(ing)? hours?\b|\bwhat time do you open\b/g, 'may gio mo cua'], [/\bday after tomorrow\b/g, 'ngay kia'], [/\btomorrow (night|evening)\b/g, 'toi mai'], [/\btomorrow morning\b/g, 'sang mai'], [/\btomorrow afternoon\b/g, 'chieu mai'], [/\btonight\b/g, 'toi nay'], [/\btomorrow\b/g, 'ngay mai'], [/\btoday\b/g, 'hom nay'], [/\bthis weekend\b|\bweekend\b/g, 'cuoi tuan'],
     [/\b(monday)\b/g, 'thu 2'], [/\btuesday\b/g, 'thu 3'], [/\bwednesday\b/g, 'thu 4'], [/\bthursday\b/g, 'thu 5'], [/\bfriday\b/g, 'thu 6'], [/\bsaturday\b/g, 'thu 7'], [/\bsunday\b/g, 'chu nhat'],
     [/\b(\d{1,2})(?::(\d\d))?\s*pm\b/g, (m, h, p) => (Number(h) % 12) + 12 + ':' + (p || '00')], [/\b(\d{1,2})(?::(\d\d))?\s*am\b/g, (m, h, p) => (Number(h) % 12) + ':' + (p || '00') + ' sangx'], [/\bat (\d{1,2}:\d\d)\b/g, 'luc $1'], [/\bafter (\d)/g, 'sau $1'], [/\bbefore (\d)/g, 'truoc $1'], [/\baround (\d)/g, 'khoang $1'],
     [/\b(did ?n.?t|have ?n.?t|not) (receive|get|got|gotten|received)[^.?!]*tickets?\b|\bpaid\b[^.?!]*\bno tickets?\b/g, 'chuyen khoan roi chua co ve'], [/\bresend\b/g, 'gui lai'], [/\bcancel\b/g, 'huy'], [/\brefunds?\b/g, 'hoan tien'], [/\bmy (orders?|tickets?|bookings?)\b/g, 'don cua minh'], [/\btickets?\b/g, 've'], [/\bcouple seats?\b|\bdouble seats?\b/g, 'ghe doi'], [/\bseats?\b/g, 'ghe'],
     [/\b(book|buy|reserve|order me|get me)\b/g, 'dat ve'], [/\b(show ?times?|sessions?|schedule|screenings?)\b/g, 'suat chieux'], [/\b(now showing|now playing|what.?s on|what.?s playing)\b/g, 'phim gi dang chieux'], [/\b(movies?|films?)\b/g, 'phim'], [/\bprices?\b|\bhow much\b/g, 'giax ve bao nhieu'], [/\b(cinemas?|theaters?|theatres?)\b/g, 'rap'],
-    [/\bpopcorn and (drinks?|soda|coke)\b|\bpopcorn\b|(?<!solo |couple )\bsnacks?\b(?! khoai)|\bfood\b/g, 'bap nuoc'], [/\b(offers?|promotions?|deals?|discounts?)\b/g, 'khuyen mai'], [/\b(loyalty |my )?points\b/g, 'diem thanh vien'], [/\bhorror\b|\bscary\b/g, 'kinh di'], [/\bcomedy\b|\bfunny\b/g, 'haix'], [/\banimat(ed|ion)\b|\bcartoons?\b/g, 'hoat hinh'], [/\baction\b/g, 'hanh dong'], [/\b(kids?|children)\b/g, 'tre em'],
+    [/\bpopcorn and (drinks?|soda|coke)\b|\bpopcorn\b|\bfood\b/g, 'bap nuoc'], [/\b(solo |couple )?snacks?\b(?! khoai)/g, (m, a) => (a ? m : 'bap nuoc')], [/\b(offers?|promotions?|deals?|discounts?)\b/g, 'khuyen mai'], [/\b(loyalty |my )?points\b/g, 'diem thanh vien'], [/\bhorror\b|\bscary\b/g, 'kinh di'], [/\bcomedy\b|\bfunny\b/g, 'haix'], [/\banimat(ed|ion)\b|\bcartoons?\b/g, 'hoat hinh'], [/\baction\b/g, 'hanh dong'], [/\b(kids?|children)\b/g, 'tre em'],
     [/\blog ?in\b|\bsign ?in\b/g, 'dang nhap'], [/\btalk to (a )?(human|agent|staff|person)\b/g, 'gap nhan vien'], [/\b(yes|yeah|yep|sure)\b/g, 'co'], [/\bno(pe)?\b/g, 'khong'], [/\b(the )?first( one)?\b/g, 'cai dau'], [/\b(the )?second( one)?\b/g, 'so 2'], [/\b(the )?third( one)?\b/g, 'so 3'], [/\b(the )?last( one)?\b/g, 'cai cuoi'], [/\b(pick|choose)( one| a seat| seats| it)?( for me)\b|\bany(thing)?( is)? (fine|ok|works)\b/g, 'chon giup'], [/^later\b/g, 'muonx hon'], [/^earlier\b/g, 'som hon'], [/\bthis (?=phim)/g, 'nay '], [/\bstop booking\b/g, 'khong dat nua'], [/\bthank(s| you)\b/g, 'cam on'], [/\b(hello|hi|hey)\b/g, 'xin chao'], [/\bhelp\b/g, 'giup'], [/\bopen\b|\bgo to\b/g, 'mo trang'], [/\bclick\b|\bpress\b/g, 'bam'], [/\bscroll down\b/g, 'cuon xuong'], [/\bscroll up\b/g, 'cuon len'],
     [/\bfor (two|2)\b/g, 'cho 2 nguoi'], [/\bpeople\b|\bpersons?\b|\badults?\b/g, 'nguoi'], [/\bone\b/g, '1'], [/\btwo\b/g, '2'], [/\bthree\b/g, '3'], [/\bfour\b/g, '4'], [/\bfive\b/g, '5'], [/\bsix\b/g, '6'], [/\bcheapest\b/g, 're nhat'], [/\bwhere\b/g, 'o dau'], [/\bchange\b/g, 'doix'], [/\bhanoi\b/g, 'ha noi']
   ];
   const strip = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   function fold(text) {
-    let t = String(text == null ? '' : text).normalize('NFC').toLowerCase().replace(/(\d)\s*(k|ka|nghin|nghìn|ngàn)(?![\p{L}\d])/gu, '$1000').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/\btp\.? ?hcm\b|\btp\.? ho chi minh\b|\bhồ chí minh\b|\bsài gòn\b|\bsai gon\b/g, ' tphcm ');
+    let t = String(text == null ? '' : text).normalize('NFC').toLowerCase().replace(/(\d)\s*(k|ka|nghin|nghìn|ngàn)(?![\p{L}\d])/gu, '$1000').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/\b(\d{1,2})\s*(?:-|–|~)\s*(\d{1,2})\s*(?:h|g|giờ|gio)(?![\p{L}\d])/gu, 'từ $1h đến $2h').replace(/\btp\.? ?hcm\b|\btp\.? ho chi minh\b|\bhồ chí minh\b|\bho chi minh( city)?\b|\bsài gòn\b|\bsai gon\b/g, ' tphcm ');
     if (!/[^\x00-\x7f]/.test(t)) for (const [re, to] of EN) t = t.replace(re, to);
     return (t.match(/[\p{L}\p{N}]+(?:[:/]\d+)*(?:-[\p{L}]\d+)?/gu) || []).map(w => (Object.prototype.hasOwnProperty.call(ACCENT, w) ? ACCENT[w] : Object.prototype.hasOwnProperty.call(SLANG, w) ? SLANG[w] : strip(w))).filter(Boolean).join(' ');
   }
@@ -243,16 +244,16 @@
     ['points', /\bdiem\b(?! danh)|hang (the|thanh vien)|len (hang|vip|vvip)|tich diem|beta club|the thanh vien|quyen loi thanh vien/],
     ['orders', /(don|ve|lich su|giao dich)( hang)? (cua (minh|toi|em|anh|chi)|gan (day|nhat)|da (dat|mua)|dat|mua)|(minh|toi|em) (da|co) (dat|mua) (nhung )?(ve|don|gi)|lich su (dat|mua)|xem lai ve|(tim|mo|cho xem|xem|hien|lay) (ve|don)( da mua| dien tu| cua minh)|ve dien tu|ma ve\b|don nao|ve sap (xem|toi)/],
     ['order_status', /(kiem tra|tra cuu|xem|tinh trang|trang thai|sao roi|the nao roi|toi daux|den daux).*(don|giao dich|thanh toan)|don .*(sao roi|the nao|toi daux|den daux|trang thai|chua)|(don|giao dich) (nay|do)|da nhan (duoc )?tien chua|thanh toan (xong|thanh cong) chua/],
-    ['support', /(gap|noi chuyen|chat|lien he|goi|ket noi)( voix?| cho)? ?(nhan vien|tong dai|nguoi that|cskh|quan ly|admin|tu van)|khieu nai|phan anh|phan nan|gop y|to cao|hotline|so dien thoai (ho tro|cskh|rap)|gui (yeu cau|phieu) ho tro|phieu ho tro|thai do|ban qua|qua te|may lanh|dieu hoa hong|nhan vien (thai do|coc|khong)/],
+    ['support', /(gap|noi chuyen|chat|lien he|goi|ket noi)( voix?| cho)? ?(nhan vien|tong dai|nguoi that|cskh|quan ly|admin|tu van)|khieu nai|phan anh|phan nan|gop y|to cao|hotline|so dien thoai (ho tro|cskh|rap)|gui (yeu cau|phieu) ho tro|(mat|quen|roi|bo quen|de quen) (do|dien thoai|vi|tui|o rap|ao)\b|that lac|phieu ho tro|thai do|ban qua|qua te|may lanh|dieu hoa hong|nhan vien (thai do|coc|khong)/],
     ['voucher', /\b(ma giam gia|ma giam|voucher|ma khuyen mai|code giam|nhap ma|ap ma|dung ma|co ma)\b/],
     ['offers', /khuyen mai|uu dai|giam giax?\b|\bsale\b|chuong trinh gi|tin (moiz|moi|tuc)|su kien|co gi (hot|moiz|moi)/],
     ['price', /(giax?|bang giax?|tien) (ve|ghe|xem phim|suat|bao nhieu|the nao)|(ve|ghe|suat)( nay| do| vip| doi| thuong)? (giax? )?(bao nhieu|nhieu tien|may tien|het may)|bao nhieu (tien )?(1|mot)? ?(ve|ghe)|giax? (hssv|sinh vien|hoc sinh|tre em|cuoi tuan|thu ba)|ve (re|dat) nhat|nhieu tien (1|mot) ve|bao nhieu tien$|hoc sinh .*giam|sinh vien .*(giam|giax?|uu)|ve (sinh vien|hssv|tre em|hoc sinh|nguoi giay)/],
     ['trailer', /trailer/],
-    ['movie_info', /(noi dung|noi vex|ke vex|cot truyen|tom tat|review|dao dien|dien vien|ai dong|dai bao|dai may|bao nhieu phut|may phut|thoi luong|may tuoi|do tuoi|gioi han tuoi|bao nhieu tuoi|co hay khong|hay khong|thong tin|gioi thieu|chi tiet)/],
+    ['movie_info', /(noi dung|noi vex|ke vex|cot truyen|tom tat|review|dao dien|dien vien|ai dong|dai bao|dai may|bao nhieu phut|may phut|thoi luong|may tuoi|do tuoi|gioi han tuoi|bao nhieu tuoi|co hay khong|hay khong|thong tin|gioi thieu|chi tiet|dang (xem|tien)|co hay|co dang so|dai (bao|may))/],
     ['cinemas', /(rap|chi nhanh|cum rap) (nao|gi|o daux|o dau|gan|co)|(co|nhung|cac|danh sach|may|bao nhieu) rap\b|dia chi|(o|cho) (dau|daux) (co )?rap|rap .*(o daux|o dau|dia chi|duong nao)|gan (day|minh|nhat|toi)( nhat)?$|chi duong/],
     ['showtimes', /(suat|lich) ?(chieux?|nao|gi|som|muonx?|cuoi|dau)|may gio (chieux?|co)|(chieux?|co) (luc )?may gio|gio (nao|chieux?)|(con|co) suat|lich (phim|hom|toi|mai|tuan)|chieux (o daux|luc nao|khi nao|ngay nao)|khi nao (chieux?|co)/],
     ['book', /\b(dat|mua|book|lay|chot|giu)( giup| ho| gium| dum| them| luon| ngay)*( cho| minh| toi| em)*( |$).*\b(ve|ghe|cho|suat|phim)\b|\b(muon|di|cho|dinh|ru|thich) (di )?(xem|ngo) |\bxem phim\b.*\b(voix|cung|toi|toix|mai)\b|\bdat ve\b|\bmua ve\b|\bchon (giup |ho )?(ghe|cho)\b|^(cho (minh |toi |em )?)?\d+ (ve|ghe|cho|suat)\b/],
-    ['combos', /bap (nuoc|rang)|\bcombo\b|do an|nuoc uong|an vat|\bdoid\b|bap va nuoc|mua bap|(co|ban|banx) (gi )?(bap|nuoc)/],
+    ['combos', /bap (nuoc|rang)|\bcombo\b|do an|nuoc uong|an vat|\bdoid\b|bap va nuoc|mua bap|(co|ban|banx) (gi )?(bap|nuoc)|(xem|co|cac|nhung) (cac |nhung )?mon\b/],
     ['movies', /phim (gi|nao|hay|moiz?|hot|dang|sap|cho|kinh|hoat|tinh|hanh|haix)|(co|xem|chieux|nhung|cac|danh sach|may) phim|goi y( phim)?|(nen )?xem gi|dang chieux|sap chieux|tu van phim|\bphim\b.*\b(hay|gi|nao)\b/],
     ['human_smalltalk', /^(xin chao|chao|hello|alo|hi|hey|chao ban|chao bot|e bot|bot oi|betabot oi|ban oi|em oi|ad oi|oi)( .{0,14})?$/],
     ['thanks', /cam on|\btks\b|\bthank|\btuyet( voi)?\b|gioi qua|xin cam on|\bbye\b|tam biet/],
@@ -307,7 +308,7 @@
     if (ord) out.ordinal = num(ord[1]);
     else if (FIRST.test(rest)) out.ordinal = 1;
     else if (LAST.test(rest)) out.ordinal = -1;
-    const dateText = ord ? rest.replace(ord[0], ' ') : rest;
+    const dateText = (ord ? rest.replace(ord[0], ' ') : rest).replace(/\b(doix?|chuyen)( ve| suat| ghe| phim| lich)? sang\b/g, '$1');   // "đổi vé sang ngày khác": sang, không phải sáng
 
     const d = findDate(dateText, ctx.today);
     if (d) { out.date = d.date; if (d.days) out.days = d.days; }
@@ -316,8 +317,11 @@
     if (t.raw || t.part) out.time = { from: t.from, to: t.to, near: t.near, exact: t.exact, part: t.part };
     if (/\b(muonx hon|tre hon|gio khac muonx|suat sau|tre xiu|muonx xiu)\b/.test(n)) out.shift = 'later';
     else if (/\b(som hon|suat truoc|som xiu)\b/.test(n)) out.shift = 'earlier';
+    if (/\bve doi\b/.test(rest)) out.count = 2;
+    const more = new RegExp('\\b(them|botx|bot|giam)\\s' + N + '\\s(nguoi|ghe|ve|dua|cho)\\b').exec(rest);
+    if (more) out.countBy = (more[1] === 'them' ? 1 : -1) * num(more[2]);
     const cnt = findCount(rest.replace(/\bthu (hai|ba|tu|nam|sau|bay|\d)\b|\bt[2-7]\b/g, ' '));
-    if (cnt) out.count = cnt;
+    if (cnt && !out.countBy) out.count = cnt;
     if (/\bghe (doi|cap)\b|\bsweet ?box\b|\bghe tinh nhan\b/.test(rest)) out.seatType = 'sweetbox';
     else if (/\bvip\b/.test(rest) && !/len vip|hang vip|the vip/.test(rest)) out.seatType = 'vip';
     else if (/\bghe thuong\b|\bre (nhat|thoi)\b|\bloai re\b/.test(rest)) out.seatType = 'standard';
@@ -331,6 +335,9 @@
     const age = /\b(?:be|bex|con|chau|em|con trai|con gai|nguoi)?\s?(\d{1,2}) tuoi\b/.exec(rest);
     if (age) out.age = Number(age[1]); else if (/\b(tre em|tre con|cho be|cho bex|em be|em bex|bex nha|be nha|gia dinh co|con nho|cac bex|thieu nhi|ca gia dinh|cax gia dinh|cax nha)\b/.test(rest)) out.age = 6;
     if (/\b(nao cung duoc|gi cung duoc|sao cung duoc|tuy (ban|bot|em)|(chon|dat|lay) (giup|ho|dai|dum|bua)|tu chon|ban chon|bot chon|bat ky|de bot|cho nao cung|ghe nao cung|chon di)\b/.test(n)) out.auto = true;
+    if (/\b(o |cho |rap )?(dau|daux|rap nao|cho nao) cung (duoc|ok)\b|\brap (bat ky|nao gan)\b/.test(n)) out.anyPlace = true;
+    const fm = /\b(3d|imax|4dx|long tieng|phu de|thuyet minh)\b/.exec(rest);
+    if (fm) out.format = { 'long tieng': 'lồng tiếng', 'phu de': 'phụ đề', 'thuyet minh': 'lồng tiếng' }[fm[1]] || fm[1].toUpperCase();
     if (/\b(re nhat|gia re|giax re|re thoi|tiet kiem nhat)\b/.test(rest)) out.cheap = true;
     if (/\b(phim nay|phim do|phim ay|bo nay|bo do|nay phim)\b/.test(rest)) out.thisMovie = true;
     if (/\b(don nay|don do|ve nay|ve do|no)\b/.test(rest)) out.thisOrder = true;
