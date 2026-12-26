@@ -13,9 +13,12 @@
     "test:pages": "node tools/page-test.js",
     "test:e2e": "node tools/e2e-test.js",
     "test:a11y": "node tools/a11y-test.js",
+    "test:betabot": "node tools/betabot-eval.js",
+    "test:betabot:e2e": "node tools/betabot-e2e.js",
     "backup": "node tools/backup.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@supabase/supabase-js": "^2.49.1",
     "dotenv": "^16.4.7"
   },

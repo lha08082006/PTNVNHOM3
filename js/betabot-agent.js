@@ -1,0 +1,349 @@
+// js/betabot-agent.js - Khung chat và vòng lặp agent của BetaBot
+//   khách nhắn -> bộ não chọn công cụ -> chạy công cụ ngay trên trang -> trả kết quả cho bộ não -> ... -> trả lời
+// Bộ não: Claude qua /api/agent khi máy chủ có khóa; không có khóa, hết hạn mức hoặc lỗi thì dùng js/betabot-brain.js.
+// Toàn bộ trạng thái nằm trong sessionStorage nên BetaBot làm tiếp được sau khi chuyển trang:
+//   phase: idle | thinking (đang chờ bộ não, giữ ev) | running (đang chạy calls[i]) | confirm (chờ khách bấm đồng ý)
+// Hai chốt an toàn, bộ não nào cũng phải qua:
+//   1. Công cụ risk 'confirm' và nút có hậu quả chỉ chạy khi khách bấm nút trên thẻ xác nhận.
+//   2. Công cụ 'confirm' đang chạy mà trang tải lại thì coi là chưa rõ kết quả, không bao giờ tự chạy lần hai.
+(function () {
+  'use strict';
+  const Tools = window.BetaBotTools, Defs = window.BetaBotToolDefs, Brain = window.BetaBotBrain;
+  const KEY = 'BETABOT_V2', MAX_STEPS = 14, STALE = 30 * 60e3, MAX_LOG = 70;
+  const lang = () => (window.BetaI18n && BetaI18n.lang === 'en' ? 'en' : 'vi');
+  const T = (vi, en) => (lang() === 'en' ? en : vi);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // ------------------------------------------------ Trạng thái
+  const blank = () => ({ v: 2, open: false, size: 'norm', log: [], mem: null, chips: [], phase: 'idle', ev: null, calls: [], i: 0, results: [], steps: 0, confirm: null, ai: null, aiOff: 0, api: [], owed: [], last: '', needLogin: false, acted: false, at: 0 });
+  let S = (() => { try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return s && s.v === 2 ? { ...blank(), ...s } : blank(); } catch (e) { return blank(); } })();
+  let run = 0;   // tăng lên là vòng lặp cũ tự dừng (khách bấm Dừng, nhắn câu mới, xóa cuộc trò chuyện)
+  let leaving = false;
+  function save() {
+    S.at = Date.now();
+    S.log = S.log.slice(-MAX_LOG);
+    try { sessionStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { S.api = []; S.owed = []; S.log = S.log.slice(-20); try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e2) { /* trình duyệt chặn lưu: vẫn chat được trong trang này */ } }
+  }
+
+  // ------------------------------------------------ Ngữ cảnh gửi cho bộ não
+  function pageContext() {
+    const q = new URLSearchParams(location.search), path = location.pathname, m = /\/phim\/([^/?]+)/.exec(path), p = {};
+    if (m) p.movie = decodeURIComponent(m[1]); else if (/movie-detail/.test(path)) p.movie = q.get('movie') || q.get('id') || '';
+    if (/\/(seats|combo|checkout)(\.html)?$/.test(path) && q.get('showtime')) {
+      p.showtime = q.get('showtime');
+      const picked = [...document.querySelectorAll('.r i.s[data-id]')].map(e => e.dataset.id);
+      p.seats = picked.length ? picked : (q.get('seats') || '').split(',').filter(Boolean);
+    }
+    if (/\/(order|ticket|gateway|refund|underpay|overpay|invoice)/.test(path)) p.order = q.get('code') || q.get('order') || '';
+    return p;
+  }
+  async function context() {
+    const [movies, cinemas, combos] = await Promise.all([Tools.movies(), Tools.cinemas(), Tools.combos()]);
+    const now = new Date(Date.now() + 7 * 3600e3);
+    let cinema = ''; try { cinema = localStorage.getItem('BETA_CINEMA') || ''; } catch (e) { /* không nhớ rạp */ }
+    const u = (window.BetaAuth && Tools.loggedIn() && BetaAuth.cachedUser()) || {};
+    return { movies, cinemas, combos, today: Tools.vnToday(), nowMin: now.getUTCHours() * 60 + now.getUTCMinutes(), lang: lang(), loggedIn: Tools.loggedIn(), name: String(u.full_name || '').trim().split(/\s+/).pop() || '', cinema, page: pageContext() };
+  }
+
+  // ------------------------------------------------ Bộ não
+  async function api(body) {
+    const r = await fetch(Tools.url('api/agent'), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status });
+    return j;
+  }
+  async function useAI() {
+    if (S.aiOff > Date.now()) return false;
+    if (S.ai == null) { try { S.ai = !!(await api()).ai; } catch (e) { S.ai = false; S.aiOff = Date.now() + 10 * 60e3; } }
+    return S.ai;
+  }
+  // Một lượt của Claude. Lịch sử chỉ thêm vào cuối, không sửa: khối suy nghĩ gắn với đúng cuộc trò chuyện đã sinh ra nó.
+  async function askAI(ev, ctx) {
+    const body = { context: { today: ctx.today, now: String(Math.floor(ctx.nowMin / 60)).padStart(2, '0') + ':' + String(ctx.nowMin % 60).padStart(2, '0'), lang: ctx.lang, logged_in: ctx.loggedIn, cinema: ctx.cinema, page: { ...Tools.pageInfo(), ...ctx.page } } };
+    body.event = ev.type === 'user' ? { text: ev.text } : ev.type === 'login' ? { login: true } : {};
+    if (S.owed.length) body.event.results = S.owed.map((o, i) => { const r = (ev.results || S.results)[i]; return { id: o.id, ...(r ? { ok: r.ok, data: r.data, error: r.error, code: r.code, declined: r.declined } : { ok: false, error: 'Chưa chạy: khách đã dừng hoặc bước trước không xong' }) }; });
+    if (JSON.stringify(S.api).length > 220000) {   // quá dài: mở cuộc trò chuyện mới, mang theo tóm tắt phần khách nhìn thấy
+      S.api = []; delete body.event.results;
+      body.recap = S.log.filter(x => x.r === 'u' || x.r === 'b').slice(-12).map(x => (x.r === 'u' ? 'Khách: ' : 'BetaBot: ') + x.t).join('\n').slice(0, 4000);
+      if (!body.event.text && !body.event.login) body.event.text = S.last;
+    }
+    body.messages = S.api;
+    const r = await api(body);
+    S.api = S.api.concat(r.append);
+    S.owed = (r.calls || []).map(c => ({ id: c.id }));
+    const show = (r.calls || []).find(c => c.name === 'show_choices'), a = (show && show.args) || {}, cards = [];
+    const mv = (a.movie_keys || []).map(k => ctx.movies.find(m => m.key === k)).filter(Boolean);
+    if (mv.length) cards.push({ type: 'movies', items: mv.map(m => ({ key: m.key, title: m.shortTitle || m.title, poster: m.poster, age: m.age, genre: m.genre, duration_min: m.duration_min })) });
+    const st = (a.showtime_ids || []).map(id => (S.shows || {})[id]).filter(Boolean);
+    if (st.length) cards.push({ type: 'shows', items: st });
+    // Chỉ còn lệnh hiện lựa chọn thì hết lượt: kết quả của nó gửi kèm câu tiếp theo của khách
+    const calls = (r.calls || []).filter(c => c.name !== 'show_choices');
+    S.results = [];
+    if (show && !calls.length) S.results = [{ ok: true, data: { shown: true } }];
+    return { say: r.text, calls: (r.calls || []).length && calls.length ? r.calls : [], chips: (a.buttons || []).map(t => ({ t, s: t })), cards };
+  }
+
+  async function think(ev) {
+    const me = ++run;
+    S.phase = 'thinking'; S.ev = ev; S.calls = []; S.confirm = null;
+    if (ev.type === 'user') { S.steps = 0; S.acted = false; S.last = ev.text; }
+    save(); paint();
+    let r, ctx;
+    try {
+      ctx = await context();
+      if (me !== run) return;
+      if (await useAI()) {
+        try { r = await askAI(ev, ctx); } catch (e) {
+          if (me !== run) return;
+          // Máy chủ AI bận hoặc hết hạn mức: chuyển sang bộ não có sẵn, 10 phút sau thử lại
+          S.aiOff = Date.now() + 10 * 60e3; S.api = []; S.owed = [];
+          if (ev.type === 'results') ev = S.acted ? null : { type: 'user', text: S.last };
+        }
+      }
+      if (me !== run) return;
+      if (!r) r = ev ? Brain.step(S.mem, ev, ctx) : { say: T('Mình làm xong các bước ở trên rồi. Bạn cần gì tiếp không?', 'The steps above are done. Anything else?'), calls: [], chips: [], cards: [], mem: S.mem };
+    } catch (e) {
+      if (me !== run) return;
+      r = { say: T('Mình chưa tải được dữ liệu, có thể mạng đang yếu. Bạn thử lại nhé.', 'I could not load the data; the connection may be weak. Please try again.'), calls: [], chips: S.last ? [{ t: T('Thử lại', 'Try again'), s: S.last }] : [], cards: [] };
+    }
+    if (r.mem) S.mem = r.mem;
+    if (r.say || r.cards.length) S.log.push({ r: 'b', t: r.say, cards: r.cards });
+    S.chips = r.chips || [];
+    S.ev = null;
+    if (r.calls.length && S.steps + r.calls.length > MAX_STEPS) {
+      S.log.push({ r: 'b', t: T('Việc này nhiều bước quá nên mình tạm dừng ở đây. Bạn nói rõ hơn một chút, hoặc gặp nhân viên nhé.', 'This is taking many steps, so I paused. Please be more specific, or talk to our staff.') });
+      r.calls = [];
+    }
+    if (!r.calls.length) { S.phase = 'idle'; S.calls = []; save(); paint(true); return; }
+    S.phase = 'running'; S.calls = r.calls; S.i = 0; S.results = [];
+    save(); paint(true);
+    return exec(me);
+  }
+
+  // ------------------------------------------------ Chạy công cụ
+  const defOf = (c) => Defs.byName[c.name] || {};
+  function stepLabel(c) {
+    const d = defOf(c), a = c.args || {}, base = T(d.vi, d.en) || c.name;
+    if (c.name === 'open_page') { const p = Defs.PAGES[a.page]; return p ? T('Mở ' + p.vi, 'Opening ' + p.en) : base; }
+    if (c.name === 'open_booking') return a.step === 'checkout' ? T('Mở bước thanh toán', 'Opening checkout') : a.step === 'combo' ? T('Mở bước bắp nước', 'Opening snacks') : T('Chọn ghế ', 'Selecting ') + (a.seats || []).join(', ');
+    if (c.name === 'click' || c.name === 'fill') return base + (a.label ? ' “' + a.label + '”' : '');
+    return base;
+  }
+  async function exec(me) {
+    while (S.i < S.calls.length) {
+      const c = S.calls[S.i], d = defOf(c);
+      if (c.name === 'show_choices') { S.results.push({ name: c.name, args: c.args, ok: true, data: { shown: true } }); S.i++; continue; }
+      if (d.risk === 'confirm' || Tools.isRisky(c.name, c.args)) {
+        const bad = Defs.validate(c.name, c.args);
+        const p = bad ? { ok: false, code: 'bad_args', error: bad } : await Tools.preview(c.name, c.args, T);
+        if (me !== run) return;
+        if (!p.ok) { if (finish(c, p)) return next(me); continue; }
+        S.phase = 'confirm'; S.confirm = p.data; if (S.size === 'mini') S.size = 'norm';
+        save(); paint(true);
+        const b = $('.bb-confirm .bb-yes'); if (b) b.focus({ preventScroll: true });
+        return;
+      }
+      if (await act(c, d, me)) return;
+    }
+    return next(me);
+  }
+  // Chạy một lệnh. Trả true khi vòng lặp phải dừng ở đây (đang chuyển trang, khách đã dừng, hoặc đã báo kết quả)
+  async function act(c, d, me, seen) {
+    const s = { r: 's', t: stepLabel(c), st: 'run' };
+    S.log.push(s); S.steps++; S.phase = 'running'; S.running = d.risk || 'act';
+    if (d.risk !== 'read') { S.acted = true; if (phone()) S.size = 'mini'; }
+    save(); paint(true);
+    const r = await Tools.run(c.name, c.args, seen);
+    if (me !== run) return true;
+    if (r.ok && r.data && r.data.showtimes) { S.shows = {}; r.data.showtimes.concat(r.data.alternatives || []).forEach(x => { S.shows[x.id] = x; }); }
+    s.st = r.ok ? 'ok' : 'bad';
+    const stop = finish(c, r);
+    if (r.go) { S.navigated = true; save(); paint(true); if (await go(r.go)) return true; S.navigated = false; }
+    if (stop) { next(me); return true; }
+    return false;
+  }
+  // Ghi kết quả; lệnh lỗi thì bỏ các lệnh sau (chúng dựa vào lệnh này)
+  function finish(c, r) {
+    S.results.push({ name: c.name, args: c.args, ok: !!r.ok, data: r.data, error: r.error, code: r.code, ...(r.declined ? { declined: true } : {}), ...(r.nearby ? { data: { nearby: r.nearby } } : {}) });
+    S.i++; S.running = '';
+    if (r.code === 'need_login') S.needLogin = true;
+    if (!r.ok) S.i = S.calls.length;
+    save();
+    return !r.ok;
+  }
+  function next(me) { if (me !== run) return; return think({ type: 'results', results: S.results }); }
+  // Trả true khi trang sắp được thay; chỉ đổi phần # thì trang vẫn ở lại
+  async function go(to) {
+    if (to === 'back' || to === 'reload') { leaving = true; await wait(250); if (to === 'back') history.back(); else location.reload(); return true; }
+    const u = new URL(to, location.href), here = new URL(location.href);
+    if (u.pathname + u.search === here.pathname + here.search) { location.hash = u.hash; await wait(200); return false; }
+    leaving = true;
+    await wait(250);   // đủ để khách đọc bước vừa làm
+    location.href = u.href;
+    return true;
+  }
+  async function answer(yes) {
+    if (S.phase !== 'confirm') return;
+    const me = ++run, c = S.calls[S.i], d = defOf(c), seen = S.confirm && S.confirm.seen;
+    S.confirm = null;
+    if (!yes) { S.log.push({ r: 's', t: stepLabel(c) + T(': bạn chưa đồng ý', ': not confirmed'), st: 'bad' }); finish(c, { ok: false, declined: true, code: 'declined', error: 'Khách không đồng ý' }); return next(me); }
+    if (await act(c, d, me, seen)) return;
+    return exec(me);
+  }
+
+  // Trang mới vừa mở (hoặc khách tải lại trang): làm tiếp việc đang dở
+  async function resume() {
+    render();
+    if (S.phase !== 'idle' && Date.now() - S.at > STALE) { S.phase = 'idle'; S.confirm = null; S.calls = []; }
+    const me = ++run;
+    if (inline && !S.log.length) greet();
+    if (S.phase === 'running') {
+      const c = S.calls[S.i];
+      if (S.navigated) { S.navigated = false; const last = S.results[S.results.length - 1]; if (last && last.data) last.data = { ...last.data, now_on: Tools.pageInfo() }; }
+      else if (c && S.running) {
+        // Trang đổi trong lúc lệnh đang chạy
+        const s = S.log.filter(x => x.r === 's').pop();
+        if (S.running === 'confirm') { if (s) s.st = 'bad'; finish(c, { ok: false, code: 'unknown', error: T('Trang tải lại giữa chừng nên mình chưa rõ việc này đã xong chưa. Bạn xem lại trong Tài khoản, mục Lịch sử đơn trước khi thử lại', 'The page reloaded midway, so I am not sure this went through. Check My account, Orders before trying again') }); }
+        else if (S.running === 'act') { if (s) s.st = 'ok'; finish(c, { ok: true, data: { page_changed: true, now_on: Tools.pageInfo() } }); }
+      }
+      save(); paint(true);
+      await wait(500);   // trang tự tải dữ liệu, đợi nội dung lên rồi mới đọc hoặc bấm tiếp
+      if (me !== run) return;
+      const seat = document.querySelector('.r i.s[data-id]');   // đang ở sơ đồ ghế: cho khách thấy ghế vừa chọn
+      if (seat && !inline) seat.scrollIntoView({ block: 'center', inline: 'center' });
+      return exec(me);
+    }
+    if (S.phase === 'thinking' && S.ev) return think(S.ev);
+    if (Tools.loggedIn() && (S.needLogin || (S.mem && S.mem.ask === 'login'))) {
+      S.needLogin = false;
+      if (S.api.length || (S.mem && S.mem.resume)) return think({ type: 'login' });
+    }
+    save(); paint();
+  }
+  function stop() {
+    if (S.phase === 'idle') return;
+    run++;
+    S.log.filter(x => x.st === 'run').forEach(x => { x.st = 'bad'; });
+    S.phase = 'idle'; S.confirm = null; S.calls = []; S.ev = null; S.running = '';
+    if (S.mem) S.mem.wait = null;
+    S.log.push({ r: 'b', t: T('Mình dừng rồi. Bạn muốn làm gì tiếp?', 'Stopped. What next?') });
+    S.chips = [{ t: T('Đặt vé tiếp', 'Continue booking'), s: T('Đặt vé tiếp', 'Continue booking') }].filter(() => S.mem && S.mem.frame);
+    save(); paint(true); focus();
+  }
+  // id: mã suất khi khách bấm thẻ suất chiếu, chỉ bộ não thấy
+  function send(text, id) {
+    text = String(text || '').trim().slice(0, 600);
+    if (!text || leaving) return;
+    S.log.filter(x => x.st === 'run').forEach(x => { x.st = 'bad'; });
+    if (S.phase === 'confirm' && S.mem) S.mem.wait = null;
+    if (S.size === 'mini') S.size = 'norm';
+    S.log.push({ r: 'u', t: text });
+    // Gõ "thử lại" sau khi mất mạng: làm lại câu trước, giống bấm nút
+    const again = /^(thử lại|thu lai|try again|retry)[\s.!]*$/i.test(text) && S.chips.find(c => c.s && c.t === T('Thử lại', 'Try again'));
+    if (again) return think({ type: 'user', text: again.s });
+    return think({ type: 'user', text: id ? text + ' (' + id + ')' : text });
+  }
+  function greet() { const r = Brain.step(null, { type: 'greet' }, { movies: [], cinemas: [], combos: {}, today: Tools.vnToday(), nowMin: 0, lang: lang(), loggedIn: Tools.loggedIn(), name: '', page: pageContext() }); S.log.push({ r: 'b', t: r.say, cards: [] }); S.chips = r.chips; }
+  function reset() { run++; const o = S.open; S = blank(); S.open = o; greet(); save(); paint(); focus(); }
+
+  // ------------------------------------------------ Khung chat
+  // Trang đăng nhập: thu khung chat về nút nổi để không che ô nhập; đăng nhập xong khung tự hiện lại ở trang sau
+  let tucked = /\/(auth|login|register)(\.html)?$/.test(location.pathname);
+  let root = null, inline = null, shown = 0;
+  const $ = (q) => root && root.querySelector(q);
+  const phone = () => !inline && matchMedia('(max-width: 640px)').matches;
+  const rich = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const icon = (n) => '<i class="' + n + '" aria-hidden="true"></i>';
+
+  function render() {
+    if (root) return;
+    inline = document.getElementById('betabot-inline');
+    root = document.createElement('section');
+    root.id = 'betabot-root';
+    root.className = 'bb' + (inline ? ' bb-inline' : '');
+    root.setAttribute('data-no-i18n', '');
+    root.setAttribute('aria-label', T('Trò chuyện với BetaBot', 'Chat with BetaBot'));
+    const btn = (cls, ic, l) => `<button type="button" class="bb-ic ${cls}" aria-label="${l}" title="${l}">${icon(ic)}</button>`;
+    root.innerHTML = `<div class="bb-head"><img src="${Tools.url('images/betabot-avatar.webp')}" alt="" width="36" height="36">
+        <div class="bb-who">${inline ? '<h1>BetaBot</h1>' : '<b>BetaBot</b>'}<span class="bb-state" role="status"></span></div>
+        <button type="button" class="bb-stop" hidden>${T('Dừng', 'Stop')}</button>
+        ${btn('bb-new', 'ph-arrows-clockwise', T('Bắt đầu lại', 'Start over'))}${inline ? '' : btn('bb-size', 'ph-caret-down', T('Phóng to, thu nhỏ', 'Resize')) + btn('bb-close', 'ph-x', T('Đóng', 'Close'))}</div>
+      <div class="bb-log" role="log" aria-live="polite" tabindex="0" aria-label="${T('Nội dung trò chuyện', 'Conversation')}"></div>
+      <div class="bb-chips"></div>
+      <form class="bb-in"><label class="sr-only" for="bb-q">${T('Nhắn BetaBot', 'Message BetaBot')}</label>
+        <input id="bb-q" type="text" autocomplete="off" maxlength="600" enterkeyhint="send" placeholder="${T('Nhờ BetaBot việc gì đó', 'Ask BetaBot to do something')}">
+        <button type="submit" aria-label="${T('Gửi', 'Send')}">${icon('ph-paper-plane-right')}</button></form>`;
+    (inline || document.body).appendChild(root);
+    if (inline) S.open = true;
+    $('form').onsubmit = (e) => { e.preventDefault(); const q = $('#bb-q'), t = q.value; q.value = ''; send(t); };
+    $('.bb-stop').onclick = stop;
+    $('.bb-new').onclick = reset;
+    if (!inline) {
+      $('.bb-close').onclick = close;
+      $('.bb-size').onclick = () => { S.size = S.size === 'tall' ? 'norm' : S.size === 'mini' ? 'norm' : 'tall'; save(); paint(); toEnd(); };
+      root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+      $('#bb-q').addEventListener('focus', () => { if (S.size === 'mini') { S.size = 'norm'; save(); paint(); } });
+      // Bàn phím điện thoại đẩy lên: khung chat nằm ngay trên bàn phím
+      if (window.visualViewport) { const fit = () => { const v = visualViewport, up = Math.max(0, innerHeight - v.height - v.offsetTop); root.style.setProperty('--bb-kb', (up > 80 ? up : 0) + 'px'); root.style.setProperty('--bb-vh', v.height + 'px'); }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit(); }
+    }
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-say]'); if (b) return send(b.dataset.say, b.dataset.id);
+      const y = e.target.closest('.bb-yes,.bb-no'); if (y) return answer(y.classList.contains('bb-yes'));
+    });
+    paint();
+  }
+
+  function cardHtml(c) {
+    if (c.type === 'movies') return '<div class="bb-movies">' + c.items.map(m => `<button type="button" data-say="${esc(m.title)}"><img src="${esc(Tools.url(m.poster || 'images/logo-official.png'))}" alt="" loading="lazy" width="96" height="136"><b>${esc(m.title)}</b><small>${esc([m.age, m.duration_min ? m.duration_min + T(' phút', ' min') : ''].filter(Boolean).join(', '))}</small></button>`).join('') + '</div>';
+    const many = new Set(c.items.map(s => s.movie_key)).size > 1, days = new Set(c.items.map(s => s.date)).size > 1;
+    return '<div class="bb-shows">' + c.items.map(s => `<button type="button" data-say="${esc(sayShow(s))}" data-id="${esc(s.id)}"><b>${esc(s.time)}</b><span>${many ? '<em>' + esc(s.movie) + '</em>' : ''}${esc(s.cinema)}${days ? ', ' + esc(s.date.slice(8) + '/' + s.date.slice(5, 7)) : ''}</span><small>${s.seats_free} ${T('ghế trống', 'seats left')}</small></button>`).join('') + '</div>';
+  }
+  const sayShow = (s) => T(`Suất ${s.time} ngày ${s.date.slice(8)}/${s.date.slice(5, 7)}, ${s.movie}, ${s.cinema}`, `${s.time} on ${s.date.slice(8)}/${s.date.slice(5, 7)}, ${s.movie}, ${s.cinema}`);
+  function confirmHtml(c) {
+    return `<div class="bb-confirm" role="group" aria-label="${esc(c.title)}"><b>${esc(c.title)}</b><dl>${c.lines.map(l => `<div${l[2] ? ' class="sum"' : ''}><dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd></div>`).join('')}</dl>${c.note ? `<p>${esc(c.note)}</p>` : ''}${c.terms ? `<p>${T('Bấm đồng ý là bạn chấp nhận', 'By agreeing you accept the')} <a href="${Tools.url('policy.html')}" target="_blank" rel="noopener">${T('điều khoản và chính sách hủy vé', 'terms and cancellation policy')}</a>.</p>` : ''}
+      <div class="bb-row"><button type="button" class="bb-yes${c.danger ? ' danger' : ''}">${esc(c.yes)}</button><button type="button" class="bb-no">${T('Chưa, để sau', 'Not now')}</button></div></div>`;
+  }
+  function itemHtml(x) {
+    if (x.r === 'u') return `<div class="bb-u">${esc(x.t)}</div>`;
+    if (x.r === 's') return `<div class="bb-s ${x.st}">${icon(x.st === 'ok' ? 'ph-check' : x.st === 'bad' ? 'ph-x' : 'ph-circle')}<span>${esc(x.t)}</span></div>`;
+    return `<div class="bb-b">${x.t ? '<p>' + rich(x.t) + '</p>' : ''}${(x.cards || []).map(cardHtml).join('')}</div>`;
+  }
+  function paint(end) {
+    if (!root) return;
+    const busy = S.phase === 'thinking' || S.phase === 'running', open = (S.open && !tucked) || !!inline;
+    root.hidden = !open;
+    root.dataset.size = S.size;
+    document.body.classList.toggle('bb-open', open && !inline);
+    $('.bb-state').textContent = S.phase === 'confirm' ? T('Chờ bạn đồng ý', 'Waiting for you') : S.phase === 'running' && S.running !== 'read' ? T('Đang thao tác trên trang', 'Working on the page') : busy ? T('Đang xử lý', 'Working') : S.ai && !(S.aiOff > Date.now()) ? T('Trợ lý AI, có thể nhầm', 'AI assistant, can make mistakes') : T('Trợ lý tự động 24/7', '24/7 assistant');
+    $('.bb-stop').hidden = !busy;
+    $('.bb-new').hidden = busy;
+    const list = S.log.slice(-MAX_LOG);
+    $('.bb-log').innerHTML = list.map(itemHtml).join('') + (S.phase === 'confirm' && S.confirm ? confirmHtml(S.confirm) : '') + (S.phase === 'thinking' ? `<div class="bb-dots" aria-label="${T('Đang xử lý', 'Working')}"><i></i><i></i><i></i></div>` : '');
+    $('.bb-chips').innerHTML = busy || S.phase === 'confirm' ? '' : S.chips.map(c => `<button type="button" data-say="${esc(c.s)}">${esc(c.t)}</button>`).join('');
+    if (end || list.length !== shown || busy) toEnd();
+    shown = list.length;
+  }
+  // Câu trả lời dài hơn khung thì dừng ở đầu câu, không kéo tuột xuống cuối
+  function toEnd() {
+    const l = $('.bb-log'); if (!l) return;
+    l.scrollTop = l.scrollHeight;
+    const last = l.lastElementChild;
+    if (last && last.classList.contains('bb-b') && last.offsetHeight > l.clientHeight) l.scrollTop = last.offsetTop - l.offsetTop - 8;
+  }
+  const focus = () => { const q = $('#bb-q'); if (q && !matchMedia('(pointer: coarse)').matches) q.focus({ preventScroll: true }); };
+  function close() { S.open = false; save(); paint(); const f = document.querySelector('.betabot-fab'); if (f) f.focus({ preventScroll: true }); }
+  function open(text) {
+    render();
+    S.open = true; tucked = false;
+    if (S.size === 'mini') S.size = 'norm';
+    if (!S.log.length) greet();
+    save(); paint(true); focus();
+    if (text) send(text);
+  }
+
+  // Chuyển trang thì trang cũ ngừng ghi trạng thái; quay lại bằng nút Back thì đọc trạng thái mới nhất
+  window.addEventListener('pageshow', (e) => { if (!e.persisted) return; leaving = false; try { S = { ...blank(), ...JSON.parse(sessionStorage.getItem(KEY)) }; } catch (x) { /* giữ trạng thái đang có */ } resume(); });
+  window.BetaBot = { open, close, resume, send, stop, state: () => S };
+})();

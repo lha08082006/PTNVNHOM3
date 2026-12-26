@@ -432,10 +432,16 @@
     if (tb && !tb.closest('header') && !tb.getAttribute('role')) { tb.setAttribute('role', 'region'); tb.setAttribute('aria-label', 'Thông tin hỗ trợ'); }
   }
 
+  // Nút BetaBot nổi ở mọi trang khách (js/betabot-boot.js); agent chỉ tải khi khách bấm hoặc đang có việc dở
+  function betabot() {
+    if (window.BetaBotBoot || document.querySelector('script[src$="betabot-boot.js"]')) return;
+    var s = document.createElement('script'); s.src = '/js/betabot-boot.js'; document.head.appendChild(s);
+  }
+
   function run() {
     ensureIcons();
     headerTools();
-    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); tabBar(); footerFold(); maintenance(); partners(); }
+    if (!/\/admin(\.html)?$/.test(location.pathname)) { topBarRegion(); tabBar(); footerFold(); maintenance(); partners(); betabot(); }
     // Ô chọn rạp ở đầu trang: chọn là sang lịch chiếu; apply() gắn thêm mã rạp khi tải được danh sách rạp
     document.querySelectorAll('select.cinema-select-official:not([id])').forEach(function (sel) {
       if (!sel.onchange) sel.onchange = function () { location.href = 'schedule.html'; };

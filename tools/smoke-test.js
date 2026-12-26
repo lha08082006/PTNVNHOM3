@@ -3023,6 +3023,52 @@ async function test(name, fn) {
     assert.ok(card.indexOf('ma-trailer') < card.indexOf('<h3'), 'nút trailer nằm trên poster');
   });
 
+  await test('BetaBot: bộ câu thử (js/betabot-nlu.js, js/betabot-brain.js) đều hiểu đúng và gọi đúng công cụ', async () => {
+    const { errs } = require('./betabot-eval').run();
+    assert.deepStrictEqual(errs, []);
+  });
+
+  await test('BetaBot: lệnh có hậu quả đều thuộc loại phải hỏi khách; tham số sai bị chặn trước khi chạy', async () => {
+    const D = require('../js/betabot-tools-def'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+    assert.deepStrictEqual(D.TOOLS.filter(t => t.risk === 'confirm').map(t => t.name).sort(), ['cancel_order', 'create_order', 'create_support_ticket', 'report_payment', 'resend_ticket']);
+    for (const p of Object.values(D.PAGES)) assert.ok(fs.existsSync(path.join(root, p.file.split('#')[0])), 'thiếu trang ' + p.file);
+    assert.ok(D.validate('suggest_seats', { showtime_id: 'x', count: 9 }), 'quá 8 ghế phải bị chặn');
+    assert.ok(D.validate('open_page', { page: 'admin' }), 'không được mở trang nội bộ');
+    assert.ok(D.validate('xoa_het', {}), 'công cụ lạ phải bị chặn');
+    assert.ok(!D.validate('suggest_seats', { showtime_id: 'x', count: 2 }));
+  });
+
+  await test('BetaBot: ghế gợi ý liền nhau, không chừa ghế lẻ, tránh ghế cũ, tách nhóm khi phòng gần đầy', async () => {
+    const C = require('../catalog'), { pickSeats } = require('../js/betabot-tools'), L = C.DEFAULT_LAYOUT, all = C.seatsOf(L).filter(s => s.type !== 'sweetbox').map(s => s.id);
+    const two = pickSeats(L, [], { count: 2 });
+    assert.strictEqual(two.seats.length, 2); assert.strictEqual(two.together, true);
+    assert.strictEqual(Math.abs(Number(two.seats[0].slice(1)) - Number(two.seats[1].slice(1))), 1);
+    assert.ok(!pickSeats(L, [], { count: 2, avoid: two.seats }).seats.some(s => two.seats.includes(s)));
+    assert.ok(pickSeats(L, [], { count: 2, seat_type: 'vip' }).seats.every(s => C.seatType(s, L) === 'vip'));
+    assert.deepStrictEqual(pickSeats(L, [], { count: 2, seat_type: 'sweetbox' }).seats.length, 1, 'hai người ngồi một ghế đôi');
+    const free = ['A1', 'A2', 'C5'], split = pickSeats(L, all.filter(s => !free.includes(s)), { count: 3 });
+    assert.deepStrictEqual(split.seats, free); assert.strictEqual(split.together, false);
+    assert.strictEqual(pickSeats(L, all, { count: 1 }), null);
+  });
+
+  await test('BetaBot + Claude: không có khóa thì tắt; ghép kết quả lệnh đúng luật; câu trả lời bị cắt thì không chạy lệnh; có hạn mức ngày', async () => {
+    const A = require('../lib/routes/agent');
+    assert.strictEqual(A.provider({}), null);
+    assert.strictEqual(A.provider({ ANTHROPIC_API_KEY: 'k', BETABOT_AI: 'off' }), null);
+    assert.strictEqual(A.provider({ ANTHROPIC_API_KEY: 'k' }).model, 'claude-opus-5-6');
+    assert.strictEqual(A.provider({ AI_GATEWAY_API_KEY: 'k' }).options.baseURL, 'https://ai-gateway.vercel.sh');
+    const body = { messages: [], event: { results: [{ id: 't1', ok: false, code: 'declined', error: 'x', declined: true }], text: 'đổi ghế' }, context: { today: '2026-12-26', now: '10:00', page: {} } };
+    const u = A.userTurn(body).content;
+    assert.deepStrictEqual(u.map(x => x.type), ['tool_result', 'text']); assert.strictEqual(u[0].is_error, true);
+    const call = { type: 'tool_use', id: 'a', name: 'create_order', input: {} };
+    const r = await A.turn({}, body, async () => ({ stop_reason: 'tool_use', content: [call] }));
+    assert.deepStrictEqual(r.calls, [{ id: 'a', name: 'create_order', args: {} }]); assert.strictEqual(r.append.length, 2);
+    for (const stop_reason of ['max_tokens', 'refusal', 'schema_enforcement_failed']) await assert.rejects(A.turn({}, body, async () => ({ stop_reason, content: [call] })));
+    await assert.rejects(A.turn({}, { ...body, messages: [{ role: 'system', content: [] }] }, async () => ({})), /không hợp lệ/);
+    assert.deepStrictEqual([await A.spend('thu-han-muc', 2), await A.spend('thu-han-muc', 2), await A.spend('thu-han-muc', 2)], [true, true, false]);
+    assert.strictEqual(await A.spend('thu-han-muc', 2, Date.now() + 864e5), true, 'sang ngày mới đếm lại');
+  });
+
   for (const [ok, name] of results) console.log(ok, name);
   const failed = results.filter(r => r[0] === '✗').length;
   console.log(failed ? `\n${failed} kiểm thử LỖI` : `\nTất cả ${results.length} kiểm thử đều đạt`);
