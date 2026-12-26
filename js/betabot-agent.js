@@ -240,6 +240,9 @@
     if (S.phase === 'confirm' && S.mem) S.mem.wait = null;
     if (S.size === 'mini') S.size = 'norm';
     S.log.push({ r: 'u', t: text });
+    // Gõ "thử lại" sau khi mất mạng: làm lại câu trước, giống bấm nút
+    const again = /^(thử lại|thu lai|try again|retry)[\s.!]*$/i.test(text) && S.chips.find(c => c.s && c.t === T('Thử lại', 'Try again'));
+    if (again) return think({ type: 'user', text: again.s });
     return think({ type: 'user', text: id ? text + ' (' + id + ')' : text });
   }
   function greet() { const r = Brain.step(null, { type: 'greet' }, { movies: [], cinemas: [], combos: {}, today: Tools.vnToday(), nowMin: 0, lang: lang(), loggedIn: Tools.loggedIn(), name: '', page: pageContext() }); S.log.push({ r: 'b', t: r.say, cards: [] }); S.chips = r.chips; }

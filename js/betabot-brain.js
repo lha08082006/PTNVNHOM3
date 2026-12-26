@@ -412,8 +412,8 @@
       if (/^(dat|mua|book)( ve)?( di| luon| nhe| thoi| ngay)*$/.test(p.n) && mem.movie) return bookNow({ ...p, thisMovie: true });
       if (p.yes) return F() ? advance() : out(T('Bạn muốn mình làm gì tiếp?', 'What should I do next?'), { chips: START });
       mem.misses++;
-      return mem.misses > 1 ? out(T('Mình vẫn chưa hiểu. Bạn thử một trong các việc dưới đây, hoặc để mình chuyển câu hỏi cho nhân viên.', 'I still do not understand. Try one of these, or let me pass your question to staff.'), { chips: START.concat([chip(T('Gặp nhân viên', 'Talk to staff'))]) })
-        : out(T('Câu này mình chưa hiểu. Mình tìm phim, đặt vé, tra đơn, hủy vé, hoàn tiền và mở trang giúp bạn được.', 'I did not get that. I can find movies, book tickets, check orders, cancel, track refunds and open pages for you.'), { chips: START });
+      return mem.misses > 1 ? out(T('Mình vẫn chưa hiểu. Bạn thử một trong các việc dưới đây, hoặc để mình chuyển câu hỏi cho nhân viên.', 'I still do not understand. Try one of these, or let me pass your question to staff.'), { chips: (F() ? back() : START).concat([chip(T('Gặp nhân viên', 'Talk to staff'))]) })
+        : out(T('Câu này mình chưa hiểu. Mình tìm phim, đặt vé, tra đơn, hủy vé, hoàn tiền và mở trang giúp bạn được.', 'I did not get that. I can find movies, book tickets, check orders, cancel, track refunds and open pages for you.'), { chips: back().concat(START).slice(0, 4) });
     }
     const greeting = () => T(`Chào ${ctx.name ? ctx.name : 'bạn'}, mình là BetaBot. Bạn nói muốn xem gì, mình tìm suất, chọn ghế và đặt đơn ngay trên web.`, `Hi${ctx.name ? ' ' + ctx.name : ''}, I am BetaBot. Tell me what you want to watch; I will find a showtime, pick seats and place the order on this site.`);
     function help() { return out(T('Mình thao tác web giúp bạn:\n• Tìm phim, suất chiếu, chọn ghế đẹp, thêm bắp nước, đặt đơn\n• Tra đơn, mở vé, gửi lại vé, hủy vé, xem tiền hoàn\n• Báo đã trả tiền mà chưa có vé, gửi yêu cầu cho nhân viên\n• Mở trang, bấm nút, điền ô, đọc trang đang xem\nViệc đặt, hủy hay gửi đi luôn chờ bạn bấm xác nhận, và chỉ bạn mới trả tiền.', 'I operate this site for you:\n• Find movies and showtimes, pick good seats, add snacks, place orders\n• Check orders, open or resend tickets, cancel, track refunds\n• Report a payment with no ticket, send requests to staff\n• Open pages, press buttons, fill fields, read the current page\nOrders, cancellations and requests always wait for your confirmation, and only you can pay.'), { chips: START }); }
@@ -431,6 +431,7 @@
       if (c.cmd === 'back') return run(done(''), [{ name: 'go_back', args: {} }]);
       if (c.cmd === 'read') return run({ kind: 'page' }, [{ name: 'read_page', args: {} }]);
       if (c.cmd === 'lang') return run(done(c.lang === 'en' ? 'The site is now in English.' : 'Web đã chuyển sang tiếng Việt.'), [{ name: 'set_language', args: { lang: c.lang } }]);
+      if (c.cmd === 'click' && /^(dang nhap|log ?in)$/.test(NLU.plainOf(c.label))) return openPage('login');
       if (c.cmd === 'click') return run(done(T('Mình bấm rồi.', 'Pressed.')), [{ name: 'click', args: { label: c.label } }]);
       if (c.cmd === 'fill') return run(done(T(`Mình đã điền "${c.value}".`, `Filled in "${c.value}".`)), [{ name: 'fill', args: { label: c.label, value: c.value } }]);
       if (c.page === 'movie') return null;

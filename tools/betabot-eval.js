@@ -82,7 +82,7 @@ const CASES = [
   ['có khuyến mãi gì không', { intent: 'offers' }], ['mã BETAVIP dùng được không', { voucher: 'BETAVIP' }], ['mã giảm giá', { intent: 'voucher', voucher: '' }],
   // Điều khiển trang
   ['mở trang bắp nước', { page: 'open:snacks' }], ['vào tài khoản', { page: 'open:account' }], ['chuyển sang trang giá vé', { page: 'open:prices' }], ['về trang chủ', { page: 'open:home' }], ['đăng nhập', { page: 'open:login' }],
-  ['bấm nút Trailer', { page: 'click:trailer' }], ['click vào Thuê rạp', { page: 'click:thue rap' }], ['điền 0901234567 vào ô số điện thoại', { page: 'fill:số điện thoại=0901234567' }],
+  ['bấm nút Trailer', { page: 'click:Trailer' }], ['click vào Thuê rạp', { page: 'click:Thuê rạp' }], ['điền 0901234567 vào ô số điện thoại', { page: 'fill:số điện thoại=0901234567' }],
   ['cuộn xuống', { page: 'scroll:down' }], ['lên đầu trang', { page: 'scroll:top' }], ['trang này có gì', { page: 'read' }], ['quay lại', { page: 'back' }], ['đổi sang tiếng Anh', { page: 'lang:en' }],
   // Trả lời ngắn
   ['ok', { yes: true }], ['đồng ý', { yes: true }], ['chốt luôn', { yes: true }], ['không', { no: true }], ['thôi khỏi', { no: true }], ['thôi không đặt nữa', { quit: true }], ['sao cũng được', { auto: true }], ['rẻ nhất', { cheap: true }],

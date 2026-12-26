@@ -269,7 +269,12 @@
     if (/\b(cuon|keo|luot)( trang| man hinh)?( di| giup)? (xuong|len)( cuoi| dau)?/.test(n) || /\b(vex|len|ve|toi|xuong) (dau|cuoi) trang\b/.test(n)) return { cmd: 'scroll', to: /cuoi trang|xuong cuoi/.test(n) ? 'bottom' : /dau trang|len dau/.test(n) ? 'top' : /xuong/.test(n) ? 'down' : 'up' };
     if (/^(quay lai|tro lai|back|lui lai|vex trang truoc|quay vex)( trang truoc| di)?$/.test(n)) return { cmd: 'back' };
     if (/\b(trang nay|man hinh nay)( .*)?(co gi|noi gi|la gi|lam gi|dung de|viet gi|the nao)|\bdoc (giup |ho )?(minh )?(trang|noi dung trang)|\btom tat trang|dang o (trang|daux|dau)/.test(n)) return { cmd: 'read' };
-    if ((m = /\b(?:bam|nhan|click|an|chon)(?: giup| ho| gium)?(?: minh)?(?: vao| vo)? (?:cai |cho )?(?:nut|muc|o|link|chu|tab) (.+)$/.exec(n)) || (m = /^(?:bam|click|nhan vao|an vao|bam vao)(?: giup| ho)?(?: vao)? (.+)$/.exec(n))) return { cmd: 'click', label: plain(m[1]).replace(/ (giup|di|minh|ho)( minh)?$/, '') };
+    if ((m = /\b(?:bam|nhan|click|an|chon)(?: giup| ho| gium)?(?: minh)?(?: vao| vo)? (?:cai |cho )?(?:nut|muc|o|link|chu|tab) (.+)$/.exec(n)) || (m = /^(?:bam|click|nhan vao|an vao|bam vao)(?: giup| ho)?(?: vao)? (.+)$/.exec(n))) {
+      const label = plain(m[1]).replace(/ (giup|di|minh|ho)( minh)?$/, ''), k = label.split(' ').length, w = String(text).trim().split(/\s+/);
+      // Giữ chữ gốc có dấu để hiện cho khách và khớp đúng nút
+      for (let i = w.length - k; i >= 0; i--) { const t = w.slice(i, i + k).join(' ').replace(/^["“']|["”'.!?]+$/g, ''); if (plainOf(t) === label) return { cmd: 'click', label: t }; }
+      return { cmd: 'click', label };
+    }
     const f = /(?:điền|nhập|gõ|ghi|dien|nhap)\s+["“']?(.+?)["”']?\s+(?:vào|vô|vao|vo)\s+(?:ô|o|mục|muc|chỗ|cho|phần|phan)?\s*(.+)$/i.exec(String(text).trim());
     if (f) return { cmd: 'fill', value: f[1].trim(), label: f[2].trim() };
     if ((m = /\b(mo|vao|den|toi|sang|chuyen den|chuyen sang|dua minh den|dua minh toi|dan minh den|xem|qua|vex|di den|di toi)( giup| ho| cho minh)?( trang| muc| phan)? (.+)$/.exec(n))) {
