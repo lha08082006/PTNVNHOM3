@@ -89,6 +89,7 @@
     .seat-view svg { display: block; width: 100%; }
     .sv-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--beta-ink); cursor: pointer; }
     .sv-open span { position: absolute; right: 8px; bottom: 8px; padding: 7px 14px; border-radius: var(--radius-full); background: var(--white); color: var(--beta-navy); font: 700 var(--fs-sm)/1.2 var(--font-main); }
+    @media (max-width: 1179px) { .sv-open span { right: 6px; bottom: 6px; padding: 4px 10px; font-size: var(--fs-xs); } }
     .sv-open:hover span { background: var(--beta-orange); color: var(--white); }
     .sv-open:focus-visible { outline-offset: -3px; }
     .sv-open[aria-busy="true"] { cursor: progress; }
@@ -141,9 +142,13 @@
     .seat-view figcaption { display: grid; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.45; }
     .seat-view b { color: var(--slate-900); }
     .seat-view small { color: var(--slate-600); font-size: var(--fs-xs); }
-    /* Ba cột trên máy tính: phim và suất, sơ đồ, góc nhìn cùng chú giải. Điện thoại: sơ đồ rồi tới phần còn lại, không khung */
+    /* Ba cột trên máy tính: phim và suất, sơ đồ kèm chú giải ngay bên dưới, góc nhìn cùng lưu ý. Điện thoại: sơ đồ rồi tới phần còn lại, không khung */
     .sv-empty { padding: 10px; }
-    .sv-empty svg { display: block; width: 100%; border-radius: var(--radius-sm); }
+    .sv-shot { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--beta-ink); }
+    .sv-shot svg { display: block; width: 100%; }
+    /* Ảnh chụp từ phòng 3D phủ lên hình vẽ khi dựng xong */
+    :is(.sv-open, .sv-shot) canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s; }
+    :is(.sv-open, .sv-shot) canvas.on { opacity: 1; }
     .sv-empty p { padding: 10px 8px 4px; font-size: var(--fs-sm); line-height: 1.5; }
     .sv-empty b { display: block; color: var(--slate-900); }
     .seat-view:not([hidden]) + .sv-empty { display: none; }
@@ -159,10 +164,8 @@
       .seat-mid { padding: 22px 20px 26px; border-radius: var(--radius-lg); }
       .seat-mid .seat-tools select { border-color: var(--slate-300); }
       .seat-side { display: grid; gap: 16px; }
-      .seat-legends { flex-direction: column; gap: 14px; margin: 0; padding: 18px; border-radius: var(--radius-md); background: var(--white); }
-      .seat-legend { display: grid; justify-content: stretch; gap: 9px; font-size: var(--fs-sm); }
-      .seat-legend + .seat-legend { padding-top: 14px; border-top: 1px solid var(--slate-200); }
-      .seat-legend em { margin-left: auto; }
+      .seat-legends { flex-direction: column; gap: 12px; margin: 18px 0 0; padding-top: 18px; border-top: 1px solid var(--slate-200); }
+      .seat-legend { gap: 10px 28px; font-size: var(--fs-sm); }
       .seat-legend li { gap: 10px; }
       .seat-legend .q { width: 26px !important; height: 22px; }
       .seat-side .seat-notes { margin: 0; }
@@ -232,20 +235,6 @@
         <div id="seat-rows"><p>Đang tải sơ đồ ghế…</p></div>
       </div>
     </div>
-    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
-    </div>
-
-    <div class="seat-side">
-    <!-- Góc nhìn mô phỏng từ ghế vừa chọn, tính từ vị trí hàng và cột (js/seats.js: drawView) -->
-    <figure class="seat-view" id="seat-view" hidden>
-      <button type="button" class="sv-open" id="sv-open" aria-label="Xem góc nhìn 3D" data-on-click="openView3D()"><svg viewBox="0 0 240 135" aria-hidden="true" id="sv-pic"></svg><span>Xem 3D</span></button>
-      <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
-    </figure>
-    <div class="card sv-empty">
-      <svg viewBox="0 0 240 118" aria-hidden="true"><rect width="240" height="118" rx="12" fill="var(--beta-ink)"/><path d="M48 24Q120 14 192 24V66Q120 58 48 66Z" fill="var(--beta-blue-line)"/><g fill="var(--beta-navy)"><rect x="30" y="88" width="40" height="44" rx="11"/><rect x="78" y="88" width="40" height="44" rx="11"/><rect x="170" y="88" width="40" height="44" rx="11"/></g><rect x="124" y="88" width="40" height="44" rx="11" fill="var(--beta-orange)"/></svg>
-      <p><b>Xem thử góc nhìn</b> Chọn một ghế để thấy màn hình từ đúng chỗ đó, rồi mở phòng chiếu 3D.</p>
-    </div>
-
     <!-- Chú giải: loại ghế kèm giá, rồi trạng thái -->
     <div class="seat-legends">
     <ul class="seat-legend" aria-label="Loại ghế và giá">
@@ -259,7 +248,19 @@
       <li><b class="q" style="background: repeating-linear-gradient(45deg, var(--seat-sold) 0 4px, var(--slate-400) 4px 7px);"></b> Có người giữ</li>
     </ul>
     </div>
+    <button type="button" class="btn" id="btn-zoom" data-on-click="toggleZoom()"><i class="ph-magnifying-glass" aria-hidden="true"></i> <span>Phóng to sơ đồ</span></button>
+    </div>
 
+    <div class="seat-side">
+    <!-- Góc nhìn mô phỏng từ ghế vừa chọn, tính từ vị trí hàng và cột (js/seats.js: drawView) -->
+    <figure class="seat-view" id="seat-view" hidden>
+      <button type="button" class="sv-open" id="sv-open" aria-label="Xem góc nhìn 3D" data-on-click="openView3D()"><svg viewBox="0 0 240 135" aria-hidden="true"></svg><canvas width="568" height="320" aria-hidden="true"></canvas><span>Xem 3D</span></button>
+      <figcaption><b id="sv-seat"></b><span id="sv-text"></span><small>Hình mô phỏng theo vị trí ghế</small></figcaption>
+    </figure>
+    <div class="card sv-empty">
+      <div class="sv-shot" id="sv-demo"><svg viewBox="0 0 240 135" aria-hidden="true"></svg><canvas width="568" height="320" aria-hidden="true"></canvas></div>
+      <p><b>Xem thử góc nhìn</b> Chọn một ghế để thấy màn hình từ đúng chỗ đó, rồi mở phòng chiếu 3D.</p>
+    </div>
 
     <div class="seat-notes">
       <p id="age-warn" role="note" hidden></p>

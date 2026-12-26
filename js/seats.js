@@ -41,7 +41,7 @@ function restoreSeats() {
     }
   });
   updateSummary();
-  if (selectedSeats.length) drawView(selectedSeats[0].id);
+  drawView(selectedSeats.length ? selectedSeats[0].id : '');
 }
 
 // Phóng to: ghế 44 px, kéo ngang để xem; đưa ghế đang chọn (hoặc giữa phòng) vào giữa khung
@@ -132,10 +132,38 @@ function viewText(room, at) {
     + (Math.abs(at.x) < 1 ? ', chính giữa' : (Math.abs(side) < 0.55 ? ', hơi lệch ' : ', lệch ') + (side < 0 ? 'trái' : 'phải'));
 }
 function drawView(id) {
-  const fig = document.getElementById('seat-view'), room = id && roomSpace(), at = room && room.seats.find(x => x.id === id);
+  const fig = document.getElementById('seat-view'), room = roomSpace(), at = id && room.seats.find(x => x.id === id);
   fig.hidden = !at;
   VIEW_ID = at ? id : '';
-  if (!at) return;
+  if (at) {
+    document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
+    document.getElementById('sv-text').textContent = viewText(room, at);
+    paintView(document.getElementById('sv-open'), room, at);
+    return;
+  }
+  // Chưa chọn ghế (chỉ máy tính có khung này): hình mẫu từ ghế giữa phòng, hơi lùi về sau
+  const box = document.getElementById('sv-demo'), mid = (room.rows.length - 1) * 0.65;
+  if (!box.offsetParent) return;
+  paintView(box, room, room.seats.reduce((a, x) => { const d = Math.abs(x.x) + Math.abs(x.ri - mid) * 2; return d < a.d ? { d, x } : a; }, { d: 1e9 }).x);
+}
+// Hình vẽ hiện ngay, ảnh chụp từ phòng 3D thay vào khi dựng xong. Máy không có WebGL hoặc bật tiết kiệm dữ liệu thì giữ hình vẽ
+let SHOT = 0;
+function paintView(box, room, at) {
+  const cv = box.querySelector('canvas'), no = ++SHOT, wait = window.requestIdleCallback || ((f) => setTimeout(f, 60));
+  box.querySelector('svg').innerHTML = sketch(room, at);
+  if (navigator.connection && navigator.connection.saveData) return;
+  wait(async () => {
+    try {
+      if (no !== SHOT) return;
+      await need3D();
+      if (no !== SHOT) return;
+      const ok = await window.seatShot3D({ ...scene3D(room), id: at.id, canvas: cv });
+      if (no === SHOT) cv.classList.toggle('on', ok);
+    } catch (e) { cv.classList.remove('on'); }
+  }, { timeout: 800 });
+}
+// Hình vẽ phòng chiếu: màn hình có ảnh phim, tường, trần, sàn thu về màn hình, các hàng ghế phía trước
+function sketch(room, at) {
   const last = Math.max(1, LAYOUT.rows.length - 1), deep = at.ri / last, S = room.screen;
   const side = at.x / (room.most / 2);           // -1 trái ngoài cùng, 0 giữa, 1 phải ngoài cùng
   const ex = at.x / S.w, ez = (at.z - S.z) / S.w, ey = (at.y + room.eye - S.y) / S.w, hh = S.h / S.w / 2;   // đơn vị: bề ngang màn hình
@@ -147,32 +175,47 @@ function drawView(id) {
   // Đưa màn hình vào giữa khung, mép trên cách khung một khoảng
   const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
   const mx = 120 - (Math.min(...xs) + Math.max(...xs)) / 2, my = 10 + deep * 12 - Math.min(...ys);
-  const pts = raw.map(([x, y]) => [x + mx, y + my]), quad = pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
-  const low = Math.max(pts[2][1], pts[3][1]);
-  let heads = '';
+  const p = raw.map(([x, y]) => [x + mx, y + my]), str = (list) => list.map(q => q.map(n => n.toFixed(1)).join(',')).join(' ');
+  const L = Math.min(p[0][0], p[3][0]), R = Math.max(p[1][0], p[2][0]), T = Math.min(p[0][1], p[1][1]), B = Math.max(p[2][1], p[3][1]);
+  const poly = (list, fill) => '<polygon points="' + str(list) + '" fill="' + fill + '"/>';
+  const art = ((SHOWTIME && SHOWTIME.movie) || {}).poster || '';
+  let rows = '';
   for (let r = 0; r < Math.min(3, at.ri); r++) {              // hàng ghế phía trước: càng gần càng to
-    const y = 112 + r * 12, w = 17 + r * 7;
-    for (let x = 120 - side * 14 - w * 9; x < 250; x += w * 1.25) heads += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="40" rx="' + (w * 0.3).toFixed(1) + '" fill="var(--beta-navy-dark)" stroke="var(--beta-ink)"/>';
+    const y = 110 + r * 11, w = 17 + r * 7;
+    for (let x = 120 - side * 14 - w * 9; x < 250; x += w * 1.25) rows += '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + w + '" height="40" rx="' + (w * 0.3).toFixed(1) + '" fill="url(#sk-s)" stroke="var(--beta-ink)"/>';
   }
-  document.getElementById('sv-pic').innerHTML = '<rect width="240" height="135" fill="var(--beta-ink)"/><ellipse cx="120" cy="' + (low + 14).toFixed(1) + '" rx="96" ry="12" fill="var(--beta-navy-dark)"/><polygon points="' + quad + '" fill="var(--beta-blue-line)" stroke="var(--white)" stroke-width="1.5" stroke-linejoin="round"/>' + heads;
-  document.getElementById('sv-seat').textContent = 'Góc nhìn từ ghế ' + id;
-  document.getElementById('sv-text').textContent = viewText(room, at);
+  return '<defs><linearGradient id="sk-s" x2="0" y2="1"><stop stop-color="var(--beta-navy)"/><stop offset=".6" stop-color="var(--beta-ink)"/></linearGradient>'
+    + '<radialGradient id="sk-g"><stop stop-color="var(--beta-blue-line)" stop-opacity=".5"/><stop offset="1" stop-color="var(--beta-blue-line)" stop-opacity="0"/></radialGradient>'
+    + '<clipPath id="sk-c"><polygon points="' + str(p) + '"/></clipPath></defs>'
+    + '<rect width="240" height="135" fill="var(--beta-ink)"/>'
+    + poly([[0, -6], p[0], p[3], [0, 150]], 'var(--beta-navy-dark)') + poly([[240, -6], p[1], p[2], [240, 150]], 'var(--beta-navy-dark)')
+    + '<ellipse cx="120" cy="' + ((T + B) / 2).toFixed(1) + '" rx="' + ((R - L) * 0.85).toFixed(1) + '" ry="' + (B - T + 10).toFixed(1) + '" fill="url(#sk-g)"/>'
+    + poly(p, 'var(--beta-navy)')
+    + (art ? '<image href="' + encodeURI(decodeURI(art)).replace(/"/g, '%22') + '" x="' + L.toFixed(1) + '" y="' + T.toFixed(1) + '" width="' + (R - L).toFixed(1) + '" height="' + (B - T).toFixed(1) + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#sk-c)"/>' : '')
+    + rows;
 }
 
-// Bấm vào hình góc nhìn: mở phòng chiếu 3D (js/seat-3d.js, chỉ tải khi cần)
+// Phòng chiếu 3D (js/seat-3d.js): chụp ảnh cho khung nhỏ và mở phòng để đi lại, chỉ tải khi cần
 let load3D = null;
+const need3D = () => load3D = load3D || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/seat-3d.js'; s.onload = ok; s.onerror = () => { s.remove(); load3D = null; no(new Error('net')); }; document.head.appendChild(s); });
+function scene3D(room) {
+  const mv = (SHOWTIME && SHOWTIME.movie) || {};
+  return {
+    key: String(SHOWTIME && SHOWTIME.id), room, poster: mv.poster || '', title: mv.title || 'Beta Cinemas',
+    stateOf: (x) => selectedSeats.some(s => s.id === x) ? 'mine' : seatFree(x) ? 'free' : 'taken'
+  };
+}
+// Bấm vào hình góc nhìn: mở phòng chiếu 3D
 async function openView3D() {
   const id = VIEW_ID, btn = document.getElementById('sv-open');
   if (!id) return;
   btn.setAttribute('aria-busy', 'true');
   try {
-    load3D = load3D || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/seat-3d.js'; s.onload = ok; s.onerror = () => { s.remove(); load3D = null; no(new Error('net')); }; document.head.appendChild(s); });
-    await load3D;
-    const mv = (SHOWTIME && SHOWTIME.movie) || {}, room = roomSpace(), KIND = { standard: 'Ghế thường', vip: 'Ghế VIP', sweetbox: 'Ghế đôi' };
+    await need3D();
+    const room = roomSpace(), KIND = { standard: 'Ghế thường', vip: 'Ghế VIP', sweetbox: 'Ghế đôi' };
     const has = (x) => selectedSeats.some(s => s.id === x);
     const ok = await window.openSeat3D({
-      id, room, poster: mv.poster || '', title: mv.title || 'Beta Cinemas',
-      stateOf: (x) => has(x) ? 'mine' : seatFree(x) ? 'free' : 'taken',
+      ...scene3D(room), id,
       info: (x) => ({ type: KIND[sType(x)], note: has(x) || seatFree(x) ? Pay.vnd(seatPrice(x)) : 'Đã có người', text: viewText(room, room.seats.find(s => s.id === x)) }),
       // Chọn hoặc bỏ ngay trong phòng 3D: đi đúng đường bấm ghế trên sơ đồ, trả về câu báo cho khách
       pick: (x) => {
@@ -181,7 +224,8 @@ async function openView3D() {
         seatEl(x).click();
         const more = document.getElementById('ap-msg').textContent;
         return (selectedSeats.length ? 'Đang chọn: ' + selectedSeats.map(s => s.id).join(', ') + '.' : 'Chưa chọn ghế nào.') + (has(x) && more ? ' ' + more : '');
-      }
+      },
+      closed: () => drawView(VIEW_ID)
     });
     if (!ok) alert('Thiết bị này không hiển thị được hình 3D.');
   } catch (e) { alert('Chưa tải được góc nhìn 3D. Kiểm tra kết nối mạng rồi thử lại.'); }
