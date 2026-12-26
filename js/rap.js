@@ -32,6 +32,7 @@
     const card = (c, withCity) => `<article class="rap-card">
         ${c.image ? `<a href="rap.html?id=${encodeURIComponent(c.id)}" tabindex="-1" aria-hidden="true">${photo(c)}</a>` : ''}
         <div class="rap-body">
+          ${c.image ? '' : '<span class="rap-pin" aria-hidden="true"><i class="ph-map-pin"></i></span>'}
           <h3><a href="rap.html?id=${encodeURIComponent(c.id)}">${esc(c.name)}</a></h3>
           ${withCity && c.city ? `<p class="rap-city">${esc(c.city)}</p>` : ''}
           ${dist && dist[c.id] != null ? `<span class="rap-dist">Cách bạn ~${dist[c.id].toFixed(1)} km</span>` : ''}
@@ -90,7 +91,7 @@
     let c = cinemas.find(x => x.id === cid), rooms = [];
     try { const r = await Pay.catalog('cinema', { id: cid }); c = r.cinema; rooms = r.rooms || []; } catch (e) { /* dùng dữ liệu danh sách */ }
     if (!c) {
-      $('rap-detail-view').innerHTML = '<div class="card-stack rap-404"><h1>Không tìm thấy rạp</h1><p>Rạp này không tồn tại hoặc đã tạm đóng.</p><p><a class="btn btn-primary" href="rap.html">Xem danh sách rạp</a></p></div>';
+      Pay.emptyPage('Không tìm thấy rạp', 'Rạp này không tồn tại hoặc đã tạm đóng.', '<a class="btn btn-primary" href="rap.html">Xem danh sách rạp</a>');
       return;
     }
     if (window.BetaRememberCinema) window.BetaRememberCinema(c.id);
@@ -145,7 +146,7 @@
               <a href="phim/${encodeURIComponent(m.key)}" tabindex="-1" aria-hidden="true"><img src="${esc(m.poster)}" alt="" loading="lazy" data-fallback="hide"></a>
               <div><h3><a href="phim/${encodeURIComponent(m.key)}">${esc(m.title)}</a></h3>
                 <p class="m rd-meta">${Pay.ageBadge(m.age)} ${[m.duration_min ? m.duration_min + ' phút' : '', ...new Set(arr.map(s => s.format))].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join(' · ')}</p></div>
-              <div class="slots rd-times">${Pay.slots(arr)}</div></div>`;
+              <div class="slots rd-times stack">${Pay.slots(arr)}</div></div>`;
       }).join('');
     };
     if (days.length) { drawDays(); drawShows(); } else if (!loadErr) $('rd-shows').innerHTML = '<p class="m">Rạp chưa có suất chiếu trong 7 ngày tới.</p>';

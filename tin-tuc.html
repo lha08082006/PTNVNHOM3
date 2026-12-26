@@ -20,6 +20,8 @@
     .page { min-height: 90vh; }
     #tt-tabs { margin-bottom: 18px; }
     #tt-tabs:empty { min-height: 36px; }
+    .tt-more { margin-top: 56px; }
+    .tt-more h2 { margin-bottom: 20px; font: 700 var(--fs-xl)/1.2 var(--font-display); }
     .tt-detail { max-width: 860px; margin: 32px auto 0; }
     .tt-detail > img { display: block; width: 100%; height: auto; aspect-ratio: 1702 / 621; object-fit: contain; border-radius: var(--radius-md); background: var(--slate-100); }
     .tt-detail > div { padding: 24px 0 0; }
@@ -77,6 +79,10 @@
       <div class="chip-row" id="tt-tabs" role="group" aria-label="Lọc loại bài"></div>
       <h2 class="sr-only">Danh sách bài</h2>
       <div class="post-grid" id="tt-grid" aria-live="polite"><div class="skel tt-skel"><span class="sr-only">Đang tải…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
+      <section class="tt-more" id="tt-more" aria-labelledby="tt-more-t" hidden>
+        <h2 id="tt-more-t">Phim đang chiếu</h2>
+        <div class="movie-grid"></div>
+      </section>
     </div>
     <article id="tt-detail-view" hidden></article>
   </main>

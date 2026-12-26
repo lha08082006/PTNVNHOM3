@@ -421,6 +421,12 @@ async function markTakenSeats() {
     title: mv.shortTitle || mv.title, age: mv.age, back, steps: [back],
     sub: [SHOWTIME.time + ' ' + SHOWTIME.date_label, SHOWTIME.cinema, SHOWTIME.room].filter(Boolean).join(' · ')
   });
+  document.getElementById('si-poster').src = mv.poster;
+  document.getElementById('si-title').textContent = mv.shortTitle || mv.title;
+  document.getElementById('si-facts').innerHTML = [['Giờ chiếu', SHOWTIME.time], ['Kết thúc', SHOWTIME.end_time], ['Ngày', SHOWTIME.date_label], ['Rạp', SHOWTIME.cinema], ['Phòng', String(SHOWTIME.room || '').replace(/^Phòng /, '')], ['Định dạng', SHOWTIME.format]]
+    .filter(([, v]) => v).map(([k, v]) => '<dt>' + k + '</dt><dd>' + String(v).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</dd>').join('');
+  document.getElementById('si-back').href = back;
+  document.getElementById('seat-info').hidden = false;
   PRICES = SHOWTIME.prices;
   if (SHOWTIME.layout) LAYOUT = SHOWTIME.layout;
   const pr = await Pay.pricing();

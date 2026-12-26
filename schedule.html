@@ -22,30 +22,39 @@
   <link rel="stylesheet" href="css/icons.css">
 
   <style>
-    /* Lịch chiếu: mảng xanh có tên trang và dải ngày như tờ lịch; mỗi phim một hàng rộng, cuống vé bên phải */
+    /* Lịch chiếu: mảng xanh có tên trang và dải ngày như tờ lịch; mỗi phim một thẻ bo tròn: poster lớn, giới thiệu ngắn, suất chiếu */
     .sch { min-height: 90vh; padding-bottom: 72px; }
+    .sch-head.page-band { clip-path: inset(-1px -100vmax 0); }
     .sch-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 32px 0 20px; }
     .sch-head h1 { padding: 0 0 8px; font: 700 var(--fs-3xl)/1.2 var(--font-display); }
     #sch-cinema { min-height: 1.6em; font-size: var(--fs-md); }
     .sch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     #near-msg:empty { display: none; }
-    .sch-days { position: sticky; top: 72px; z-index: 900; margin: 0; padding: 4px 0 20px; }
-    .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 22px 0 6px; }
+    .sch-days { position: sticky; top: 72px; z-index: 900; margin: -1px 0 0; padding: 4px 0 20px; }
+    .sch-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; min-height: 44px; margin: 24px 0 18px; }
     .sch-list { min-height: 60vh; }
-    .sch-none, .sch-list > p { padding: 56px 0; }
+    .sch-none, .sch-list > p { padding: 32px 0 56px; text-align: center; }
+    main:has(.sch-none) #sch-count { display: none; }
     .sch-none p { margin-bottom: 14px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
     #sch-count { order: 3; margin-left: auto; }
-    .sch-card { display: grid; grid-template-columns: 128px 300px minmax(0, 1fr); gap: 0 28px; padding: 24px 0; border-top: 1px solid var(--slate-200); }
-    .sch-card:first-child { border-top: 0; }
-    .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-sm); background: var(--slate-200); aspect-ratio: 400 / 600; }
+    /* Hai thẻ một hàng: ngày ít suất vẫn kín trang */
+    .sch-list:has(.sch-card) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-content: start; }
+    .sch-card { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 0 22px; padding: 16px; border-radius: var(--radius-lg); background: var(--tile); }
+    .sch-info { display: flex; min-width: 0; flex-direction: column; padding: 6px 4px 0 0; }
+    .sch-syn { display: -webkit-box; overflow: hidden; margin-top: 10px; font-size: var(--fs-sm); line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    @media (min-width: 641px) { .few .sch-syn { -webkit-line-clamp: 6; } }   /* ít suất: để giới thiệu dài hơn cho kín thẻ */
+    .sch-times { margin-top: auto; padding-top: 16px; }
+    .sch-times .slots { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+    .sch-times .slot { --stub: var(--white); }
+    .sch-poster { position: relative; align-self: start; overflow: hidden; border-radius: var(--radius-md); background: var(--slate-200); aspect-ratio: 400 / 600; }
     .sch-poster img { width: 100%; height: 100%; object-fit: cover; }
-    .sch-poster .badge { position: absolute; top: 0; left: 0; padding: 5px 8px; border-radius: 0 0 var(--radius-sm) 0; }
+    .sch-poster .badge { position: absolute; top: 12px; left: 12px; padding: 5px 10px; }
     .sch-card h2 { font: 700 var(--fs-lg)/1.3 var(--font-display); color: var(--slate-900); }
     .sch-card h2 a:hover { color: var(--beta-navy); }
     .sch-meta { margin-top: 8px; color: var(--slate-600); font-size: var(--fs-sm); line-height: 1.5; }
     .sch-times > .slots + .slot-kind { margin-top: 18px; }
-    .sch-note { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--slate-200); }
-    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-card { grid-template-columns: 110px minmax(0, 1fr); gap: 0 20px; } .sch-poster { grid-row: 1 / span 2; } .sch-card > div:nth-child(2) { margin-bottom: 14px; } }
+    .sch-note { margin-top: 20px; }
+    @media (max-width: 1100px) { .sch-days { top: 60px; } .sch-list:has(.sch-card) { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 640px) {
       .sch { padding-bottom: 40px; }
       .sch-head { padding: 18px 0 12px; }
@@ -55,11 +64,16 @@
       .sch-bar { margin-top: 14px; }
       #part-chips { gap: 6px; }
       #part-chips .chip { padding-right: 11px; padding-left: 11px; }
-      .sch-card { grid-template-columns: 76px minmax(0, 1fr); gap: 14px; padding: 20px 0; }
-      .sch-card > div:nth-child(2) { margin: 0; }
-      .sch-poster { grid-row: 1; }
+      .sch-card { grid-template-columns: 128px minmax(0, 1fr); gap: 14px; padding: 12px; }
+      .sch-list:has(.sch-card) { gap: 14px; }
+      .sch-info { display: contents; }
+      .sch-text { align-self: center; }
+      .sch-poster { border-radius: var(--radius-sm); }
+      .sch-poster .badge { top: 8px; left: 8px; }
+      .sch-syn { margin-top: 8px; line-height: 1.55; -webkit-line-clamp: 3; }
+      .sch-times { grid-column: 1 / -1; margin: 0; padding: 0 2px 4px; }
+      .sch-note { display: none; }
       .sch-card h2 { font-size: var(--fs-lg); }
-      .sch-times { grid-column: 1 / -1; }
     }
   </style>
   <script src="js/actions.js"></script>
@@ -115,7 +129,7 @@
       <div class="chip-row" id="fmt-chips" role="group" aria-label="Lọc theo định dạng"></div>
     </div>
     <div class="sch-list" id="sch-list"><div class="skel skel-rows" role="status"><span class="sr-only">Đang tải lịch chiếu…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div></div>
-    <p class="m sch-note">Giờ sau mũi tên (→) là giờ kết thúc dự kiến. Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
+    <p class="m sch-note">Suất chiếu có thể bắt đầu muộn 10–15 phút do quảng cáo và giới thiệu phim.</p>
   </main>
 
   <!-- CHÂN TRANG FOOTER CHÍNH THỨC -->
@@ -196,6 +210,7 @@
   <!-- Script chọn ngày & rạp tương tác & đồng bộ hóa suất chiếu -->
   <script src="catalog.js"></script>
   <script src="pay-client.js"></script>
+  <script src="js/trailer.js"></script>
   <script src="js/schedule.js"></script>
 
   <script src="site-chrome.js" defer></script>

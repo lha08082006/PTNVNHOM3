@@ -18,7 +18,7 @@ function showsOf(cinemaId) {
 
 // ===== Lịch hôm nay của rạp đang chọn: phim xếp hàng, giờ xếp cột; điện thoại xếp theo từng giờ. Chạm một suất là tới sơ đồ ghế =====
 const hourOf = (t) => { const [h, m] = String(t).split(':').map(Number); return h + m / 60 + (h < 5 ? 24 : 0); };   // suất sau nửa đêm thuộc đêm hôm trước
-const TL_MIN = 2.2;   // cuống vé ngắn nhất, tính theo giờ, để chữ trong cuống không bị cắt
+const TL_ROWS = 8;   // số phim hiện sẵn trên máy tính, còn lại nằm sau nút Xem cả ... phim
 let tlNo = 0;
 async function timeline() {
   const no = ++tlNo, c = HOME.cinema, box = hEl('timeline');
@@ -35,16 +35,18 @@ async function timeline() {
     box.innerHTML = `<p class="tl-none">${r ? 'Rạp này chưa có suất chiếu nào trong 7 ngày tới. Bạn chọn rạp khác ở đầu trang nhé.' : 'Chưa tải được giờ chiếu. Kiểm tra kết nối mạng rồi tải lại trang.'}</p>`;
     return;
   }
-  const shows = list.map((s) => { const a = hourOf(s.time); let b = s.end_time ? hourOf(s.end_time) : a + 2; if (b <= a) b += 24; return { s, a, b: Math.max(b, a + TL_MIN) }; }).sort((x, y) => x.a - y.a);
+  // Cuống vé ngắn nhất 88px để chữ không bị cắt: đổi ra giờ theo bề rộng của lịch
+  const span = (hourOf(list[list.length - 1].time) - hourOf(list[0].time)) + 3, min = 88 * span / Math.max(box.clientWidth - 276, 600);
+  const shows = list.map((s) => { const a = hourOf(s.time); let b = s.end_time ? hourOf(s.end_time) : a + 2; if (b <= a) b += 24; return { s, a, b: Math.max(b, a + min) }; }).sort((x, y) => x.a - y.a);
   const lo = Math.floor(shows[0].a), hi = Math.ceil(Math.max(...shows.map((x) => x.b))), h = hi - lo;
   const films = new Map();
   shows.forEach((x) => { const k = x.s.movie_key; if (!films.has(k)) films.set(k, []); films.get(k).push(x); });
-  const rows = [...films].map(([key, xs]) => {
+  const rows = [...films].map(([key, xs], i) => {
     const ends = [];   // hai phòng chiếu cùng phim gần giờ nhau thì cuống vé xếp hai tầng
     xs.forEach((x) => { let l = ends.findIndex((e) => e <= x.a); if (l < 0) l = ends.length; ends[l] = x.b; x.l = l; });
     const m = HOME.movies.find((f) => f.key === key) || xs[0].s.movie || {}, price = Math.min(...xs.map((x) => (x.s.prices && x.s.prices.standard) || Infinity));
-    return `<div class="tl-row"><a class="tl-film" href="phim/${encodeURIComponent(key)}"><img src="${hEsc(m.poster)}" alt="" width="44" height="64" loading="lazy"><b>${hEsc(m.title)}</b><small>${isFinite(price) ? `<span>từ ${Pay.vnd(price)}</span>` : ''}</small></a>
-      <div class="tl-lane" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
+    return `<div class="tl-row"${i >= TL_ROWS && films.size > TL_ROWS + 1 ? ' hidden' : ''}><a class="tl-film" href="phim/${encodeURIComponent(key)}"><img src="${hEsc(m.poster)}" alt="" width="44" height="64" loading="lazy"><b>${hEsc(m.title)}</b><small>${isFinite(price) ? `<span>từ ${Pay.vnd(price)}</span>` : ''}</small></a>
+      <div class="tl-lane stack" style="--n:${ends.length}">${xs.map((x) => Pay.slot(x.s).replace('<a ', `<a style="--x:${((x.a - lo) / h).toFixed(4)};--w:${((x.b - x.a) / h).toFixed(4)};--l:${x.l}" `)).join('')}</div></div>`;
   }).join('');
   const nowD = new Date(Date.now() + 7 * 3600e3), now = nowD.getUTCHours() + nowD.getUTCMinutes() / 60;
   const isNow = day === r.today && now >= lo && now <= hi;
@@ -59,8 +61,14 @@ async function timeline() {
     const m = HOME.movies.find((f) => f.key === s.movie_key) || s.movie || {}, low = s.seats_free <= 10;
     return `<li><a href="seats.html?showtime=${encodeURIComponent(s.id)}"><img src="${hEsc(m.poster)}" alt="" width="40" height="58" loading="lazy"><b>${hEsc(m.title)}</b><small${low ? ' class="low"' : ''}><span>${hEsc(s.time)}${s.end_time ? ' → ' + hEsc(s.end_time) : ''}</span>, <span>${low ? 'chỉ còn' : 'còn'} ${s.seats_free} ghế</span></small></a></li>`;
   }).join('')}</ul></li>`; }).join('');
-  box.innerHTML = `<div class="tl-board" style="--h:${h}"><div class="tl-hours" aria-hidden="true"><i></i><div>${hours}</div></div>${rows}${line}</div>
+  box.innerHTML = `<div class="tl-board" style="--h:${h}"><div class="tl-hours" aria-hidden="true"><i></i><div>${hours}</div></div>${rows}${line}</div>${/tl-row" hidden/.test(rows) ? `<button type="button" class="btn tl-all" data-on-click="moreFilms()">Xem cả ${films.size} phim hôm nay</button>` : ''}
     <div class="tl-list"><ul>${phone}</ul>${n > 6 && /hidden/.test(phone) ? `<button type="button" class="btn tl-more" data-on-click="moreShows()">Xem cả ${n} suất</button>` : ''}</div>`;
+}
+function moreFilms() {
+  const rest = [...document.querySelectorAll('#timeline .tl-row[hidden]')];
+  rest.forEach((x) => { x.hidden = false; });
+  document.querySelector('.tl-all').hidden = true;
+  rest[0].querySelector('a').focus({ preventScroll: true });
 }
 function moreShows() {
   document.querySelectorAll('#timeline .tl-hour[hidden]').forEach((x) => { x.hidden = false; });
@@ -108,6 +116,7 @@ const homeCards = () => [...document.querySelectorAll('#movie-grid .movie-card')
 
 function switchMovieTab(tab) {
   HOME.tab = tab;
+  HOME.all = false;
   document.querySelectorAll('.movie-tab-btn').forEach((b) => {
     const on = b.id === 'tab-' + tab;
     b.classList.toggle('active', on);
@@ -116,11 +125,12 @@ function switchMovieTab(tab) {
   drawMovies();
 }
 function drawMovies() {
-  let shown = 0;
-  homeCards().forEach((c) => {
-    c.hidden = !(inTab(c, HOME.tab) && hasGenre(c, HOME.genre));
-    if (!c.hidden) shown++;
-  });
+  // Hiện sẵn hai hàng (điện thoại bốn hàng), phần còn lại sau nút Xem cả ... phim; chỉ dư một hàng lẻ dưới nửa thì vẫn gập
+  const cols = getComputedStyle(hEl('movie-grid')).gridTemplateColumns.split(' ').length, first = cols * (cols < 3 ? 4 : 2);
+  const fit = homeCards().filter((c) => inTab(c, HOME.tab) && hasGenre(c, HOME.genre)), shown = fit.length, cut = !HOME.all && shown > first;
+  homeCards().forEach((c) => { const i = fit.indexOf(c); c.hidden = i < 0 || (cut && i >= first); });
+  hEl('mv-all').hidden = !cut;
+  hEl('mv-all').textContent = `Xem cả ${shown} phim`;
   hEl('mv-count').textContent = shown + ' phim';
   hEl('genre-now').textContent = HOME.genre || 'Thể loại';
   hEl('genre-btn').classList.toggle('on', !!HOME.genre);
@@ -145,6 +155,14 @@ function drawGenres() {
     `<button type="button" class="chip" aria-pressed="${HOME.genre === g}" data-genre="${hEsc(g)}" data-on-click="pickGenre(this.dataset.genre)"><span>${hEsc(label)}</span><small>${n}</small></button>`).join('');
   hEl('mv-filter').hidden = list.length < 2 && !HOME.genre;
 }
+function allMovies() {
+  const next = homeCards().find((c, i, a) => i && !a[i - 1].hidden && c.hidden && inTab(c, HOME.tab) && hasGenre(c, HOME.genre));
+  HOME.all = true;
+  drawMovies();
+  if (next) next.querySelector('a').focus({ preventScroll: true });
+}
+let mvWide = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== mvWide) { mvWide = innerWidth; drawMovies(); } });
 function pickGenre(g) {
   HOME.genre = g;
   toggleGenre(false);

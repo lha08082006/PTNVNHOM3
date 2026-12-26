@@ -16,33 +16,31 @@
   <link rel="stylesheet" href="css/prototype-theme.css">
   <link rel="stylesheet" href="css/icons.css">
   <style>
-    .gv-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-bottom: 40px; }
+    .gv-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     /* Giữ chỗ trước khi có dữ liệu (tránh đẩy các mục bên dưới) */
     .gv-cards:empty { min-height: 150px; }
     .gv-loading { height: 250px; vertical-align: top; }
-    .gv-seat { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 0; padding: 4px 28px; border: 0; }
-    .gv-seat:first-child { padding-left: 0; }
-    .gv-seat + .gv-seat { border-left: 1px solid var(--slate-200); }
+    .gv-seat { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin: 0; }
+    .gv-cards .gv-seat { margin: 0; background: var(--beta-blue-soft); }
     .gv-seat h2 { margin: 0; font: 700 var(--fs-md)/1.3 var(--font-main); }
     .gv-seat .sw { width: 22px; height: 20px; border-radius: var(--radius-seat); }
     .gv-seat .p { grid-column: 1 / -1; color: var(--beta-navy); font: 700 var(--fs-2xl)/1.2 var(--font-display); }
     .gv-seat .m { grid-column: 1 / -1; }
-    .gv-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 40px; }
+    .gv-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px 16px; }
     .gv-item { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--slate-200); color: var(--slate-900); font-size: var(--fs-sm); text-decoration: none; }
     .gv-item .m { grid-column: 1 / -1; }
-    .gv-item.has-img { grid-template-columns: 64px minmax(0, 1fr) auto; align-content: center; }
-    .gv-item img { width: 64px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; }
+    .gv-item.has-img { padding: 10px 16px 10px 10px; border: 0; border-radius: var(--radius-sm); background: var(--white); grid-template-columns: 76px minmax(0, 1fr) auto; align-content: center; }
+    .gv-item img { width: 76px; height: 62px; border-radius: var(--radius-xs); object-fit: cover; }
     .gv-item > span { color: var(--beta-navy); font: 700 var(--fs-md)/1.4 var(--font-display); white-space: nowrap; }
     a.gv-item:hover { border-color: var(--beta-navy); color: var(--beta-navy); }
     .gv-notes { margin: 6px 0 14px; padding-left: 20px; color: var(--slate-700); font-size: var(--fs-sm); line-height: 1.8; }
     .gv-cta { display: flex; flex-wrap: wrap; gap: 12px; }
     @media (max-width: 640px) {
-      .gv-cards { grid-template-columns: minmax(0, 1fr); gap: 0; margin-bottom: 24px; }
+      .gv-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
       .gv-cards:empty { min-height: 250px; }
-      .gv-seat { grid-template-columns: auto minmax(0, 1fr) auto; padding: 14px 0; }
-      .gv-seat + .gv-seat { border-top: 1px solid var(--slate-200); border-left: 0; }
+      .gv-seat { grid-template-columns: auto minmax(0, 1fr) auto; padding: 14px 16px; }
       .gv-seat .p { grid-column: auto; font-size: var(--fs-xl); }
-      .gv-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .gv-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       /* Rạp: tên và nút lịch chiếu một hàng, ba mức giá hàng dưới */
       #gv-cinemas td:first-child:not([colspan]) { grid-column: span 4; }
       #gv-cinemas td:last-child:not([colspan]) { grid-column: span 2; grid-row: 1; grid-column-start: 5; text-align: right; white-space: nowrap; }

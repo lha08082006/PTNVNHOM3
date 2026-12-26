@@ -15,17 +15,17 @@
   <style>
     /* Khung chat là phần chính; việc hay cần nằm bên phải (điện thoại: bên dưới) */
     .betabot-page { padding-top: 20px; padding-bottom: 32px; }
-    .betabot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+    .betabot-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
     .betabot-sidebar .panel > h2 { font-size: var(--fs-md); }
-    .bot-quick-action-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--slate-200); background: var(--white); color: var(--slate-900); font: 600 var(--fs-sm)/1.4 var(--font-main); text-align: left; cursor: pointer; }
-    .bot-quick-action-btn:hover { border-color: var(--beta-navy); color: var(--beta-navy); }
+    .bot-quick-action-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 8px; padding: 12px 14px; border: 0; border-radius: var(--radius-sm); background: var(--white); color: var(--slate-900); font: 600 var(--fs-sm)/1.4 var(--font-main); text-align: left; cursor: pointer; }
+    .bot-quick-action-btn:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
     .bot-quick-action-btn i { color: var(--beta-navy); font-size: var(--fs-lg); }
 
     /* Chat Application Card */
     .chat-card {
-      background: white;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      border-radius: var(--radius-lg);
+      border: 1px solid transparent;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -85,7 +85,7 @@
 
     /* Chat Header */
     .chat-header {
-      background: white;
+      background: transparent;
       border-bottom: 1px solid var(--slate-200);
       padding: 14px 22px;
       display: flex;
@@ -152,7 +152,7 @@
     .bot-bubble {
       background: var(--beta-blue-soft);
       border: 1px solid transparent;
-      border-radius: var(--radius-md) var(--radius-md) var(--radius-md) 4px;
+      border-radius: var(--radius-md) var(--radius-md) var(--radius-md) var(--radius-xs);
       padding: 14px 18px;
       color: var(--slate-900);
       font-size: var(--fs-sm);
@@ -163,7 +163,7 @@
     .user-bubble {
       background: var(--beta-navy);
       color: white;
-      border-radius: var(--radius-md) var(--radius-md) 4px var(--radius-md);
+      border-radius: var(--radius-md) var(--radius-md) var(--radius-xs) var(--radius-md);
       padding: 12px 18px;
       font-size: var(--fs-sm);
       line-height: 1.5;
@@ -182,7 +182,7 @@
       background: white;
       border: 1.5px solid var(--slate-300);
       padding: 8px 14px;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-full);
       font-size: var(--fs-sm);
       font-weight: 600;
       color: var(--beta-navy);
@@ -247,7 +247,7 @@
 
     /* Input Bar */
     .chat-input-bar {
-      background: white;
+      background: transparent;
       border-top: 1px solid var(--slate-200);
       padding: 14px 20px;
       display: flex;
@@ -258,13 +258,13 @@
     .chat-input-field {
       flex: 1;
       height: 46px;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-full);
       border: 1px solid var(--slate-300);
       padding: 0 16px;
       font-size: var(--fs-sm);
       outline: none;
       font-family: inherit;
-      background: var(--slate-50);
+      background: var(--white);
     }
 
     .chat-input-field:focus {
@@ -278,7 +278,7 @@
       background: var(--beta-orange);
       color: white;
       border: none;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-full);
       font-size: var(--fs-sm);
       font-weight: 700;
       cursor: pointer;

@@ -137,7 +137,7 @@
     list.forEach((s) => (byFormat[s.format || ''] = byFormat[s.format || ''] || []).push(s));
     $('md-slots').innerHTML = Object.keys(byFormat).map((f) => {
       const p = byFormat[f].map((s) => s.prices && s.prices.standard).filter(Boolean);
-      return '<h3 class="slot-kind">' + esc(f) + (p.length ? ' <span>· vé từ ' + Pay.vnd(Math.min(...p)) + '</span>' : '') + '</h3><div class="slots">' + Pay.slots(byFormat[f]) + '</div>';
+      return '<h3 class="slot-kind">' + esc(f) + (p.length ? ' <span>· vé từ ' + Pay.vnd(Math.min(...p)) + '</span>' : '') + '</h3><div class="slots stack m-stack">' + Pay.slots(byFormat[f]) + '</div>';
     }).join('');
   };
   const renderDays = () => {
@@ -152,9 +152,7 @@
     const movies = mv.movies || [];
     const m = movies.find((x) => x.key === key) || (!key && movies[0]);
     if (!m) {
-      $('md-title').textContent = 'Không tìm thấy phim';
-      $('md-card').classList.add('none');
-      $('md-slots').innerHTML = '<p class="m">Phim không tồn tại hoặc đã ngừng chiếu. <a href="schedule.html">Xem lịch chiếu các phim khác</a>.</p>';
+      Pay.emptyPage('Không tìm thấy phim', 'Phim không tồn tại hoặc đã ngừng chiếu.', '<a class="btn btn-primary" href="schedule.html">Xem lịch chiếu</a>');
       return;
     }
     key = m.key;
@@ -176,7 +174,7 @@
     $('md-cinema').onchange = renderDays;
     renderDays();
   } catch (e) {
-    if ($('md-title').textContent === 'Đang tải phim…') { $('md-title').textContent = 'Không tải được thông tin phim'; $('md-card').classList.add('none'); }
+    if ($('md-title').textContent === 'Đang tải phim…') return Pay.emptyPage('Không tải được thông tin phim', 'Không kết nối được máy chủ.', '<button type="button" class="btn btn-primary" data-on-click="location.reload()">Thử lại</button>');
     $('md-slots').innerHTML = '<p class="m">Không kết nối được máy chủ. <button type="button" class="btn btn-outline btn-sm" data-on-click="location.reload()">Thử lại</button></p>';
   }
 })();

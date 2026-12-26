@@ -49,7 +49,7 @@ const Pay = {
     return dates;
   },
 
-  vnd: (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + ' đ',
+  vnd: (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + '\u00a0đ',
 
   // Phát hiện endpoint API khả dụng:
   // Nếu đang mở trên Live Server (port 5500, 5501...) hoặc file://
@@ -319,6 +319,15 @@ const Pay = {
     el.className = Pay.ageClass(age);
   },
   // Thẻ phim dùng chung (trang chủ, gợi ý ở trang phim). stat: điểm và thứ hạng từ catalog?action=movie_stats
+  // Hàng phim đang chiếu ở cuối các trang ít nội dung (Tài khoản, Tin mới). host: phần tử có [hidden], chứa .movie-grid
+  async filmStrip(host, n = 5) {
+    try {
+      const { movies } = await this.catalog("movies");
+      const pick = movies.filter((m) => m.status === "NOW").slice(0, n);
+      host.querySelector(".movie-grid").innerHTML = pick.map((m) => this.movieCard(m)).join("");
+      host.hidden = !pick.length;
+    } catch (e) { /* không tải được thì thôi, phần này chỉ là gợi ý */ }
+  },
   movieCard(m, { stat, tab } = {}) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const soon = m.status === "SOON";
@@ -349,23 +358,17 @@ const Pay = {
   // Buổi chiếu theo giờ bắt đầu, dùng cho hàng lọc của trang Lịch chiếu
   partOfDay(time) { const h = Number(String(time).slice(0, 2)); return h < 5 || h >= 18 ? "Tối" : h < 12 ? "Sáng" : "Chiều"; },
   // Ô suất chiếu dùng chung (lịch chiếu, trang phim, trang rạp): giờ bắt đầu, giờ kết thúc dự kiến, số ghế trống
-  // Giá trong một nhóm khác nhau (suất sớm, giờ vàng) thì ghi giá trên từng ô: Pay.slots(danh sách)
-  // pick = true: ô là nút bấm, chưa rời trang (bước Chọn suất). Trang tự khai báo hàm pickShowtime(mã suất)
-  pickSlot(id) { window.pickShowtime(id); },
-  slots(list, pick) {
-    const p = new Set(list.map((s) => s.prices && s.prices.standard).filter(Boolean));
-    return list.map((s) => Pay.slot(s, pick ? true : p.size > 1, pick)).join("");
-  },
-  slot(st, showPrice, pick) {
+  // Ô không ghi giá (lha yêu cầu 25/12/2026): đầu nhóm đã có "vé từ ...", giá từng loại ghế xem ở bước Ghế
+  slots(list) { return list.map((s) => Pay.slot(s)).join(""); },
+  slot(st) {
     const e = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    const time = `<b>${e(st.time)}</b>${st.end_time ? `<small>→ ${e(st.end_time)}</small>` : ""}`;
+    const time = `<b>${e(st.time)}</b>`;
     if (st.seats_free <= 0) return `<span class="slot off">${time}<span>Hết vé</span></span>`;
     const low = st.seats_free <= 10;
-    const tip = [st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
+    const tip = [st.end_time ? "Kết thúc " + st.end_time : "", st.room, st.prices && st.prices.standard ? "vé từ " + Pay.vnd(st.prices.standard) : ""].filter(Boolean).join(" · ");
     const cls = `class="slot${low ? " low" : ""}" title="${e(tip)}"`;
-    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>${showPrice === true && st.prices && st.prices.standard ? `<em>${Pay.vnd(st.prices.standard)}</em>` : ""}`;
-    return pick ? `<button type="button" ${cls} data-id="${e(st.id)}" aria-pressed="false" data-on-click="Pay.pickSlot('${e(st.id)}')">${body}</button>`
-      : `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
+    const body = `${time}<span>${low ? "Sắp hết · " + st.seats_free : "Còn " + st.seats_free + " ghế"}</span>`;
+    return `<a ${cls} href="seats.html?showtime=${encodeURIComponent(st.id)}">${body}</a>`;
   },
   // Thẻ món bắp nước dùng chung (bước Bắp nước, trang Bắp nước). Trang tự khai báo hàm updateQty(mã, +1 / -1)
   comboQty(k, step) { window.updateQty(k, step); },
@@ -388,12 +391,13 @@ const Pay = {
     </section>`;
   },
   // Dải chọn ngày dùng chung. days: mảng 'YYYY-MM-DD'; onPick nhận ngày khách chọn
-  dayStrip(el, days, current, today, onPick) {
+  // note(ngày): dòng nhỏ dưới số ngày, ví dụ "6 suất"
+  dayStrip(el, days, current, today, onPick, note) {
     const DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
     const focused = el.contains(document.activeElement);
     el.innerHTML = days.map((date) => {
       const [, m, d] = date.split("-");
-      return `<button type="button" class="day-btn" aria-pressed="${date === current}" data-d="${date}"><span>${date === today ? "Hôm nay" : DOW[new Date(date + "T00:00:00Z").getUTCDay()]}</span><b>${d}/${m}</b></button>`;
+      return `<button type="button" class="day-btn" aria-pressed="${date === current}" data-d="${date}"><span>${date === today ? "Hôm nay" : DOW[new Date(date + "T00:00:00Z").getUTCDay()]}</span><b>${d}/${m}</b>${note ? `<small>${note(date)}</small>` : ""}</button>`;
     }).join("");
     el.querySelectorAll("button").forEach((b) => { b.onclick = () => onPick(b.dataset.d); });
     const on = el.querySelector('[aria-pressed="true"]');
@@ -573,8 +577,17 @@ const Pay = {
     el.dataset.code = o.code;
     el.hidden = false;
   },
+  // Cả trang không có nội dung để hiện (phim, rạp không tồn tại): lời báo, nút đi tiếp và hàng phim đang chiếu
+  emptyPage(title, text, actions) {
+    const main = document.querySelector("main");
+    main.classList.remove("container");
+    main.innerHTML = '<div class="container empty-page"><h1>' + title + '</h1><p>' + text + '</p><p class="empty-act">' + actions + '</p></div>' +
+      '<section class="container empty-films" hidden><div class="sec-head"><h2>Phim đang chiếu</h2></div><div class="movie-grid"></div></section>';
+    Pay.filmStrip(document.querySelector(".empty-films"), 5);
+  },
   // Trang mở từ một đơn cụ thể mà đường dẫn thiếu mã đơn: mời tra cứu, không hiện số liệu mẫu
   missingOrder(title = "Thiếu mã đơn hàng", text = "Trang này mở từ một đơn hàng cụ thể. Nhập mã đơn (BC…) để tra cứu, hoặc xem lịch sử đặt vé trong tài khoản.") {
+    document.querySelectorAll(".flow-clock").forEach((el) => el.remove());
     document.querySelector("main").innerHTML = '<section class="card card-stack" style="max-width: 520px; margin: 24px auto; text-align: center;"><h2>' + title + '</h2><p class="m">' + text + '</p>' +
       '<p style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;"><a class="btn btn-primary" href="order.html">Tra cứu đơn hàng</a><a class="btn btn-outline" href="account.html">Tài khoản của tôi</a></p></section>';
   }

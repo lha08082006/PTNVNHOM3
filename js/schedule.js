@@ -114,7 +114,7 @@ function drawShowtimes() {
   if (!keys.length) {
     count.textContent = '';
     list.innerHTML = SHOWS.length ? '<div class="sch-none"><p>Không còn suất nào hợp với bộ lọc.</p><button type="button" class="btn" data-on-click="clearFilters()">Xem cả ngày</button></div>'
-      : '<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn" data-on-click="nextDay()">Xem ngày kế tiếp</button></div>';
+      : `<div class="sch-none"><p>Rạp không còn suất chiếu trong ngày này.</p><button type="button" class="btn" data-on-click="nextDay()">${currentDate < addDays(today, DAYS - 1) ? 'Xem ngày kế tiếp' : 'Về lịch hôm nay'}</button></div>`;
     return;
   }
   count.innerHTML = `<span>${keys.length} phim</span> · <span>${shows.length} suất chiếu</span>`;
@@ -122,21 +122,21 @@ function drawShowtimes() {
     const sts = byMovie[k], m = sts[0].movie, detail = 'phim/' + encodeURIComponent(k);
     const byFormat = {};
     sts.forEach(st => { (byFormat[st.format] = byFormat[st.format] || []).push(st); });
-    return `<article class="sch-card">
-      <a class="sch-poster" href="${detail}" tabindex="-1" aria-hidden="true"><img ${i < 4 ? '' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="" width="400" height="633" data-fallback="images/400x633-145627-230926-40.jpg">${Pay.ageBadge(m.age)}</a>
-      <div><h2><a href="${detail}">${esc(m.title)}</a></h2>
-        <p class="sch-meta">${m.meta ? `<span>${esc(m.meta.split('·')[0].trim())}</span>` : ''}${m.duration_min ? ` · <span>${m.duration_min} phút</span>` : ''}</p></div>
+    return `<article class="sch-card${sts.length < 3 ? ' few' : ''}">
+      <div class="sch-poster"><a href="${detail}" tabindex="-1" aria-hidden="true"><img ${i < 4 ? '' : 'loading="lazy"'} decoding="async" src="${esc(m.poster)}" alt="" width="400" height="633" data-fallback="images/400x633-145627-230926-40.jpg"></a>${Pay.ageBadge(m.age)}${m.trailer ? `<button type="button" class="ma-trailer" data-trailer="${esc(m.trailer)}" data-title="${esc(m.title)}" aria-label="Xem trailer ${esc(m.title)}" title="Xem trailer"><i class="ph-play" aria-hidden="true"></i></button>` : ''}</div>
+      <div class="sch-info"><div class="sch-text"><h2><a href="${detail}">${esc(m.title)}</a></h2>
+        <p class="sch-meta">${m.meta ? `<span>${esc(m.meta.split('·')[0].trim())}</span>` : ''}${m.duration_min ? ` · <span>${m.duration_min} phút</span>` : ''}</p>
+        ${m.synopsis ? `<p class="sch-syn">${esc(m.synopsis)}</p>` : ''}</div>
       <div class="sch-times">${Object.entries(byFormat).map(([fmt, x]) => {
         const p = x.map(s => s.prices && s.prices.standard).filter(Boolean);
-        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots">${Pay.slots(x)}</div>`;
-      }).join('')}</div>
+        return `<h3 class="slot-kind">${esc(fmt)}${p.length ? ` <span>· vé từ ${Pay.vnd(Math.min(...p))}</span>` : ''}</h3><div class="slots stack m-stack">${Pay.slots(x)}</div>`;
+      }).join('')}</div></div>
     </article>`;
   }).join('');
 }
 function clearFilters() { fmtFilter = ''; setPart(''); }
 function nextDay() {
-  const d = addDays(currentDate, 1);
-  if (d > addDays(today, DAYS - 1)) return;
+  const d = currentDate < addDays(today, DAYS - 1) ? addDays(currentDate, 1) : today;
   currentDate = d; renderDateBar(); loadShowtimes();
 }
 

@@ -19,7 +19,7 @@
     /* Thẻ thành viên: cả mảng xanh đầu trang là tấm thẻ, tên và ba con số viết kiểu biển hiệu */
     .member-virtual-card { padding-top: 28px; }
     .member-card-head { display: flex; align-items: center; gap: 12px; }
-    .card-rank-badge { padding: 5px 12px; border-radius: var(--radius-sm); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+    .card-rank-badge { padding: 5px 14px; border-radius: var(--radius-full); background: var(--beta-gold); color: var(--slate-900); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
     .member-card-id { font-size: var(--fs-sm); }
     .member-card-id span { letter-spacing: 1px; }
     .member-card-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; flex-wrap: wrap; margin-top: 12px; }
@@ -31,14 +31,16 @@
     #member-spend { color: var(--beta-gold); }
 
     /* Menu bên trái và khung nội dung */
-    .account-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; margin: 0 0 72px; }
-    .account-sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; }
-    .account-nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--slate-200); background: none; color: var(--slate-700); font: 700 var(--fs-sm)/1.35 var(--font-main); text-align: left; text-decoration: none; cursor: pointer; }
+    .account-layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: 36px; align-items: start; margin: 0 0 72px; }
+    .account-sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius-md); background: var(--tile); }
+    .account-nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--slate-700); font: 700 var(--fs-sm)/1.35 var(--font-main); text-align: left; text-decoration: none; cursor: pointer; }
     .account-nav-btn i { font-size: var(--fs-lg); }
     .account-nav-btn:hover { background: var(--beta-blue-soft); color: var(--beta-navy); }
-    .account-nav-btn.active { border-color: var(--beta-navy); border-radius: var(--radius-sm); background: var(--beta-navy); color: var(--white); }
+    .account-nav-btn.active { background: var(--beta-navy); color: var(--white); }
     .acc-h { margin: 0 0 16px; color: var(--slate-900); font: 700 var(--fs-xl)/1.2 var(--font-display); }
-    .acc-box + .acc-box { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--slate-200); }
+    .acc-box + .acc-box { margin-top: 20px; }
+    .acc-more { margin-top: 44px; }
+    .acc-more .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
     /* Đơn hàng: hàng lọc, thẻ đơn */
     .orders-filter-container { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
@@ -46,8 +48,8 @@
     .filter-search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--slate-600); pointer-events: none; }
     .filter-search-box .form-input { padding-left: 38px; }
     .filter-tab-count { margin-left: 4px; opacity: 0.8; }
-    .order-history-item { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 20px; padding: 20px 0; border-top: 1px solid var(--slate-200); }
-    .order-item-poster { grid-row: span 2; width: 92px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-100); }
+    .order-history-item { position: relative; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 22px; margin-bottom: 14px; padding: 18px 22px 18px 18px; border-radius: var(--radius-md); background: var(--tile); }
+    .order-item-poster { grid-row: span 2; width: 116px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); object-fit: cover; background: var(--slate-100); }
     .oi-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-content: start; }
     .oi-main > * { grid-column: 1; }
     /* Giờ chiếu là thứ khách tìm trước tiên trong danh sách vé */
@@ -71,7 +73,8 @@
     @media (max-width: 900px) {
       .account-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 40px; }
       /* Menu thành các ô có biểu tượng: thấy hết mục trong hai hàng, không phải cuộn */
-      .account-sidebar { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+      .account-sidebar { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; background: none; }
+      .acc-more .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .account-nav-btn { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 72px; padding: 10px 4px 8px; border: 0; border-radius: var(--radius-sm); background: var(--beta-blue-soft); font-size: var(--fs-xs); text-align: center; }
       .account-nav-btn i { font-size: var(--fs-xl); }
     }
@@ -83,12 +86,13 @@
       .member-stats dt { font-size: var(--fs-xs); }
       .member-stats dd { font-size: var(--fs-lg); }
       .filter-search-box { flex: 1 1 100%; }
-      .order-history-item { grid-template-columns: 76px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; }
+      .order-history-item { grid-template-columns: 84px minmax(0, 1fr); gap: 4px 14px; padding: 14px; }
+      .acc-more .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .oi-main { display: block; }
       .order-history-item h3 { font-size: var(--fs-md); }
       .oi-when { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
       .oi-when b { font-size: var(--fs-lg); }
-      .order-item-poster { grid-row: auto; width: 76px; }
+      .order-item-poster { grid-row: auto; width: 84px; }
       .oi-acts { grid-column: 1 / -1; width: 100%; }
       .oi-acts .btn { flex: 1 1 auto; }
     }
@@ -227,15 +231,20 @@
             <a class="btn btn-primary" id="orders-empty-book" href="home.html" hidden>Chọn phim</a>
           </div>
         </div>
+        <!-- Ít đơn thì gợi ý phim đang chiếu cho trang đỡ trống (js/account.js) -->
+        <section class="acc-more" id="orders-more" aria-labelledby="orders-more-t" hidden>
+          <h2 class="acc-h" id="orders-more-t">Phim đang chiếu</h2>
+          <div class="movie-grid"></div>
+        </section>
       </div>
 
       <!-- Panel: Phim của tôi (Đợt 5) – yêu thích & đã xem -->
       <div id="panel-movies" style="display: none;">
-        <div class="acc-box">
+        <div class="tile acc-box">
           <h2 class="acc-h">Phim yêu thích</h2>
           <div id="mv-favs" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px;"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
-        <div class="acc-box">
+        <div class="tile acc-box">
           <h2 class="acc-h">Phim đã xem</h2>
           <div id="mv-history"><p style="color: var(--slate-600);">Đang tải…</p></div>
         </div>
@@ -243,7 +252,7 @@
 
       <!-- Panel: Điểm Beta Club (Đợt 2) -->
       <div id="panel-points" style="display: none;">
-        <div class="acc-box">
+        <div class="tile acc-box">
           <h2 class="acc-h">Điểm Beta Club</h2>
           <div id="pt-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px;"></div>
           <div id="pt-next" style="margin-bottom: 18px;"></div>
@@ -258,7 +267,7 @@
 
       <!-- Panel 2: Thông Tin Cá Nhân (Initially Hidden) -->
       <div id="panel-profile" style="display: none;">
-        <div class="acc-box">
+        <div class="tile acc-box">
           <h3
             style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin-bottom: 20px;">
             Cập Nhật Thông Tin Cá Nhân
@@ -300,7 +309,7 @@
 
       <!-- Đợt 16: tài khoản ngân hàng nhận tiền hoàn (js/account-bank.js) -->
       <div id="panel-bank" style="display: none;">
-        <div class="acc-box" style="max-width: 640px;">
+        <div class="tile acc-box" style="max-width: 640px;">
           <h3 style="font-size: var(--fs-lg, 1.15em); font-weight: 700; color: var(--beta-navy); margin: 0 0 8px;">Tài khoản nhận hoàn tiền</h3>
           <p style="font-size: var(--fs-sm, 0.9em); color: var(--slate-600); line-height: 1.6; margin: 0 0 18px;">
             Khi đơn có lỗi, Beta Cinemas hoàn tiền về nơi bạn đã thanh toán. Nếu không hoàn về đó được, nhân viên chuyển khoản vào tài khoản bạn lưu ở đây, bạn không cần điền biểu mẫu.
@@ -349,7 +358,7 @@
 
       <!-- Đợt 6: quyền với dữ liệu cá nhân (NĐ 13/2023) – hiện cùng tab Thông tin cá nhân -->
       <div id="panel-privacy" style="display: none;">
-        <div class="acc-box">
+        <div class="tile acc-box">
           <h3 style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin: 0 0 8px;">Dữ liệu cá nhân của bạn</h3>
           <p style="font-size: var(--fs-sm); color: var(--slate-600); line-height: 1.6; margin: 0 0 12px;">
             Bạn đã đồng ý <a href="policy.html#bao-mat">chính sách bảo mật</a> <span id="pv-terms"></span>. Bạn có quyền tải toàn bộ dữ liệu Beta Cinemas đang lưu về mình, hoặc xóa tài khoản.
@@ -365,7 +374,7 @@
 
       <!-- Panel 3: Đổi Mật Khẩu (Initially Hidden) -->
       <div id="panel-password" style="display: none;">
-        <div class="acc-box" style="max-width: 500px;">
+        <div class="tile acc-box" style="max-width: 500px;">
           <h3
             style="font-family: var(--font-main); font-size: var(--fs-lg); font-weight: 700; color: var(--beta-navy); margin-bottom: 20px;">
             Đổi Mật Khẩu Tài Khoản
