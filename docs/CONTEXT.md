@@ -384,6 +384,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt F giao diện (25/12/2026) | Soát lại 31 trang khách. Ba trang về tiền làm lại: `underpay.html`, `overpay.html` theo khung luồng đặt vé (`body.flow`, `.pay-frame`), `refund.html` theo khung `.page`. Bỏ số mẫu viết sẵn trong HTML (đã nhận 100.000 đ, combo 89.000 đ, "Phòng 01"), biểu mẫu nhận tiền không chọn sẵn ngân hàng và ô xác nhận. Bước chọn suất dùng chung dải ngày và ô suất với Lịch chiếu, có giá từng suất. Thẻ phim ghi hai thể loại đầu; rạp chưa có suất thì nút là "Chọn rạp khác" |
 | Đợt 17 (25/12/2026) | Thêm phim và bắp nước. Phim nằm trong bảng `movies` (không đưa vào `catalog.js`), thông tin theo Moveek và MoMo. Phim "Sắp chiếu" tới ngày khởi chiếu tự thành "Đang chiếu" nếu đã có nhãn tuổi (`statusOf()` trong `lib/catalog-db.js`). Danh sách phim: mới khởi chiếu lên đầu, phim sắp chiếu xếp theo ngày gần nhất. Giá món lẻ theo mức Beta Cinemas niêm yết; combo mới đặt cho khớp thang giá sẵn có, Quản lý sửa ở admin. Ảnh 15 món (`images/combos/*.webp`, 960×720) ghép từ ảnh chụp trên Unsplash (popcorn CkgqmxCRh5g, chai nước, gói snack) và Pexels (7234380 ly nước, 24738516 xúc xích), giấy phép miễn phí, đổi màu theo Beta; không phải ảnh món thật của rạp, Quản lý thay ở admin |
 | Đợt 18 (26/12/2026) | BetaBot thành agent điều khiển web: 29 công cụ, bộ não có sẵn và bộ não Claude, thẻ xác nhận, làm tiếp khi chuyển trang (mục 17) |
+| Đợt 19 (26/12/2026) | BetaBot nghe giọng nói tiếng Việt và đọc câu trả lời, rảnh tay như trợ lý giọng nói (mục 17) |
 
 ---
 
@@ -451,12 +452,15 @@ Khách nhắn một câu, BetaBot tự tìm suất, chọn ghế, mở trang, đ
 | `js/betabot-tools-def.js` | Khai báo 29 công cụ và các trang được mở, dùng chung cho trình duyệt và máy chủ |
 | `js/betabot-tools.js` | Chạy công cụ trên trang; nội dung thẻ xác nhận (`preview`) |
 | `js/betabot-nlu.js`, `js/betabot-brain.js` | Bộ não có sẵn: hiểu tiếng Việt có dấu, không dấu, viết tắt và tiếng Anh; lập kế hoạch theo luật. Không cần khóa, không tốn tiền |
+| `js/betabot-voice.js` | Tai và miệng: nghe bằng `SpeechRecognition` của trình duyệt, đọc bằng `speechSynthesis`; `spoken()` đổi câu nói thành câu viết (số đọc bằng chữ, giờ, ghế, tên phim đọc kiểu Việt ở `SOUND`) |
 | `lib/routes/agent.js` | Bộ não Claude: lời dặn hệ thống, gọi API, hạn mức ngày (bảng `auth_throttle`, dòng `agent-all` và `agent-ip:…`) |
 | `tools/betabot-eval.js`, `tools/betabot-e2e.js` | Bộ câu thử (`npm run test:betabot`, `npm test` cũng chạy) và thử trên trình duyệt (`npm run test:betabot:e2e`) |
 
 - **Quyền của công cụ (`risk`):** `read` xem dữ liệu; `act` thao tác thấy được và lấy lại được, chạy ngay; `confirm` (đặt đơn, hủy, gửi lại vé, báo lỗi thanh toán, gửi phiếu) chỉ chạy khi khách bấm nút trên thẻ xác nhận. `click` vào nút có hậu quả cũng phải hỏi (`isRisky`). Bộ não nào cũng qua chốt này, vì chốt nằm ở `js/betabot-agent.js`.
 - Không điền mật khẩu, mã xác thực, số thẻ, số tài khoản. Không mở trang nội bộ. BetaBot không trả tiền thay khách.
 - Trang tải lại khi lệnh `confirm` đang chạy: báo chưa rõ kết quả, không tự chạy lần hai.
+- **Giọng nói (Đợt 19):** bấm micro là nghe liên tục, nói chen để sửa, sang trang khác nghe tiếp; tắt khi đóng khung chat hoặc 90 giây im lặng; không nghe ở trang đăng nhập. Lệnh `confirm` vẫn phải bấm nút, nói "đồng ý" không đủ. Cần `microphone=(self)` trong `Permissions-Policy`. Trình duyệt không có bộ nghe (Firefox) thì nút micro không hiện; máy không có giọng đọc tiếng Việt thì chỉ hiện chữ. Phim mới có tên nước ngoài: thêm cách đọc vào `SOUND` và một câu vào `SPOKEN` của `tools/betabot-eval.js`.
+- **Giọng nói, phần rảnh tay:** `fix()` xử lý câu tự sửa ("hai vé, à nhầm, ba vé"), phần nói sau thắng. Máy tính vẫn mở micro lúc BetaBot đọc để khách nói chen, `beyond()` lọc tiếng vọng; điện thoại thì chạm micro để ngắt lời. "Hiện số" đánh số các nút đang thấy (`mark()` trong `betabot-tools.js`), đọc số là bấm, nút có hậu quả vẫn qua thẻ xác nhận. Còn có "đọc lại", "nói chậm lại", "nói nhanh lên", "tắt tiếng", "tắt micro". Trên điện thoại khung chat thu gọn khi đang nói.
 - **Bật Claude:** đặt `ANTHROPIC_API_KEY` hoặc `AI_GATEWAY_API_KEY` trên Vercel rồi deploy lại. Mặc định `claude-opus-5-6` (Anthropic giữ dữ liệu 30 ngày), đổi bằng `BETABOT_MODEL`. Mặc định 600 lượt gọi một ngày cho cả web, 120 cho một địa chỉ mạng. Lỗi hoặc hết hạn mức thì trang tự dùng bộ não có sẵn 10 phút rồi thử lại.
 - **Huấn luyện thêm:** gặp câu BetaBot hiểu sai thì thêm câu đó vào `CASES` hoặc `TALKS` của `tools/betabot-eval.js`, rồi sửa `js/betabot-nlu.js` / `js/betabot-brain.js` tới khi đạt.
 - Đổi chính sách ở `policy.html` thì sửa cả `FAQ` trong `js/betabot-brain.js` và `SYSTEM` trong `lib/routes/agent.js`.

@@ -266,6 +266,8 @@
   // Lệnh thao tác trên trang
   function findPageCommand(n, text) {
     let m;
+    // Khách đọc số trên nút ("hiện số"): js/betabot-agent.js đổi thành câu này, kèm mã phần tử
+    if ((m = /^(?:Bấm|Press) “(.*)” \((e\d+)\)$/.exec(String(text).trim()))) return { cmd: 'click', label: m[1], ref: m[2] };
     if (/\b(cuon|keo|luot)( trang| man hinh)?( di| giup)? (xuong|len)( cuoi| dau)?/.test(n) || /\b(vex|len|ve|toi|xuong) (dau|cuoi) trang\b/.test(n)) return { cmd: 'scroll', to: /cuoi trang|xuong cuoi/.test(n) ? 'bottom' : /dau trang|len dau/.test(n) ? 'top' : /xuong/.test(n) ? 'down' : 'up' };
     if (/^(quay lai|tro lai|back|lui lai|vex trang truoc|quay vex)( trang truoc| di)?$/.test(n)) return { cmd: 'back' };
     if (/\b(trang nay|man hinh nay)( .*)?(co gi|noi gi|la gi|lam gi|dung de|viet gi|the nao)|\bdoc (giup |ho )?(minh )?(trang|noi dung trang)|\btom tat trang|dang o (trang|daux|dau)/.test(n)) return { cmd: 'read' };
@@ -312,7 +314,7 @@
     out.wantCombo = !out.noCombo && !out.combos && /\bbap (va )?nuoc\b|\bcombo\b|\bbap rang\b|\bdo an\b|\bbap\b/.test(n);
 
     // Thứ tự trong danh sách vừa hiện ("suất thứ 2", "số 3", "cái đầu")
-    const ord = /\b(?:suat|phim|cai|so|lua chon|phuong an|don|dong)(?: thu| so)? (\d|mot|hai|ba|bon|nam)\b(?! (?:gio|h|ve|ghe|nguoi|suat|phim))/.exec(rest);
+    const ord = /\b(?:suat|phim|cai|so|lua chon|phuong an|don|dong)(?: thu| so)? (\d|mot|hai|ba|bon|nam)\b(?!:| (?:gio|ruoi|h|ve|ghe|nguoi|suat|phim))/.exec(rest);
     if (ord) out.ordinal = num(ord[1]);
     else if (FIRST.test(rest)) out.ordinal = 1;
     else if (LAST.test(rest)) out.ordinal = -1;

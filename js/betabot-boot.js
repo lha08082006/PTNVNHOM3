@@ -30,7 +30,7 @@
     if (!window.BetaAuth) need.push('auth-client.js');
     if (!window.BetaCatalog) need.push('catalog.js');
     if (!window.Pay) need.push('pay-client.js');
-    need.push('js/betabot-tools-def.js', 'js/betabot-tools.js', 'js/betabot-nlu.js', 'js/betabot-brain.js', 'js/betabot-agent.js');
+    need.push('js/betabot-tools-def.js', 'js/betabot-tools.js', 'js/betabot-nlu.js', 'js/betabot-brain.js', 'js/betabot-voice.js', 'js/betabot-agent.js');
     loading = Promise.all([css(), need.reduce(function (p, src) { return p.then(function () { return script(src); }); }, Promise.resolve())])
       .then(function () { return window.BetaBot; });
     loading.catch(function () { loading = null; });
