@@ -336,7 +336,9 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       const TOP = 'select.cinema-select-official';
       const pickers = await p.$$eval('select', ss => ss.filter(s => [...s.options].some(o => o.value === 'beta-my-dinh')).map(s => s.className));
       expect(pickers.length === 1 && /cinema-select-official/.test(pickers[0]), 'Trang chủ phải có đúng một ô chọn rạp, ở đầu trang: ' + pickers.join(' | '));
-      const [other, otherName] = await p.$eval(TOP, s => { const o = [...s.options].find(x => x.value !== s.value); return [o.value, o.textContent.replace(/ \(.*/, '')]; });
+      // Rạp khác phải có chiếu phim sẽ chọn bên dưới: rạp đang nhớ tùy suất đã mua ở bước trước, chạy lúc gần nửa đêm là khác
+      const showing = await p.evaluate(async () => [...new Set((await (await fetch('/api/catalog?action=showtimes&days=7&movie=suzume')).json()).showtimes.map(s => s.cinema_id))]);
+      const [other, otherName] = await p.$eval(TOP, (s, ids) => { const o = [...s.options].find(x => x.value !== s.value && ids.includes(x.value)); return [o.value, o.textContent.replace(/ \(.*/, '')]; }, showing);
       await p.select(TOP, other);
       expect(/\/home/.test(p.url()), 'Đổi rạp ở trang chủ không được rời trang: ' + p.url());
       await p.waitForFunction((name) => [...document.querySelectorAll('.at-cinema')].every(x => x.textContent === name) && !document.querySelector('#timeline.wait') && document.querySelector('#timeline a[href^="seats.html?showtime="]'), { timeout: 8000 }, otherName);

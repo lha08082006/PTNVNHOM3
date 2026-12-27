@@ -111,11 +111,13 @@
   const day = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
   const add = (d, k) => new Date(Date.parse(d + 'T00:00:00Z') + k * 864e5).toISOString().slice(0, 10);
   const pad = (x) => String(x).padStart(2, '0');
+  const real = (d) => { const t = Date.parse(d + 'T00:00:00Z'); return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === d; };   // 30/2 không có thật
   function findDate(n, today) {
     let m;
     if ((m = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(n)) && m[2] >= 1 && m[2] <= 12 && m[1] >= 1 && m[1] <= 31) {
       const y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : Number(today.slice(0, 4));
       let d = y + '-' + pad(m[2]) + '-' + pad(m[1]);
+      if (!real(d)) return { bad: m[0] };
       if (!m[3] && d < add(today, -60)) d = y + 1 + d.slice(4);
       return { date: d, at: m[0] };
     }
@@ -124,6 +126,7 @@
       if (!m[2] && Number(m[1]) < Number(today.slice(8))) mo++;
       if (mo > 12) { mo = 1; y++; }
       let d = y + '-' + pad(mo) + '-' + pad(m[1]);
+      if (!real(d)) return { bad: m[0] };
       if (m[2] && d < add(today, -60)) d = y + 1 + d.slice(4);
       return { date: d, at: m[0] };
     }
@@ -169,7 +172,8 @@
       if (h < 12 && !(!tail && p === 'chieu' && h > 7) && (p === 'toi' || p === 'chieu' || p === 'khuya' || p === 'dem' || (p === 'trua' && h < 5)) && !(h < 3 && /khuya|dem|toi/.test(p))) h += 12;
       else if (!p && h >= 1 && h <= 7) h += 12;                                    // rạp không mở lúc 1h đến 7h sáng
       else if (!p && h < 12 && isToday && h * 60 + mi < nowMin) h += 12;             // "9h" khi đã 10h sáng: là 21h
-      hours.push({ pre: m[1] || '', at: m.index, len: m[0].length, v: pad(h === 24 ? 0 : h) + ':' + pad(mi) });
+      const midnight = h === 24 || (h === 12 && /^(toi|khuya|dem)$/.test(p));       // "12h đêm": cuối ngày đó, không phải 12h trưa
+      hours.push({ pre: m[1] || (midnight ? 'gan' : ''), at: m.index, len: m[0].length, v: midnight ? '23:59' : pad(h) + ':' + pad(mi) });
       re.lastIndex -= 0;
     }
     if (hours.length === 2 && /^(den|toi|truoc)$/.test(hours[1].pre || 'x')) { out.from = hours[0].v; out.to = hours[1].v; } else if (hours.length) {
@@ -243,7 +247,7 @@
   // Ý định, xếp theo độ chắc chắn. in: tên; re trên câu đã gọn
   const INTENTS = [
     ['stop', /^(dung lai|dung|stop|ngung|khoan|im|tat di)$/],
-    ['paid_no_ticket', /(chuyen khoan|chuyen tien|thanh toan|tra tien) .*\bve (van )?(chua|khong) (ra|co|thay|den|vex|toi)\b|(chuyen khoan|chuyen tien|thanh toan|tru tien|bi tru|quet ma|tra tien|chuyen roi|mua)( .*)?(chua|khong|ma khong|van chua|chang)( .*)?(thay ve|co ve|nhan( duoc)? ve|xuat ve|ra ve|ve daux|nhan duoc gi|thay gi|co gi|duoc ve)|(chua|khong) (thay|co|nhan duoc|nhan) ve .*(tru tien|chuyen khoan|chuyen tien|thanh toan)|mat tien|bi tru tien|tru tien (roi )?ma|tien .*(tru|mat) .*(khong|chua)/],
+    ['paid_no_ticket', /(chuyen khoan|chuyen tien|thanh toan|tra tien|chuyen) (roi|xong).*\bdon (hang )?(van|cu|chua)\b|(chuyen khoan|chuyen tien|thanh toan|tra tien) .*\bve (van )?(chua|khong) (ra|co|thay|den|vex|toi)\b|(chuyen khoan|chuyen tien|thanh toan|tru tien|bi tru|quet ma|tra tien|chuyen roi|mua)( .*)?(chua|khong|ma khong|van chua|chang)( .*)?(thay ve|co ve|nhan( duoc)? ve|xuat ve|ra ve|ve daux|nhan duoc gi|thay gi|co gi|duoc ve)|(chua|khong) (thay|co|nhan duoc|nhan) ve .*(tru tien|chuyen khoan|chuyen tien|thanh toan)|mat tien|bi tru tien|tru tien (roi )?ma|tien .*(tru|mat) .*(khong|chua)/],
     ['resend', /gui lai (ve|email|mail)|(chua|khong) (nhan|thay)( duoc)? (email|mail)|mat (email|mail) ve|gui ve (qua|vao|vex) (email|mail)/],
     ['refund_status', /hoan tien .*(chua|den daux|bao gio|khi nao|toi daux|the nao|may ngay|bao lau|sao roi|tien do|trang thai)|(bao gio|khi nao|bao lau|may ngay).*(hoan|nhan lai) ?tien|tien hoan|tien do hoan|(chua|khong) (nhan|thay)( duoc)? tien hoan|(kiem tra|tra cuu|xem) .*hoan tien|(chua|khong) .*hoan tien/],
     ['cancel_info', /(huy|tra|hoan) ve .*(duoc khong|the nao|nhu nao|truoc bao|mat phi|co mat|chinh sach|dieu kien|may lan|bao lau)|(chinh sach|dieu kien|quy dinh).*(huy|hoan|doix? tra)|co (duoc|the) (huy|hoan|tra)|cach huy|huy (truoc|duoc) may/],
@@ -325,10 +329,13 @@
     else if (LAST.test(rest)) out.ordinal = -1;
     const dateText = (ord ? rest.replace(ord[0], ' ') : rest).replace(/\bsang\b/g, /[à-ỹđ]/i.test(out.text.normalize('NFC')) ? 'qua' : 'sang').replace(/\b(doix?|chuyen)( ve| suat| ghe| phim| lich)? sang\b/g, '$1');   // "đổi vé sang ngày khác": sang, không phải sáng
 
-    const d = findDate(dateText, ctx.today);
-    if (d) { out.date = d.date; if (d.days) out.days = d.days; }
+    // "2 vé... đổi ý lấy 3 vé": phần nói sau thay phần nói trước
+    const fix = (/\b(?:doix? y|a nham|nham roi|a quen|a khong)\b(.*)$/.exec(rest) || [])[1] || '';
+    const fixDate = fix && findDate(fix, ctx.today), d = fixDate && !fixDate.bad ? fixDate : findDate(dateText, ctx.today);
+    if (d && d.bad) out.badDate = d.bad;
+    else if (d) { out.date = d.date; if (d.days) out.days = d.days; }
     const isToday = !d || d.date === ctx.today;
-    const t = findTime(dateText.replace(/\b\d{1,2}\/\d{1,2}(\/\d+)?\b/g, ' '), ctx.nowMin == null ? 0 : ctx.nowMin, isToday);
+    const t = findTime((/\d ?(h|g|gio|:\d)/.test(fix) ? fix : dateText).replace(/\b\d{1,2}\/\d{1,2}(\/\d+)?\b/g, ' '), ctx.nowMin == null ? 0 : ctx.nowMin, isToday);
     if (t.raw || t.part) out.time = { from: t.from, to: t.to, near: t.near, exact: t.exact, part: t.part };
     if (/\b(muonx hon|tre hon|gio khac muonx|suat sau|tre xiu|muonx xiu)\b/.test(n)) out.shift = 'later';
     else if (/\b(som hon|suat truoc|som xiu)\b/.test(n)) out.shift = 'earlier';
@@ -337,7 +344,8 @@
     const more = new RegExp('\\b(them|botx|bot|giam)\\s' + N + '\\s(nguoi|ghe|ve|dua|cho)\\b').exec(rest);
     if (more) out.countBy = (more[1] === 'them' ? 1 : -1) * num(more[2]);
     else if (/\b(ban|vo|chong|em|anh|chi|con|bo|me|nguoi yeu)( minh| em| anh)? (di them|di cung nua|cung di nua)\b|\b(them|co them) (ban|vo|chong|em|anh|chi|con|bo|me)( minh| em)? (di|nua)\b/.test(rest)) out.countBy = 1;
-    const cnt = findCount(rest.replace(/\bthu (hai|ba|tu|nam|sau|bay|\d)\b|\bt[2-7]\b/g, ' '));
+    const noDow = (x) => x.replace(/\bthu (hai|ba|tu|nam|sau|bay|\d)\b|\bt[2-7]\b/g, ' ');
+    const cnt = (fix && findCount(noDow(fix))) || findCount(noDow(rest));
     if (cnt && !out.countBy) out.count = cnt;
     if (/\bghe (doi|cap)\b|\bsweet ?box\b|\bghe tinh nhan\b/.test(rest)) out.seatType = 'sweetbox';
     else if ((/\bvip\b/.test(rest) && !/len vip|hang vip|the vip/.test(rest)) || /\bghe (xin|xinx|ngon|tot|em|xix?n so) hon\b|\bnang (cap|hang) ghe\b/.test(rest)) out.seatType = 'vip';

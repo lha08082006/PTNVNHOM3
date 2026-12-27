@@ -387,6 +387,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 19 (26/12/2026) | BetaBot nghe giọng nói tiếng Việt và đọc câu trả lời, rảnh tay như trợ lý giọng nói (mục 17) |
 | Đợt 22 (27/12/2026) | BetaBot tự lập kế hoạch nhiều bước không cần AI: so sánh, ngân sách, đổi vé, nhiều việc một câu (mục 17) |
 | Kiểm tra web (27/12/2026) | Hàm máy chủ chuyển từ Singapore về Tokyo cho cùng nơi với database; phim, rạp, lịch chiếu được CDN giữ 15 đến 30 giây; `Pay.catalog('showtimes')` xin bản gọn (`compact=1`, mỗi phim gửi một lần) rồi tự ghép lại, không gửi phiên đăng nhập, hai nơi hỏi cùng lúc thì chung một lượt tải. Quên mật khẩu báo rõ khi web chưa nối dịch vụ gửi thư (`RESEND_API_KEY`, `MAIL_FROM`) |
+| Kiểm tra lần 2 (28/12/2026) | Kiểm tra lại toàn web sau PR 18 và PR 19. Sửa BetaBot: câu đổi ý giữa chừng lấy phần nói sau, 12h đêm không hiểu thành 12h trưa, báo ngày không có thật, đơn đã chuyển tiền mà vẫn chờ, thời gian hoàn tiền khi chưa có đơn, phim rạp không có (mục 17; câu thử ở `tools/betabot-talk.js`). Sửa bài thử "Mua vé nhanh" trong `tools/e2e-test.js` hay hỏng lúc gần nửa đêm vì chọn trúng rạp không chiếu phim cần thử |
 
 ---
 
