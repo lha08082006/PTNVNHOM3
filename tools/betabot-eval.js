@@ -33,7 +33,7 @@ const CASES = [
   ['suất nào sau 7h tối', { intent: 'showtimes', from: '19:00' }],
   ['từ 7h đến 9h tối', { from: '19:00', to: '21:00' }],
   ['tầm 7-9h tối t7', { from: '19:00', to: '21:00', date: '2026-12-26' }], ['trước 10h sáng mai', { to: '10:00', date: '2026-12-27' }],
-  ['8 rưỡi tối nay', { date: '2026-12-26', from: '18:00' }],
+  ['8 rưỡi tối nay', { date: '2026-12-26', near: '20:30' }],
   ['8 giờ rưỡi tối nay', { near: '20:30', date: '2026-12-26' }],
   ['9h', { near: '21:00' }], ['7h', { near: '19:00' }], ['22:45', { near: '22:45' }], ['19g30', { near: '19:30' }],
   ['cuối tuần này có gì xem', { date: '2026-12-26', days: 2 }],

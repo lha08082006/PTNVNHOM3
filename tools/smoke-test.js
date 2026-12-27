@@ -884,6 +884,7 @@ async function test(name, fn) {
     await payOK(o1.data.code); // webhook trùng không cộng lại
     let p = (await call('member', { token: tokE, query: { action: 'points' } })).data;
     assert.strictEqual(p.balance, v1.points_earned);
+    assert.strictEqual(p.cancels_left, p.tier.cancels);
     assert.strictEqual(p.tier.id, 'MEMBER');
     // Cộng thêm điểm để thử dùng điểm
     await require('../lib/store').insert('point_ledger', { ref: 'ADJ:test:' + me.id, customer_id: me.id, kind: 'ADJUST', points: 200000, expires_at: new Date(Date.now() + 90 * 864e5).toISOString() });
@@ -3118,7 +3119,8 @@ async function test(name, fn) {
     const B = require('../js/betabot-brain'), H = require('./betabot-hard'), { BASE } = require('./betabot-eval');
     for (const t of ['đặt 2 vé Mẹ Mìn tối mai ở Mỹ Đình ghế VIP giữa, thêm 1 combo couple', 'tối nay có phim gì', 'hủy đơn BC2610279854 giúp mình', 'mang nước ngoài vào được không', 'cuộn xuống', 'ở đâu cũng được', 'suất đầu tiên']) assert.ok(!B.needsAI(null, t, BASE), 'câu dễ mà gọi AI: ' + t);
     const out = await H.grade({ brain: H.rules }), bad = out.filter(x => x.why), ok = out.length - bad.length;
-    assert.strictEqual(out.length, 100); assert.ok(ok >= 33, 'bộ não có sẵn chỉ đạt ' + ok + '/100');
+    assert.strictEqual(out.length, 100); assert.ok(ok >= 97, 'bộ não có sẵn chỉ đạt ' + ok + '/100: ' + bad.map(x => x.i));
+    for (const [k, l, min] of [['đề kiểm tra riêng', H.NEW, 97], ['câu nói tự nhiên', H.TALK, H.TALK.length]]) { const r = await H.grade({ cases: l, brain: H.rules }), b = r.filter(x => x.why); assert.ok(r.length - b.length >= min, k + ' chỉ đạt ' + (r.length - b.length) + '/' + r.length + ': ' + b.map(x => x.i + ' ' + x.why).join('; ')); }
     const missed = bad.filter(x => !x.lines.some(l => B.needsAI(null, l, { ...BASE, loggedIn: true }))); assert.ok(missed.length <= 8, 'câu khó không chuyển cho AI: ' + missed.map(x => x.i));
   });
 

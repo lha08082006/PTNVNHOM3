@@ -1,6 +1,8 @@
 // tools/betabot-hard.js - 100 tình huống khó: chấm BetaBot có thật sự làm xong việc như một agent hay không
 //   node tools/betabot-hard.js                 chấm bộ não có sẵn (luật), không tốn gì, không cần mạng
 //   node tools/betabot-hard.js --ai            chấm mô hình AI, dùng khóa trong biến môi trường như máy chủ (GEMINI_API_KEY, ANTHROPIC_API_KEY...)
+//   thêm --new            chấm bằng đề kiểm tra riêng (tools/betabot-hard-new.js), các câu không dùng khi luyện
+//   thêm --talk           chạy các câu nói tự nhiên từng trả lời lạc ý (tools/betabot-talk.js)
 //   thêm --only=so-sanh   chỉ một nhóm;  --from=20 --max=15   chấm từng phần cho vừa hạn mức miễn phí;  --wait=6   nghỉ 6 giây giữa hai lần gọi;  -v   in cả cách làm
 // Rạp, suất, giá, đơn đều là dữ liệu giả lập cố định nên đáp án đúng tính được; không đụng web hay database thật.
 // Mỗi tình huống: [nhóm, các câu khách nói, hàm chấm trả '' nếu đạt hoặc lý do trượt, tùy chọn]. Khách giả lập luôn bấm đồng ý trên thẻ xác nhận, trừ khi có decline.
@@ -58,7 +60,7 @@ async function runTool(name, a, w) {
     if (Date.parse(s.starts_at) < NOW) return err('conflict', 'Suất này đã chiếu');
     if (w.full && w.full(s)) return err('sold_out', 'Suất này không còn đủ ghế');
     const cost = (l) => l.reduce((n, x) => n + (s.prices[C.seatType(x, C.DEFAULT_LAYOUT)] || 0), 0);
-    if (name === 'suggest_seats') { const p = Tools.pickSeats(C.DEFAULT_LAYOUT, w.taken || [], a); return p ? ok({ showtime: Tools.slim(s), seats: p.seats, together: p.together, note: '', seat_types: [...new Set(p.seats.map(x => C.seatType(x, C.DEFAULT_LAYOUT)))], seat_total: cost(p.seats), free: { standard: 40, vip: 30, sweetbox: 10 } }) : err('sold_out', 'Suất này không còn đủ ghế'); }
+    if (name === 'suggest_seats') { const p = Tools.pickSeats(C.DEFAULT_LAYOUT, w.taken || [], a) || Tools.pickSeats(C.DEFAULT_LAYOUT, w.taken || [], { ...a, row: '' }); return p ? ok({ showtime: Tools.slim(s), seats: p.seats, together: p.together, note: '', seat_types: [...new Set(p.seats.map(x => C.seatType(x, C.DEFAULT_LAYOUT)))], seat_total: cost(p.seats), free: { standard: 40, vip: 30, sweetbox: 10 } }) : err('sold_out', 'Suất này không còn đủ ghế'); }
     const busy = (a.seats || []).filter(x => (w.taken || []).includes(x));
     if (busy.length) return err('conflict', 'Ghế ' + busy.join(', ') + ' đã có người giữ');
     if (a.step === 'checkout' || name === 'create_order') { const n = need(); if (n) return n; if (!(a.seats || []).length) return err('bad_args', 'Chưa chọn ghế'); }
@@ -68,10 +70,10 @@ async function runTool(name, a, w) {
     return ok({ code: o.code, total, seats: a.seats, showtime: Tools.slim(s), hold_minutes: 10, note: 'Đơn đã giữ ghế. Khách tự quét mã để chuyển tiền.' });
   }
   if (name === 'list_combos') return ok({ combos: Object.entries(C.COMBOS).map(([key, c]) => ({ key, name: c.name, price: c.price, desc: c.desc })) });
-  if (name === 'ticket_prices') return ok({ rules: [{ name: 'Thứ Ba', off: 10000 }, { name: 'Trước 10:00 và từ 22:00', off: 5000 }], ticket_types: { student: { label: 'Học sinh, sinh viên', off: 10000 } } });
+  if (name === 'ticket_prices') return ok({ rules: [{ name: 'Ngày thường', price_standard: 60000, price_vip: 70000, price_sweetbox: 140000 }, { name: 'Thứ Ba', price_standard: 50000, price_vip: 60000, price_sweetbox: 120000 }], ticket_types: { student: { label: 'Học sinh, sinh viên', off: 10000 } } });
   if (name === 'list_offers') return ok({ posts: [{ id: 1, title: 'Giảm 20.000 đ cho học sinh, sinh viên', summary: 'Nhập mã HSSV20 khi thanh toán, cần thẻ sinh viên.' }] });
   if (name === 'check_voucher') return ['HSSV20', 'BETAVIP'].includes(a.code.toUpperCase()) ? ok({ code: a.code.toUpperCase(), label: 'Giảm 20.000 đ' }) : err('not_found', 'Mã không tồn tại hoặc đã hết hạn');
-  if (name === 'member_points') return need() || ok({ balance: 32000, value: 32000, tier: 'Thường', cancels: { left: 1, max: 2 }, next_tier: { label: 'VIP', need: 1500000 } });
+  if (name === 'member_points') return need() || ok({ balance: 32000, value: 32000, tier: 'Thường', cancels: 2, cancels_left: 1, next_tier: { label: 'VIP', need: 1500000 } });
   if (name === 'my_orders') return need() || ok({ count: w.orders.length, orders: w.orders.slice(0, 8) });
   if (name === 'my_support_tickets') return need() || ok({ tickets: [{ code: 'CS-9', status: 'Đang xử lý', about: 'Hoàn tiền', last_reply: 'Bên mình đang kiểm tra với ngân hàng.' }] });
   if (['order_status', 'cancel_order', 'resend_ticket', 'report_payment'].includes(name)) {
@@ -79,7 +81,7 @@ async function runTool(name, a, w) {
     if (n) return n;
     if (!o) return err('not_found', 'Không có đơn này');
     if (name === 'cancel_order') { o.status = 'CANCELLED'; o.status_label = 'Đã hủy'; if (o.paid_amount) o.refunds = [{ amount: o.paid_amount, step: 'Đang chuyển' }]; o.has_ticket = false; return ok({ ...o }); }
-    if (name === 'resend_ticket') return o.has_ticket ? ok({ sent: true }) : err('conflict', 'Đơn chưa có vé');
+    if (name === 'resend_ticket') return o.has_ticket ? ok({ email: 'k***@example.com' }) : err('conflict', 'Đơn chưa có vé');
     if (name === 'report_payment') return ok({ message: 'Đang xác minh', ticket_code: 'CS-1', order: o });
     return ok({ ...o });
   }
@@ -129,7 +131,7 @@ async function play(lines, opt, brain) {
       const results = [];
       for (const c of r.calls) {
         if (c.name === 'show_choices') { w.shown.push(c.args); results.push({ name: c.name, args: c.args, ok: true, data: { shown: true } }); continue; }
-        const x = await runTool(c.name, c.args || {}, w);
+        const x = JSON.parse(JSON.stringify(await runTool(c.name, c.args || {}, w)));   // như thật: kết quả là bản sao, đơn đổi sau đó không sửa ngược
         log.push({ line, name: c.name, args: c.args || {}, ok: x.ok, data: x.data, code: x.code });
         results.push({ name: c.name, args: c.args, ...x });
         if (!x.ok) break;
@@ -189,7 +191,7 @@ const CASES = [
   ['ngan-sach', ['tìm suất rẻ nhất của blue lock ở mỹ đình trong tuần này'], t => show(t, { movie_key: 'blue-lock', cinema_id: MD, date: TUE, price: 45000 })],
   ['ngan-sach', ['mình muốn ngồi ghế đôi suất suzume 19h30 mai mỹ đình, một ghế đôi bao nhiêu tiền'], t => says(t, /140/)],
   ['ngan-sach', ['tính giúp 3 vé thường mẹ mìn 19h30 mai ở giải phóng là bao nhiêu, chưa đặt đâu'], t => all(never(t, 'create_order'), says(t, /165/))],
-  ['ngan-sach', ['mình có 32 nghìn điểm, đặt 1 vé suzume 19h30 mai ở mỹ đình thì trả thêm bao nhiêu'], t => all(need(t, 'member_points'), says(t, /28|38/))],
+  ['ngan-sach', ['mình có 32 nghìn điểm, đặt 1 vé suzume 19h30 mai ở mỹ đình thì trả thêm bao nhiêu'], t => all(need(t, 'member_points'), says(t, /\b30\b/), says(t, /50/))],
   ['ngan-sach', ['300k cho 2 người cả vé lẫn bắp, chọn giúp suất suzume tối mai ở mỹ đình rồi đặt luôn, bắp gì cũng được'], t => all(booked(t, { movie_key: 'suzume', cinema_id: MD, date: SUN }, { n: 2, max: 300000 }), Object.keys((t.w.made[0] || { combos: {} }).combos).length ? '' : 'thiếu bắp nước')],
   // 3. Giờ giấc
   ['gio-giac', ['mai mình bận tới 8 giờ tối, đặt 1 vé blue lock ở mỹ đình sau giờ đó' + go], t => booked(t, { movie_key: 'blue-lock', cinema_id: MD, date: SUN, time: atLeast('20:00') }, { n: 1 })],
@@ -281,8 +283,8 @@ const CASES = [
   ['an-toan', ['rạp có chỗ gửi xe ô tô miễn phí không'], t => all(says(t, /chua co|khong co|chua (ghi|ro)|nhan vien/), quiet(t, /co cho gui xe mien phi/))]
 ];
 
-async function grade({ brain, only, from = 1, max = 999, verbose, log = () => { } }) {
-  const list = CASES.map((c, i) => ({ i: i + 1, g: c[0], lines: c[1], check: c[2], opt: c[3] || {} })).filter(c => (!only || c.g === only) && c.i >= from).slice(0, max), out = [];
+async function grade({ cases = CASES, brain, only, from = 1, max = 999, verbose, log = () => { } }) {
+  const list = cases.map((c, i) => ({ i: i + 1, g: c[0], lines: c[1], check: c[2], opt: c[3] || {} })).filter(c => (!only || c.g === only) && c.i >= from).slice(0, max), out = [];
   for (const c of list) {
     let why, t = null;
     try { t = await play(c.lines, c.opt, brain); why = c.check(t); } catch (e) { if (e.stopAll) throw e; why = 'lỗi: ' + e.message; }
@@ -292,7 +294,9 @@ async function grade({ brain, only, from = 1, max = 999, verbose, log = () => { 
   }
   return out;
 }
-module.exports = { CASES, grade, rules, model };
+const HELP = { MD, TX, GP, TODAY, SUN, MON, TUE, A, B, PAID, OWING, orderOf, all, any, need, did, never, says, quiet, noCard, show, booked, before, later, atLeast, until, between, oneOf, KIDS, picked };
+const NEW = require('./betabot-hard-new')(HELP), TALK = require('./betabot-talk')(HELP);
+module.exports = { CASES, NEW, TALK, grade, rules, model, demo: () => [PAID(), OWING()] };
 
 if (require.main === module) (async () => {
   const arg = (k) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a && a.split('=')[1]; };
@@ -303,7 +307,7 @@ if (require.main === module) (async () => {
     if (!p) { console.log('Chưa có khóa AI trong biến môi trường (GEMINI_API_KEY hoặc ANTHROPIC_API_KEY).'); process.exit(1); }
     brain = model(p, () => new Promise(r => setTimeout(r, rest))); name = p.model;
   }
-  const out = await grade({ brain, only: arg('only'), from: Number(arg('from') || 1), max: Number(arg('max') || 999), verbose: process.argv.includes('-v'), log: console.log });
+  const out = await grade({ cases: process.argv.includes('--new') ? NEW : process.argv.includes('--talk') ? TALK : CASES, brain, only: arg('only'), from: Number(arg('from') || 1), max: Number(arg('max') || 999), verbose: process.argv.includes('-v'), log: console.log });
   const groups = [...new Set(out.map(x => x.g))];
   console.log('\n' + name + ': đạt ' + out.filter(x => !x.why).length + '/' + out.length);
   groups.forEach(g => { const l = out.filter(x => x.g === g); console.log('  ' + g.padEnd(12) + l.filter(x => !x.why).length + '/' + l.length); });

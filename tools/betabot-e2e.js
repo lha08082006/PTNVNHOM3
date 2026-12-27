@@ -115,6 +115,25 @@ async function partLocal(browser) {
       s = await c.say('hủy đơn ' + code); expect(s.phase === 'confirm', 'không hỏi trước khi hủy');
       await c.tap('.bb-yes'); expect((await c.p.evaluate(async (k) => (await Pay.call('order-status?code=' + k)).status, code)) === 'CANCELLED', 'đơn chưa hủy');
     });
+    const status = (k) => c.p.evaluate(async (x) => (await Pay.call('order-status?code=' + x)).status, k);
+    await step('Kế hoạch: so sánh hai rạp rồi mới trả lời, không tự đặt', async () => {
+      const n = await orders(), k = (await c.st()).log.length;
+      s = await c.say('suzume tối mai ở mỹ đình với thanh xuân, chỗ nào rẻ hơn'); const did = s.log.slice(k).filter(x => x.r === 's');
+      expect(did.length >= 2 && did.every(x => x.st === 'ok'), 'chưa tra đủ hai rạp: ' + JSON.stringify(did)); expect(/[Rr]ẻ hơn|[Bb]ằng nhau|còn suất/.test(lastBot(s)), 'không trả lời so sánh: ' + lastBot(s));
+      expect((await orders()) === n && s.phase === 'idle', 'tự đặt khi khách mới hỏi');
+    });
+    await step('Kế hoạch: tìm suất rẻ nhất rồi đặt, qua lần chuyển trang vẫn làm tiếp', async () => {
+      s = await c.say('đặt 2 vé suzume rẻ nhất ngày mai ở hà nội, không bắp nước'); expect(s.phase === 'confirm', 'chưa tới thẻ xác nhận: ' + c.path() + ' ' + lastBot(s));
+      s = await c.tap('.bb-yes'); expect(/^\/gateway/.test(c.path()), 'chưa sang trang quét mã'); code = s.mem.order; expect((await status(code)) === 'PENDING', 'đơn chưa tạo');
+    });
+    await step('Kế hoạch: hủy đơn chưa thanh toán, vẫn hỏi trước; "đừng hủy" thì không hủy', async () => {
+      s = await c.say('đừng hủy đơn nhé'); expect(s.phase === 'idle' && (await status(code)) === 'PENDING', 'hiểu nhầm thành hủy');
+      s = await c.say('hủy đơn chưa thanh toán'); expect(s.phase === 'confirm', 'hủy mà không hỏi: ' + lastBot(s)); await c.tap('.bb-yes'); s = await c.idle();
+      expect((await status(code)) === 'CANCELLED', 'đơn chưa hủy'); expect(/[Đđ]ã hủy/.test(lastBot(s)), 'không báo kết quả: ' + lastBot(s));
+    });
+    await step('Kế hoạch: ghế đúng hàng khách muốn', async () => {
+      s = await c.say('đặt 2 ghế hàng G suzume tối mai mỹ đình, suất đầu tiên'); const f = s.mem.frame || {}; expect((f.seats || []).length === 2 && f.seats.every(x => x[0] === 'G'), 'ghế ' + f.seats + ' ở ' + c.path());
+    });
     await step('Bấm và điền trên trang; nút có hậu quả phải hỏi; không điền mật khẩu', async () => {
       await c.p.goto(B + '/support.html', { waitUntil: 'load' }); await c.idle();
       s = await c.say('điền 0912345678 vào ô số điện thoại'); expect(await c.p.evaluate(() => [...document.querySelectorAll('main input')].some(e => e.value === '0912345678')), 'chưa điền ô');
@@ -284,7 +303,7 @@ async function partGemini(browser) {
     const c = await newChat(browser, S.url, '/home.html', 390); let s;
     await step('Gemini: câu dễ không gọi AI; câu khó thì hỏi khách trước, chưa đồng ý chưa gửi gì', async () => {
       await c.open(); s = await c.say('rạp nào ở hà nội'); expect(/Mỹ Đình/.test(lastBot(s)) && seen.n === 0, 'câu dễ mà gọi AI');
-      s = await c.say('so sánh giá vé suzume tối mai ở mỹ đình với thanh xuân'); expect(/Gemini/.test(lastBot(s)) && /18 tuổi/.test(lastBot(s)), 'không hỏi trước: ' + lastBot(s)); expect(seen.n === 0, 'gửi trước khi khách đồng ý');
+      s = await c.say('so sánh giúp mình nội dung suzume với tâm trạng của người vừa chia tay rồi viết lời mời thật khéo'); expect(/Gemini/.test(lastBot(s)) && /18 tuổi/.test(lastBot(s)), 'không hỏi trước: ' + lastBot(s)); expect(seen.n === 0, 'gửi trước khi khách đồng ý');
       const r = await c.p.evaluate(() => fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [], event: { text: 'x' }, context: {} }) }).then(x => x.status)); expect(r === 403 && seen.n === 0, 'máy chủ nhận câu chưa có đồng ý: ' + r);
       if (process.env.SHOT) await c.p.screenshot({ path: process.env.SHOT });
     });
@@ -297,7 +316,7 @@ async function partGemini(browser) {
       expect(!seen.bad.length, seen.bad.join(' | '));
     });
     await step('Gemini: nhắn "tắt AI" thì không gửi nữa', async () => {
-      const n = seen.n; s = await c.say('tắt AI'); expect(/tắt AI/.test(lastBot(s)), lastBot(s)); await c.say('so sánh giá vé suzume tối mai ở mỹ đình với thanh xuân'); expect(seen.n === n, 'đã tắt mà vẫn gửi');
+      const n = seen.n; s = await c.say('tắt AI'); expect(/tắt AI/.test(lastBot(s)), lastBot(s)); await c.say('so sánh giúp mình nội dung suzume với tâm trạng của người vừa chia tay rồi viết lời mời thật khéo'); expect(seen.n === n, 'đã tắt mà vẫn gửi');
     });
     expect(!c.errs.length, c.errs.join(' | '));
     await c.close();
