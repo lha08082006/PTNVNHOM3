@@ -1,6 +1,6 @@
 // js/betabot-agent.js - Khung chat và vòng lặp agent của BetaBot
 //   khách nhắn -> bộ não chọn công cụ -> chạy công cụ ngay trên trang -> trả kết quả cho bộ não -> ... -> trả lời
-// Bộ não: Claude qua /api/agent khi máy chủ có khóa; không có khóa, hết hạn mức hoặc lỗi thì dùng js/betabot-brain.js.
+// Bộ não: AI (Gemini hoặc Claude) qua /api/agent khi máy chủ có khóa; không có khóa, hết hạn mức hoặc lỗi thì dùng js/betabot-brain.js.
 // Toàn bộ trạng thái nằm trong sessionStorage nên BetaBot làm tiếp được sau khi chuyển trang:
 //   phase: idle | thinking (đang chờ bộ não, giữ ev) | running (đang chạy calls[i]) | confirm (chờ khách bấm đồng ý)
 // Hai chốt an toàn, bộ não nào cũng phải qua:
@@ -10,14 +10,14 @@
   'use strict';
   const Tools = window.BetaBotTools, Defs = window.BetaBotToolDefs, Brain = window.BetaBotBrain;
   const KEY = 'BETABOT_V2', MAX_STEPS = 14, STALE = 30 * 60e3, MAX_LOG = 70;
-  const Voice = window.BetaBotVoice;
+  const Voice = window.BetaBotVoice, Privacy = window.BetaBotPrivacy;
   const lang = () => (window.BetaI18n && BetaI18n.lang === 'en' ? 'en' : 'vi');
   const T = (vi, en) => (lang() === 'en' ? en : vi);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
   // ------------------------------------------------ Trạng thái
-  const blank = () => ({ v: 2, open: false, size: 'norm', log: [], mem: null, chips: [], phase: 'idle', ev: null, calls: [], i: 0, results: [], steps: 0, confirm: null, ai: null, aiOff: 0, api: [], owed: [], last: '', voice: false, mute: false, needLogin: false, acted: false, at: 0 });
+  const blank = () => ({ v: 2, open: false, size: 'norm', log: [], mem: null, chips: [], phase: 'idle', ev: null, calls: [], i: 0, results: [], steps: 0, confirm: null, ai: null, gate: false, aiOff: 0, pending: '', vault: {}, api: [], owed: [], last: '', voice: false, mute: false, needLogin: false, acted: false, at: 0 });
   let S = (() => { try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return s && s.v === 2 ? { ...blank(), ...s } : blank(); } catch (e) { return blank(); } })();
   let run = 0;   // tăng lên là vòng lặp cũ tự dừng (khách bấm Dừng, nhắn câu mới, xóa cuộc trò chuyện)
   let leaving = false;
@@ -57,22 +57,62 @@
   }
   async function useAI() {
     if (S.aiOff > Date.now()) return false;
-    if (S.ai == null) { try { S.ai = !!(await api()).ai; } catch (e) { S.ai = false; S.aiOff = Date.now() + 10 * 60e3; } }
+    if (S.ai == null) { try { const r = await api(); S.ai = !!r.ai; S.gate = !!r.gate; } catch (e) { S.ai = false; S.aiOff = Date.now() + 10 * 60e3; } }
     return S.ai;
   }
-  // Một lượt của Claude. Lịch sử chỉ thêm vào cuối, không sửa: khối suy nghĩ gắn với đúng cuộc trò chuyện đã sinh ra nó.
+  // Gemini gói miễn phí (gate): chỉ dùng khi khách từ đủ 18 tuổi bấm đồng ý, và chỉ cho câu mà bộ não có sẵn làm không trọn.
+  // Nhờ vậy câu dễ vẫn trả lời ngay, lượt miễn phí để dành cho câu khó. Đã nói chuyện với AI rồi thì câu sau đi tiếp với AI để không mất mạch.
+  const AI_KEY = 'BETA_AI_OK';
+  const aiOk = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch (e) { return ''; } };
+  const setAiOk = (v) => { try { localStorage.setItem(AI_KEY, v); } catch (e) { /* trình duyệt chặn lưu: lần sau hỏi lại */ } S.aiSaid = v; };
+  const plainReply = (say, chips) => ({ say, calls: [], chips: chips || [], cards: [] });
+  // Trả { ai: có dùng AI cho lượt này không, ev: sự kiện (có thể là câu khách hỏi trước đó), r: câu trả lời ngay nếu phải hỏi khách }
+  async function route(ev, ctx) {
+    const text = ev.type === 'user' ? ev.text.trim() : '', cmd = /^(tắt|bật) ai$|^turn (off|on) ai$/i.exec(text.replace(/[.!]+$/, ''));
+    if (cmd && await useAI() && S.gate) {
+      const on = /bật|on/i.test(cmd[1] || cmd[2]);
+      S.api = []; S.owed = []; S.vault = {};
+      if (!on) { setAiOk('no'); return { ev, r: plainReply(T('Mình tắt AI rồi, từ giờ chỉ dùng cách có sẵn của web. Muốn bật lại thì nhắn "bật AI".', 'AI is off. I will only use the site\'s built-in rules. Say "turn on AI" to bring it back.')) }; }
+      S.pending = '-'; return { ev, r: askConsent() };
+    }
+    if (S.pending && ev.type === 'user') {
+      const yes = /^(đồng ý|dong y|mình đủ 18|i agree)/i.test(text), no = /^(không|khong|no\b)/i.test(text), was = S.pending;
+      S.pending = '';
+      if (yes || no) {
+        setAiOk(yes ? 'yes' : 'no');
+        if (was === '-') return { ev, r: plainReply(yes ? T('AI đã bật. Bạn cần mình làm gì?', 'AI is on. What can I do for you?') : T('Vậy mình làm bằng cách có sẵn nhé.', 'I will use the built-in rules, then.')) };
+        S.last = was; ev = { type: 'user', text: was };
+      }
+    }
+    if (!(await useAI())) return { ev, ai: false };
+    if (!S.gate || S.api.length) return { ev, ai: true };
+    const said = S.aiSaid || aiOk();
+    if (ev.type !== 'user' || said === 'no' || !Brain.needsAI(S.mem, ev.text, ctx)) return { ev, ai: false };
+    if (said === 'yes') return { ev, ai: true };
+    S.pending = ev.text;
+    return { ev, r: askConsent() };
+  }
+  const askConsent = () => plainReply(T('Câu này cần suy luận nên mình nhờ AI Gemini của Google. Google có thể đọc và dùng nội dung chat để cải thiện sản phẩm. Mình che số điện thoại, email, mã đơn trước khi gửi, bạn đừng nhắn thông tin riêng khác nhé. Bạn **từ đủ 18 tuổi** và đồng ý chứ?', 'This one needs reasoning, so I would use Google\'s Gemini AI. Google may read chats and use them to improve its products. I hide phone numbers, emails and order codes first; please do not share other private details. Are you **18 or older** and do you agree?'),
+    [{ t: T('Đồng ý, mình đủ 18 tuổi', 'I agree, I am 18+'), s: T('Đồng ý, mình đủ 18 tuổi', 'I agree, I am 18+') }, { t: T('Không dùng AI', 'No AI'), s: T('Không dùng AI', 'No AI') }]);
+
+  // Một lượt của AI. Lịch sử chỉ thêm vào cuối, không sửa: khối suy nghĩ gắn với đúng cuộc trò chuyện đã sinh ra nó.
+  const recap = (log) => log.filter(x => x.r === 'u' || x.r === 'b').slice(-12).map(x => (x.r === 'u' ? 'Khách: ' : 'BetaBot: ') + x.t).join('\n').slice(0, 4000);
   async function askAI(ev, ctx) {
     const body = { context: { today: ctx.today, now: String(Math.floor(ctx.nowMin / 60)).padStart(2, '0') + ':' + String(ctx.nowMin % 60).padStart(2, '0'), lang: ctx.lang, logged_in: ctx.loggedIn, cinema: ctx.cinema, page: { ...Tools.pageInfo(), ...ctx.page } } };
     body.event = ev.type === 'user' ? { text: ev.text } : ev.type === 'login' ? { login: true } : {};
     if (S.owed.length) body.event.results = S.owed.map((o, i) => { const r = (ev.results || S.results)[i]; return { id: o.id, ...(r ? { ok: r.ok, data: r.data, error: r.error, code: r.code, declined: r.declined } : { ok: false, error: 'Chưa chạy: khách đã dừng hoặc bước trước không xong' }) }; });
     if (JSON.stringify(S.api).length > 220000) {   // quá dài: mở cuộc trò chuyện mới, mang theo tóm tắt phần khách nhìn thấy
       S.api = []; delete body.event.results;
-      body.recap = S.log.filter(x => x.r === 'u' || x.r === 'b').slice(-12).map(x => (x.r === 'u' ? 'Khách: ' : 'BetaBot: ') + x.t).join('\n').slice(0, 4000);
+      body.recap = recap(S.log);
       if (!body.event.text && !body.event.login) body.event.text = S.last;
     }
-    body.messages = S.api;
-    const r = await api(body);
+    if (!S.api.length && !body.recap && S.log.filter(x => x.r === 'u').length > 1) body.recap = recap(S.log.slice(0, -1));
+    const u = (window.BetaAuth && ctx.loggedIn && BetaAuth.cachedUser()) || {}, hidden = Privacy.veil(body, S.vault, u.full_name);
+    hidden.messages = S.api;
+    if (S.gate) hidden.adult_ok = true;
+    const r = await api(hidden);
     S.api = S.api.concat(r.append);
+    r.text = Privacy.unveil(r.text, S.vault); r.calls = Privacy.unveil(r.calls || [], S.vault);
     S.owed = (r.calls || []).map(c => ({ id: c.id }));
     const show = (r.calls || []).find(c => c.name === 'show_choices'), a = (show && show.args) || {}, cards = [];
     const mv = (a.movie_keys || []).map(k => ctx.movies.find(m => m.key === k)).filter(Boolean);
@@ -95,7 +135,11 @@
     try {
       ctx = await context();
       if (me !== run) return;
-      if (await useAI()) {
+      const way = await route(ev, ctx);
+      if (me !== run) return;
+      if (way.ev !== ev) { ev = way.ev; S.ev = ev; save(); }
+      r = way.r;
+      if (way.ai) {
         try { r = await askAI(ev, ctx); } catch (e) {
           if (me !== run) return;
           // Máy chủ AI bận hoặc hết hạn mức: chuyển sang bộ não có sẵn, 10 phút sau thử lại
