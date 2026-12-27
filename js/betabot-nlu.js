@@ -18,6 +18,8 @@
   };
   // Câu tiếng Anh: đổi các cụm hay gặp sang từ khóa tiếng Việt không dấu
   const EN = [
+    [/\b(when|what time) (is|are) my next (movie|film|show|tickets?|booking)s?\b|\bmy next (movie|film|show|booking)\b/g, 've sap toi cua minh may gio'], [/\bwhich seats?\b/g, 'ghe nao'], [/\b(what time|when) (does|will|is) (.+?) (end|finish|over)\b/g, 'may gio het phim $3'], [/\bcompare\b/g, 'so sanh'], [/\bcheaper\b/g, 're hon'], [/\blonger\b/g, 'dai hon'], [/\bshorter\b/g, 'ngan hon'], [/\bcouple combo\b/g, 'combo couple'], [/\bsolo combo\b/g, 'combo solo'], [/\bfamily combo\b/g, 'combo family'],
+    [/\bif (it.?s |it is |they are )?(sold out|full|unavailable|no seats?)( left)?,?( then)?( try| go to| use| take| pick| book)?\b/g, 'neu het thi lay'], [/\b(but )?(not|no|without) (an? )?(animated|animation|cartoons?|horror|scary)( (movies?|films?|ones?))?\b/g, (m, a, b, c, g) => 'khong thich ' + (/horror|scary/.test(g) ? 'kinh di' : 'hoat hinh')], [/\bsomething\b/g, 'phim gi'], [/\bunder (\d+) min(ute)?s?\b/g, 'duoi $1 phut'], [/\bback to back\b/g, 'lien nhau'], [/\bunpaid (orders?|bookings?|tickets?)\b/g, 'don chua tra tien'], [/\b(how much|what) (in )?total\b/g, 'tong bao nhieu tien'], [/\bper person\b|\beach person\b/g, 'moi nguoi'],
     [/\b(what|which).*\brecommend\b|\brecommend( me| us)?\b/g, 'goi y phim'], [/\b(\d) adults?,? (?:and )?(\d|one|a|two) (?:child|children|kids?)\b/g, (m, a, b) => Number(a) + (({ one: 1, a: 1, two: 2 })[b] || Number(b)) + ' nguoi co tre em'], [/\bchange (my |the )?seats?\b/g, 'doix ghe'], [/\bback row\b/g, 'hang sau'], [/\bfront row\b/g, 'hang dau'], [/\bbook again\b|\bsame as last time\b/g, 'dat nhu lan truoc'], [/\bwhere (is|are)\b(?=.*\b(cinema|theater|theatre))|\baddress of\b/g, 'dia chi'], [/\b(shortest|longest) (movie|film)\b/g, (m, a) => 'phim nao ' + (a === 'shortest' ? 'ngan' : 'dai') + ' nhat'], [/\b(coming soon|upcoming)\b/g, 'sap chieux'], [/\bwhat(?:'?s| is) (.+?) about\b/g, 'noi dung $1'], [/\bhow long is\b/g, 'dai bao lau'], [/\bwho (directed|made)\b/g, 'dao dien'], [/\bwho (stars|is|plays) in\b|\bcast of\b/g, 'dien vien'], [/\bwith (my |a )?(girlfriend|boyfriend|wife|husband|partner|date|gf|bf)\b/g, 'voix nguoi yeu'], [/\b(?:on )?((?:mon|tues|wednes|thurs|fri|satur|sun)day) (evening|night|morning|afternoon)\b/g, (m, d, b) => ({ morning: 'sang ', afternoon: 'chieu ' }[b] || 'toi ') + d],
     [/\bwhere .*\brefunds?\b|\brefunds? (status|yet|progress)\b/g, 'hoan tien bao gio'], [/\b(can|could) i (get|have) (a |my )?refunds?\b|\bcan i cancel\b|\bcancell?ation policy\b|\brefund policy\b/g, 'huy ve duoc khong'], [/\bparking\b/g, 'bai xe'], [/\b(how|ways?) (do i|can i|to) pay\b|\bpayment methods?\b/g, 'thanh toan the nao'], [/\bbring (my own |outside )?food\b|\boutside food\b/g, 'mang do an ngoai'], [/\bwhat day\b/g, 'hom nay thu may'], [/\b(are you|r u) (an? )?(bot|robot|ai|human|real|chatgpt)\b/g, 'ban la nguoi that a'], [/\b(lost|left) (my|something|an?)\b/g, 'de quen do'], [/\banywhere\b/g, 'o dau cung duoc'], [/\bstudents?\b/g, 'sinh vien'], [/\bopen(ing)? hours?\b|\bwhat time do you open\b/g, 'may gio mo cua'], [/\bday after tomorrow\b/g, 'ngay kia'], [/\btomorrow (night|evening)\b/g, 'toi mai'], [/\btomorrow morning\b/g, 'sang mai'], [/\btomorrow afternoon\b/g, 'chieu mai'], [/\btonight\b/g, 'toi nay'], [/\btomorrow\b/g, 'ngay mai'], [/\btoday\b/g, 'hom nay'], [/\bthis weekend\b|\bweekend\b/g, 'cuoi tuan'],
     [/\b(monday)\b/g, 'thu 2'], [/\btuesday\b/g, 'thu 3'], [/\bwednesday\b/g, 'thu 4'], [/\bthursday\b/g, 'thu 5'], [/\bfriday\b/g, 'thu 6'], [/\bsaturday\b/g, 'thu 7'], [/\bsunday\b/g, 'chu nhat'],
@@ -26,11 +28,11 @@
     [/\b(book|buy|reserve|order me|get me)\b/g, 'dat ve'], [/\b(show ?times?|sessions?|schedule|screenings?)\b/g, 'suat chieux'], [/\b(now showing|now playing|what.?s on|what.?s playing)\b/g, 'phim gi dang chieux'], [/\b(movies?|films?)\b/g, 'phim'], [/\bprices?\b|\bhow much\b/g, 'giax ve bao nhieu'], [/\b(cinemas?|theaters?|theatres?)\b/g, 'rap'],
     [/\bpopcorn and (drinks?|soda|coke)\b|\bpopcorn\b|\bfood\b/g, 'bap nuoc'], [/\b(solo |couple )?snacks?\b(?! khoai)/g, (m, a) => (a ? m : 'bap nuoc')], [/\b(offers?|promotions?|deals?|discounts?)\b/g, 'khuyen mai'], [/\b(loyalty |my )?points\b/g, 'diem thanh vien'], [/\bhorror\b|\bscary\b/g, 'kinh di'], [/\bcomedy\b|\bfunny\b/g, 'haix'], [/\banimat(ed|ion)\b|\bcartoons?\b/g, 'hoat hinh'], [/\baction\b/g, 'hanh dong'], [/\b(kids?|children)\b/g, 'tre em'],
     [/\blog ?in\b|\bsign ?in\b/g, 'dang nhap'], [/\btalk to (a )?(human|agent|staff|person)\b/g, 'gap nhan vien'], [/\b(yes|yeah|yep|sure)\b/g, 'co'], [/\bno(pe)?\b/g, 'khong'], [/\b(the )?first( one)?\b/g, 'cai dau'], [/\b(the )?second( one)?\b/g, 'so 2'], [/\b(the )?third( one)?\b/g, 'so 3'], [/\b(the )?last( one)?\b/g, 'cai cuoi'], [/\b(pick|choose)( one| a seat| seats| it)?( for me)\b|\bany(thing)?( is)? (fine|ok|works)\b/g, 'chon giup'], [/^later\b/g, 'muonx hon'], [/^earlier\b/g, 'som hon'], [/\bthis (?=phim)/g, 'nay '], [/\bstop booking\b/g, 'khong dat nua'], [/\bthank(s| you)\b/g, 'cam on'], [/\b(hello|hi|hey)\b/g, 'xin chao'], [/\bhelp\b/g, 'giup'], [/\bopen\b|\bgo to\b/g, 'mo trang'], [/\bclick\b|\bpress\b/g, 'bam'], [/\bscroll down\b/g, 'cuon xuong'], [/\bscroll up\b/g, 'cuon len'],
-    [/\bfor (two|2)\b/g, 'cho 2 nguoi'], [/\bpeople\b|\bpersons?\b|\badults?\b/g, 'nguoi'], [/\bone\b/g, '1'], [/\btwo\b/g, '2'], [/\bthree\b/g, '3'], [/\bfour\b/g, '4'], [/\bfive\b/g, '5'], [/\bsix\b/g, '6'], [/\bcheapest\b/g, 're nhat'], [/\bwhere\b/g, 'o dau'], [/\bchange\b/g, 'doix'], [/\bhanoi\b/g, 'ha noi']
+    [/\b(?:ok|okay|fine|suitable|good) for (?:a |an |my )?(\d{1,2})[- ]?(?:years?[- ]olds?|yo)\b/g, '$1 tuoi xem duoc khong'], [/\bfor (two|2)\b/g, 'cho 2 nguoi'], [/\bpeople\b|\bpersons?\b|\badults?\b/g, 'nguoi'], [/\bone\b/g, '1'], [/\btwo\b/g, '2'], [/\bthree\b/g, '3'], [/\bfour\b/g, '4'], [/\bfive\b/g, '5'], [/\bsix\b/g, '6'], [/\bcheapest\b/g, 're nhat'], [/\bwhere\b/g, 'o dau'], [/\bchange\b/g, 'doix'], [/\bhanoi\b/g, 'ha noi']
   ];
   const strip = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   function fold(text) {
-    let t = String(text == null ? '' : text).normalize('NFC').toLowerCase().replace(/(\d)\s*(k|ka|nghin|nghìn|ngàn)(?![\p{L}\d])/gu, '$1000').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/\b(\d{1,2})\s*(?:-|–|~)\s*(\d{1,2})\s*(?:h|g|giờ|gio)(?![\p{L}\d])/gu, 'từ $1h đến $2h').replace(/\btp\.? ?hcm\b|\btp\.? ho chi minh\b|\bhồ chí minh\b|\bho chi minh( city)?\b|\bsài gòn\b|\bsai gon\b/g, ' tphcm ');
+    let t = String(text == null ? '' : text).normalize('NFC').toLowerCase().replace(/(\d)\s*(k|ka|nghin|nghìn|ngàn)(?![\p{L}\d])/gu, '$1000').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/\b(\d{1,2})\s*(?:-|–|~)\s*(\d{1,2})\s*(?:h|g|giờ|gio)(?![\p{L}\d])/gu, 'từ $1h đến $2h').replace(/\btp\.? ?hcm\b|\btp\.? ho chi minh\b|\bhồ chí minh\b|\bho chi minh( city)?\b|\bsài gòn\b|\bsai gon\b/g, ' tphcm ').replace(/(bé|be|con|cháu|chau|em|mình|minh) (\d{1,2}) ?t(?![\p{L}\d])/gu, '$1 $2 tuổi');
     if (!/[^\x00-\x7f]/.test(t)) for (const [re, to] of EN) t = t.replace(re, to);
     return (t.match(/[\p{L}\p{N}]+(?:[:/]\d+)*(?:-[\p{L}]\d+)?/gu) || []).map(w => (Object.prototype.hasOwnProperty.call(ACCENT, w) ? ACCENT[w] : Object.prototype.hasOwnProperty.call(SLANG, w) ? SLANG[w] : strip(w))).filter(Boolean).join(' ');
   }
@@ -152,7 +154,8 @@
       : /\b(chieuz|buoi chieu)\b/.test(n) || new RegExp('\\bchieu ' + DAYREF).test(n) ? 'chieu' : /\b(khuya|dem muonx|dem khuya)\b/.test(n) ? 'khuya'
         : /\b(toix|buoi toi|dem)\b/.test(n) || new RegExp('\\btoi ' + DAYREF).test(n) ? 'toi' : '';
     const hours = [];
-    const re = /\b(?:(sau|tux|tu|truoc|den|toi|khoang|luc|gan|hon|qua)\s+)?(?:khoang |luc )?(\d{1,2})(?::(\d{2})|\s?(?:h|gio|g)\s?(\d{2}|ruoi|kem \d{1,2})?)(?:\s?(phut))?(?:\s(sangx?|trua|chieu[xz]?|toix?|dem|khuya))?(?=\s|$)/g;
+    n = n.replace(/\b(\d{1,2}|mot|hai|ba|nam|muoi) ruoi\b(?! (nghin|trieu|tram|phut|tieng))/g, (x, h) => num(h) + ' gio ruoi');
+    const re = /\b(?:(sau|tux|tu|truoc|den|toi|khoang|luc|gan|hon|qua)\s+)?(?:khoang |luc )?(\d{1,2})(?::(\d{2})|\s?(?:h|gio|g)\s?(\d{2}|ruoi|kem \d{1,2})?)(?:\s?(phut))?(?:\s(sangx?|trua|chieu[xz]?|toix?(?! \d)|dem|khuya))?(?=\s|$)/g;
     let m;
     const s = n.replace(/(\d{1,2})(h|g)(\d{2})\b/g, '$1:$3').replace(/(\d{1,2})(h|g)\b/g, '$1 gio');
     while ((m = re.exec(s))) {
@@ -160,11 +163,13 @@
       if (h > 24) continue;
       if (/^kem/.test(mi)) { h -= 1; mi = 60 - Number(mi.slice(4)); } else mi = mi === 'ruoi' ? 30 : Number(mi);
       if (mi > 59) continue;
-      const tail = (m[6] || '').replace(/[xz]$/, ''), p = tail || part;
-      if (h < 12 && (p === 'toi' || p === 'chieu' || p === 'khuya' || p === 'dem' || (p === 'trua' && h < 5)) && !(h < 3 && /khuya|dem|toi/.test(p))) h += 12;
+      // Buổi đứng ngay trước giờ cũng tính: "chiều 5 giờ", "tối mai 10 giờ"
+      const lead = /\b(sangx|trua|chieu[xz]?|toix|khuya)(?: (?:nay|mai|qua|thu \S+|chu nhat))?(?: (?:luc|khoang))? ?$/.exec(s.slice(0, m.index) + (/^\s/.test(m[0]) ? ' ' : ''));
+      const tail = (m[6] || (lead && lead[1]) || '').replace(/[xz]$/, ''), p = tail || part;
+      if (h < 12 && !(!tail && p === 'chieu' && h > 7) && (p === 'toi' || p === 'chieu' || p === 'khuya' || p === 'dem' || (p === 'trua' && h < 5)) && !(h < 3 && /khuya|dem|toi/.test(p))) h += 12;
       else if (!p && h >= 1 && h <= 7) h += 12;                                    // rạp không mở lúc 1h đến 7h sáng
       else if (!p && h < 12 && isToday && h * 60 + mi < nowMin) h += 12;             // "9h" khi đã 10h sáng: là 21h
-      hours.push({ pre: m[1] || '', v: pad(h === 24 ? 0 : h) + ':' + pad(mi) });
+      hours.push({ pre: m[1] || '', at: m.index, len: m[0].length, v: pad(h === 24 ? 0 : h) + ':' + pad(mi) });
       re.lastIndex -= 0;
     }
     if (hours.length === 2 && /^(den|toi|truoc)$/.test(hours[1].pre || 'x')) { out.from = hours[0].v; out.to = hours[1].v; } else if (hours.length) {
@@ -174,7 +179,7 @@
       else { out.near = h.v; if (!/^(khoang|gan)$/.test(h.pre)) out.exact = true; }
     }
     if (part && !hours.length) { out.part = part; out.from = PARTS[part][0]; out.to = PARTS[part][1] === '26:00' ? undefined : PARTS[part][1]; }
-    if (hours.length) out.raw = hours.length;
+    if (hours.length) { out.raw = hours.length; out.hours = hours; out.src = s; }
     return out;
   }
 
@@ -238,7 +243,7 @@
   // Ý định, xếp theo độ chắc chắn. in: tên; re trên câu đã gọn
   const INTENTS = [
     ['stop', /^(dung lai|dung|stop|ngung|khoan|im|tat di)$/],
-    ['paid_no_ticket', /(chuyen khoan|chuyen tien|thanh toan|tru tien|bi tru|quet ma|tra tien|chuyen roi|mua)( .*)?(chua|khong|ma khong|van chua|chang)( .*)?(thay ve|co ve|nhan( duoc)? ve|xuat ve|ra ve|ve daux|nhan duoc gi|thay gi|co gi|duoc ve)|(chua|khong) (thay|co|nhan duoc|nhan) ve .*(tru tien|chuyen khoan|chuyen tien|thanh toan)|mat tien|bi tru tien|tru tien (roi )?ma|tien .*(tru|mat) .*(khong|chua)/],
+    ['paid_no_ticket', /(chuyen khoan|chuyen tien|thanh toan|tra tien) .*\bve (van )?(chua|khong) (ra|co|thay|den|vex|toi)\b|(chuyen khoan|chuyen tien|thanh toan|tru tien|bi tru|quet ma|tra tien|chuyen roi|mua)( .*)?(chua|khong|ma khong|van chua|chang)( .*)?(thay ve|co ve|nhan( duoc)? ve|xuat ve|ra ve|ve daux|nhan duoc gi|thay gi|co gi|duoc ve)|(chua|khong) (thay|co|nhan duoc|nhan) ve .*(tru tien|chuyen khoan|chuyen tien|thanh toan)|mat tien|bi tru tien|tru tien (roi )?ma|tien .*(tru|mat) .*(khong|chua)/],
     ['resend', /gui lai (ve|email|mail)|(chua|khong) (nhan|thay)( duoc)? (email|mail)|mat (email|mail) ve|gui ve (qua|vao|vex) (email|mail)/],
     ['refund_status', /hoan tien .*(chua|den daux|bao gio|khi nao|toi daux|the nao|may ngay|bao lau|sao roi|tien do|trang thai)|(bao gio|khi nao|bao lau|may ngay).*(hoan|nhan lai) ?tien|tien hoan|tien do hoan|(chua|khong) (nhan|thay)( duoc)? tien hoan|(kiem tra|tra cuu|xem) .*hoan tien|(chua|khong) .*hoan tien/],
     ['cancel_info', /(huy|tra|hoan) ve .*(duoc khong|the nao|nhu nao|truoc bao|mat phi|co mat|chinh sach|dieu kien|may lan|bao lau)|(chinh sach|dieu kien|quy dinh).*(huy|hoan|doix? tra)|co (duoc|the) (huy|hoan|tra)|cach huy|huy (truoc|duoc) may/],
@@ -309,7 +314,7 @@
     const cb = findCombos(rest, ctx.combos);
     if (cb.combos) out.combos = cb.combos;
     out.rest = rest = cb.combos ? cb.rest : rest;
-    out.noCombo = /(\b(khong|khoi|khong can)( .{0,10})? (bap|nuoc|combo|do an|an uong)|(?<!\d )\bthoi (khoi |khong )?(bap|nuoc|combo|do an|an uong))/.test(n);
+    out.noCombo = /(\b(khong|khoi|khong can)( .{0,10})? (bap|nuoc|combo|do an|an uong)|\bkhong (an|uong|an uong) gi\b|(?<!\d )\bthoi (khoi |khong )?(bap|nuoc|combo|do an|an uong))/.test(n);
     if (out.noCombo) delete out.combos;
     out.wantCombo = !out.noCombo && !out.combos && /\bbap (va )?nuoc\b|\bcombo\b|\bbap rang\b|\bdo an\b|\bbap\b/.test(n);
 
@@ -318,7 +323,7 @@
     if (ord) out.ordinal = num(ord[1]);
     else if (FIRST.test(rest)) out.ordinal = 1;
     else if (LAST.test(rest)) out.ordinal = -1;
-    const dateText = (ord ? rest.replace(ord[0], ' ') : rest).replace(/\b(doix?|chuyen)( ve| suat| ghe| phim| lich)? sang\b/g, '$1');   // "đổi vé sang ngày khác": sang, không phải sáng
+    const dateText = (ord ? rest.replace(ord[0], ' ') : rest).replace(/\bsang\b/g, /[à-ỹđ]/i.test(out.text.normalize('NFC')) ? 'qua' : 'sang').replace(/\b(doix?|chuyen)( ve| suat| ghe| phim| lich)? sang\b/g, '$1');   // "đổi vé sang ngày khác": sang, không phải sáng
 
     const d = findDate(dateText, ctx.today);
     if (d) { out.date = d.date; if (d.days) out.days = d.days; }
@@ -331,22 +336,26 @@
     if (/\bve doi\b/.test(rest)) out.count = 2;
     const more = new RegExp('\\b(them|botx|bot|giam)\\s' + N + '\\s(nguoi|ghe|ve|dua|cho)\\b').exec(rest);
     if (more) out.countBy = (more[1] === 'them' ? 1 : -1) * num(more[2]);
+    else if (/\b(ban|vo|chong|em|anh|chi|con|bo|me|nguoi yeu)( minh| em| anh)? (di them|di cung nua|cung di nua)\b|\b(them|co them) (ban|vo|chong|em|anh|chi|con|bo|me)( minh| em)? (di|nua)\b/.test(rest)) out.countBy = 1;
     const cnt = findCount(rest.replace(/\bthu (hai|ba|tu|nam|sau|bay|\d)\b|\bt[2-7]\b/g, ' '));
     if (cnt && !out.countBy) out.count = cnt;
     if (/\bghe (doi|cap)\b|\bsweet ?box\b|\bghe tinh nhan\b/.test(rest)) out.seatType = 'sweetbox';
-    else if (/\bvip\b/.test(rest) && !/len vip|hang vip|the vip/.test(rest)) out.seatType = 'vip';
+    else if ((/\bvip\b/.test(rest) && !/len vip|hang vip|the vip/.test(rest)) || /\bghe (xin|xinx|ngon|tot|em|xix?n so) hon\b|\bnang (cap|hang) ghe\b/.test(rest)) out.seatType = 'vip';
     else if (/\bghe thuong\b|\bre (nhat|thoi)\b|\bloai re\b/.test(rest)) out.seatType = 'standard';
-    if (/\b(hang|ghe|ngoi|o)? ?(phia sau|hang cuoi|hang sau|cuoi phong|sau cung|tren cao)\b/.test(rest)) out.position = 'back';
-    else if (/\b(gan man hinh|hang dau|hang truoc|phia truoc)\b/.test(rest)) out.position = 'front';
-    else if (/\b(gan loi di|canh loi di|sat loi di|ngoai bia|sat bia)\b/.test(rest)) out.position = 'aisle';
-    else if (/\b(o giua|chinh giua|ghe giua|hang giua|giua phong|giua rap|trung tam|vip giua|thuong giua|giua)\b/.test(rest)) out.position = 'middle';
+    const row = /\bhang ([a-l])\b(?! ?\d)|\brow ([a-l])\b/.exec(rest);   // "ghế hàng G"
+    if (row) out.position = 'row:' + (row[1] || row[2]).toUpperCase();
+    const wish = rest.replace(/\b(khong|dung|tranh|ne)( (thich|muon|lay|ngoi|chon|o))* (hang dau|hang truoc|gan man hinh|hang cuoi|hang sau|phia sau|phia truoc|loi di)\b/g, ' ');   // "không thích hàng đầu" không phải là muốn hàng đầu
+    if (row) { /* đã rõ hàng */ } else if (/\b(hang|ghe|ngoi|o)? ?(phia sau|hang cuoi|hang sau|cuoi phong|sau cung|tren cao)\b/.test(wish)) out.position = 'back';
+    else if (/\b(gan man hinh|hang dau|hang truoc|phia truoc)\b/.test(wish)) out.position = 'front';
+    else if (/\b(gan loi di|canh loi di|sat loi di|ngoai bia|sat bia)\b/.test(wish)) out.position = 'aisle';
+    else if (/\b(o giua|chinh giua|ghe giua|hang giua|giua phong|giua rap|trung tam|vip giua|thuong giua|giua)\b/.test(wish)) out.position = 'middle';
     const price = /\b(?:duoi|toi da|khong qua|khoang|tam|re hon)\s(\d{4,7})\b/.exec(rest);
     if (price) out.maxPrice = Number(price[1]);
     out.genre = findGenre(rest);
     const age = /\b(?:be|bex|con|chau|em|con trai|con gai|nguoi)?\s?(\d{1,2}) tuoi\b/.exec(rest);
     if (age) out.age = Number(age[1]); else if (/\b(tre em|tre con|cho be|cho bex|em be|em bex|bex nha|be nha|gia dinh co|con nho|cac bex|thieu nhi|ca gia dinh|cax gia dinh|cax nha)\b/.test(rest)) out.age = 6;
     if (/\b(nao cung duoc|gi cung duoc|sao cung duoc|tuy (ban|bot|em)|(chon|dat|lay) (giup|ho|dai|dum|bua)|tu chon|ban chon|bot chon|bat ky|de bot|cho nao cung|ghe nao cung|chon di)\b/.test(n)) out.auto = true;
-    if (/\b(o |cho |rap )?(dau|daux|rap nao|cho nao) cung (duoc|ok)\b|\brap (bat ky|nao gan)\b/.test(n)) out.anyPlace = true;
+    if (/\b(o |cho |rap )?(dau|daux|rap nao|cho nao) cung (duoc|ok)\b|\brap (bat ky|nao gan)\b|\brap nao\b.*\b(con|co|chieux?)\b.*\bsuat\b/.test(n)) out.anyPlace = true;
     const fm = /\b(3d|imax|4dx|long tieng|phu de|thuyet minh)\b/.exec(rest);
     if (fm) out.format = { 'long tieng': 'lồng tiếng', 'phu de': 'phụ đề', 'thuyet minh': 'lồng tiếng' }[fm[1]] || fm[1].toUpperCase();
     if (/\b(re nhat|gia re|giax re|re thoi|tiet kiem nhat)\b/.test(rest)) out.cheap = true;
@@ -363,5 +372,5 @@
     out.intent = out.intents[0] || '';
     return out;
   }
-  return { parse, fold, plainOf, findMovie, near1 };
+  return { parse, fold, plain, plainOf, findMovie, findCinema, findDate, findTime, findGenre, findCombos, near1 };
 });
