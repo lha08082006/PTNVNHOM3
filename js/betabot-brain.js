@@ -3,7 +3,7 @@
 //     event: { type: 'user', text } | { type: 'results', results: [{ name, args, ok, data, error, code, declined }] } | { type: 'login' }
 //     calls: công cụ cần chạy (js/betabot-tools-def.js); agent chạy xong gửi lại bằng event 'results'
 //     ctx  : { movies, cinemas, combos, today, nowMin, lang, loggedIn, name, cinema, page: { movie, showtime, order, name } }
-// Khi có khóa AI, máy chủ (lib/routes/agent.js) thay vai trò này; hết hạn mức hoặc lỗi thì quay về đây.
+// Khi có khóa AI, máy chủ (lib/routes/agent.js) thay vai trò này, riêng Gemini miễn phí chỉ nhận câu khó (needsAI); hết hạn mức hoặc lỗi thì quay về đây.
 // Hàm thuần: không đụng trang, không gọi mạng. Bộ câu thử: tools/betabot-eval.js.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./betabot-nlu'));
@@ -499,5 +499,34 @@
     if (res.calls.length || res.cards.length || res.chips.length > 0 && mem.misses && res.say.indexOf('chưa hiểu') < 0) mem.misses = 0;
     return res;
   }
-  return { step, fresh, vnd };
+  // Câu này có vượt sức bộ não theo luật không? Có thì nên nhờ AI (js/betabot-agent.js hỏi khách trước nếu cần).
+  // Bộ câu thử: tools/betabot-hard.js (phải nhận ra) và CASES trong tools/betabot-eval.js (không được làm phiền AI).
+  const HARD = [
+    /\bso sanh\b|\b(cho|rap|ben|phim|suat|ngay|hom) nao\b.{0,24}\b(hon|nhat)\b|\bnen (chon|xem|di|lay|dat)\b|\bhay la\b/,
+    /\bneu\b|\bkhong (thi|duoc thi|co thi)\b|\bhet .{0,20}\bthi\b|\bcon khong thi\b/,
+    /\b(roi|xong|sau do|xong roi) (thi )?(dat|doix?|huy|gui|mua|tim|chon|mo|xem|them|bao|kiem|lay)\b/,
+    /\b(du tien|co du|con du|ngan sach|toi da|khong qua|duoi)\b.{0,30}\b\d+ ?(k|nghin|ngan|tram|trieu)?|\b(minh|em|toi|co|cam|con) (co |con )?\d+ ?(k|nghin|ngan|tram|trieu)\b/,
+    /\b(hai|2|ba|3) phim\b|\blien (nhau|tiep)\b|\bsap (xep|lich)\b|\blen (lich|ke hoach)\b/,
+    /\b(giong|tuong tu|kieu nhu|nhu kieu)\b|\b(goi y|tu van|gioi thieu)\b|\bhop (voi|cho|de)\b|\bvui vui\b|\blang man\b|\bnguoi yeu\b|\bhen ho\b/,
+    /\b(ban|hop|hoc|lam|tan|ve) .{0,14}\b(truoc|den|toi|luc|xong|khi)\b.{0,16}\b\d|\btan (lam|hoc|so)\b|\bkip\b|\bphai ve\b/,
+    /\bnhung\b.{3,}|\b(tim|kiem) giup\b.{0,12}\broi\b|\b(ngoai tru|tru ra|mien la|dung co|dung lay)\b/,
+    /\b(moi|tung) (nguoi|ve|dua)\b.{0,20}\b(bao nhieu|tien|tra)\b|\btong cong\b|\bchia (deu|tien)\b|\btinh (giup|xem|thu)\b/,
+    /\b(re|muon|ngan|dai) nhat\b|\bchenh\b|\bre hon\b|\b(het|xong|tan) (phim|truoc|luc)\b|\bxong (khoang|luc)\b/,
+    /\bkhong (thich|muon|can doc)\b|\b(ghe|cho|loai) .{0,8}\bhon\b|\b(tong|tat ca|het) (tien |cac |may |nhung )|\bmay luot\b|\bdon rieng\b|\b(duoc|on) thi\b/,
+    /\b(if|compare|cheaper|budget|otherwise|instead|recommend|similar|between|afford)\b/
+  ];
+  function needsAI(mem0, text, ctx) {
+    const mem = mem0 || {}, movies = (ctx.movies || []).filter(m => m.status !== 'HIDDEN');
+    const p = NLU.parse(text, { movies, cinemas: ctx.cinemas, combos: ctx.combos, today: ctx.today, nowMin: ctx.nowMin }), plain = NLU.plainOf(text), words = plain.split(' ').length;
+    if (['support', 'phone', 'voucher', 'code'].includes(mem.ask) || words < 4 || p.page || p.quit) return false;
+    if (words < 11 && FAQ.some(([re]) => re.test(plain) || re.test(p.n))) return false;
+    if ((p.anyPlace || p.auto || ['paid_no_ticket', 'refund_status', 'resend'].includes(p.intent)) && words < 9) return false;
+    if (HARD.some(re => re.test(plain) || re.test(p.n)) || words > 22) return true;
+    if (words < 6) return false;
+    // Nhắc hai phim, nhiều việc trong một câu, hoặc có tuổi người xem kèm yêu cầu khác
+    if (movies.filter(m => (' ' + plain + ' ').includes(' ' + m.key.replace(/-/g, ' ') + ' ')).length > 1 || (p.intents.filter(i => !['book', 'combos', 'movies', 'showtimes'].includes(i)).length > 1 && words > 10) || (/\d+ tuoi/.test(plain) && words > 7) || (/, /.test(text) && !p.movie && !p.cinema && words > 9)) return true;
+    // Chạy nháp: luật cũng chịu thì nhờ AI
+    try { return (step(mem0, { type: 'user', text }, ctx).mem.misses || 0) > (mem.misses || 0); } catch (e) { return true; }
+  }
+  return { step, fresh, vnd, needsAI };
 });

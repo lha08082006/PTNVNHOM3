@@ -1,7 +1,7 @@
 // tools/betabot-e2e.js - BetaBot trên trình duyệt thật: điều khiển trang, nhớ việc khi chuyển trang, thẻ xác nhận
 // Chạy: npm run test:betabot:e2e   (cần Chrome/Edge; đặt CHROME_PATH nếu không tự tìm thấy, không có thì bỏ qua)
-// Ba phần chạy song song, mỗi phần một máy chủ riêng (DB_MODE=mock):
-//   A. Bộ não có sẵn    B. Bộ não Claude, với một máy chủ Claude giả kiểm đúng luật ghép lệnh và kết quả    C. Giọng nói, với micro giả
+// Bốn phần chạy song song, mỗi phần một máy chủ riêng (DB_MODE=mock):
+//   A. Bộ não có sẵn    B. Bộ não Claude, với một máy chủ Claude giả kiểm đúng luật ghép lệnh và kết quả    C. Giọng nói, với micro giả    D. Gemini giả: hỏi khách trước, che thông tin riêng
 const { spawn } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -21,7 +21,7 @@ async function step(name, fn) {
 }
 async function server(env) {
   const port = await freePort();
-  const proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, ANTHROPIC_API_KEY: '', AI_GATEWAY_API_KEY: '', ...env, PORT: String(port), DB_MODE: 'mock' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, ANTHROPIC_API_KEY: '', AI_GATEWAY_API_KEY: '', GEMINI_API_KEY: '', ...env, PORT: String(port), DB_MODE: 'mock' }, stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Server không khởi động được')), 15000); proc.stdout.on('data', d => { if (String(d).includes('ĐANG CHẠY')) { clearTimeout(t); ok(); } }); proc.on('exit', c => no(new Error('Server thoát sớm, mã ' + c))); });
   return { url: 'http://localhost:' + port, stop: () => proc.kill() };
 }
@@ -263,10 +263,51 @@ async function partClaude(browser) {
   } finally { S.stop(); F.stop(); }
 }
 
+// Máy chủ Gemini giả: kiểm chữ ký suy nghĩ, thứ tự kết quả lệnh, và không có thông tin riêng nào lọt ra
+async function partGemini(browser) {
+  const seen = { n: 0, bad: [], raw: '' }, port = await freePort();
+  const srv = http.createServer((req, res) => {
+    let raw = ''; req.on('data', d => { raw += d; }); req.on('end', () => {
+      seen.n++; seen.raw += raw;
+      const C = JSON.parse(raw).contents, last = C[C.length - 1], got = last.parts.filter(p => p.functionResponse), text = last.parts.map(p => p.text || '').join(' ');
+      if (req.headers['x-goog-api-key'] !== 'khoa-thu') seen.bad.push('thiếu khóa');
+      C.forEach((c, i) => { const calls = c.parts.filter(p => p.functionCall); if (!calls.length) return; if (!calls[0].thoughtSignature) seen.bad.push('thiếu chữ ký'); const back = (C[i + 1] || { parts: [] }).parts.map(p => p.functionResponse && p.functionResponse.id); if (calls.map(p => p.functionCall.id).join() !== back.join()) seen.bad.push('thiếu kết quả lệnh'); });
+      const call = (name, args) => [{ functionCall: { id: 'g' + seen.n, name, args }, thoughtSignature: 'S' + seen.n }];
+      const code = (/MA_DON_\d+/.exec(text) || [])[0];
+      const parts = got.length ? [{ text: 'Xong: ' + (got[0].functionResponse.response.code || got[0].functionResponse.response.error) }] : code ? call('order_status', { code }) : /so sánh/.test(text.split('</boi_canh>')[1]) ? call('list_cinemas', { city: 'Hà Nội' }) : [{ text: 'Mình nghe đây.' }];
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }] }));
+    });
+  });
+  await new Promise(r => srv.listen(port, r));
+  const S = await server({ GEMINI_API_KEY: 'khoa-thu', GEMINI_BASE_URL: 'http://localhost:' + port + '/' });
+  try {
+    const c = await newChat(browser, S.url, '/home.html', 390); let s;
+    await step('Gemini: câu dễ không gọi AI; câu khó thì hỏi khách trước, chưa đồng ý chưa gửi gì', async () => {
+      await c.open(); s = await c.say('rạp nào ở hà nội'); expect(/Mỹ Đình/.test(lastBot(s)) && seen.n === 0, 'câu dễ mà gọi AI');
+      s = await c.say('so sánh giá vé suzume tối mai ở mỹ đình với thanh xuân'); expect(/Gemini/.test(lastBot(s)) && /18 tuổi/.test(lastBot(s)), 'không hỏi trước: ' + lastBot(s)); expect(seen.n === 0, 'gửi trước khi khách đồng ý');
+      const r = await c.p.evaluate(() => fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [], event: { text: 'x' }, context: {} }) }).then(x => x.status)); expect(r === 403 && seen.n === 0, 'máy chủ nhận câu chưa có đồng ý: ' + r);
+      if (process.env.SHOT) await c.p.screenshot({ path: process.env.SHOT });
+    });
+    await step('Gemini: đồng ý thì làm tiếp đúng câu đã hỏi; chuyển trang không hỏi lại', async () => {
+      s = await c.tap('.bb-chips button'); expect(seen.n === 2 && /^Xong/.test(lastBot(s)), 'không làm tiếp câu cũ: ' + lastBot(s) + ' ' + seen.n);
+      await c.p.reload({ waitUntil: 'load' }); await c.idle(); s = await c.say('cảm ơn'); expect(/nghe đây/.test(lastBot(s)), 'mất mạch sau khi chuyển trang: ' + lastBot(s));
+    });
+    await step('Gemini: số điện thoại, email, mã đơn không rời khỏi web, lệnh vẫn nhận mã thật', async () => {
+      s = await c.say('số mình 0901234567, mail ab@x.vn, xem đơn BC2612269999'); const args = s.log.concat(s.results || []); expect(!/0901234567|ab@x\.vn|BC2612269999/i.test(seen.raw), 'lọt thông tin riêng'); expect(/MA_DON_1/.test(seen.raw) && Object.values(s.vault).includes('BC2612269999'), 'mã đơn không được đổi nhãn: ' + JSON.stringify(args).slice(-200));
+      expect(!seen.bad.length, seen.bad.join(' | '));
+    });
+    await step('Gemini: nhắn "tắt AI" thì không gửi nữa', async () => {
+      const n = seen.n; s = await c.say('tắt AI'); expect(/tắt AI/.test(lastBot(s)), lastBot(s)); await c.say('so sánh giá vé suzume tối mai ở mỹ đình với thanh xuân'); expect(seen.n === n, 'đã tắt mà vẫn gửi');
+    });
+    expect(!c.errs.length, c.errs.join(' | '));
+    await c.close();
+  } finally { S.stop(); srv.close(); }
+}
+
 (async () => {
   if (!exe) { console.log('Bỏ qua kiểm thử BetaBot trên trình duyệt: không tìm thấy Chrome/Edge (đặt CHROME_PATH).'); return; }
   const browser = await require('puppeteer-core').launch({ executablePath: exe, headless: true, args: ['--no-sandbox'] });
-  const done = await Promise.allSettled([partLocal(browser), partClaude(browser), partVoice(browser)]);
+  const done = await Promise.allSettled([partLocal(browser), partClaude(browser), partVoice(browser), partGemini(browser)]);
   await browser.close();
   results.forEach(r => console.log(r[0], r[1], r[2] ? `(${r[2]} ms)` : ''));
   done.filter(d => d.status === 'rejected').forEach(d => { console.log('LỖI:', d.reason.message); process.exitCode = 1; });
