@@ -100,6 +100,7 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
       await p.$eval('.r i[data-id="C2"]', el => el.click());
       expect(await picked() === 'C2, C3, C4', 'Bấm C2 chọn ra: ' + await picked());
       expect(await p.$eval('#seat-view', el => !el.hidden && /C2/.test(el.textContent)), 'Không thấy góc nhìn từ ghế C2');
+      await p.waitForSelector('#sv-open canvas.on', { timeout: 15000 }); // ảnh chụp từ phòng 3D thay cho hình vẽ
       // Bấm vào hình: mở phòng chiếu 3D đúng ghế, xem cả phòng rồi đóng lại
       await p.click('#sv-open');
       await p.waitForSelector('dialog.s3[open]', { timeout: 10000 });

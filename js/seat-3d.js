@@ -1,4 +1,4 @@
-// js/seat-3d.js - góc nhìn 3D từ ghế trong seats.html. Chỉ tải khi khách bấm "Xem 3D".
+// js/seat-3d.js - góc nhìn 3D từ ghế trong seats.html: ảnh tĩnh cho khung nhỏ (seatShot3D) và phòng chiếu để đi lại (openSeat3D).
 // Dựng phòng chiếu bằng WebGL thuần (không thư viện) từ sơ đồ ghế của suất: roomSpace() trong js/seats.js.
 // Kích thước là mô phỏng theo hàng và cột, không phải số đo thật của phòng.
 (function () {
@@ -467,6 +467,7 @@ void main(){
       pick: () => { say(opt.pick(seat.id)); label(); plan(); draw(); }
     };
     dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-s3]'); if (b) act[b.dataset.s3](); else if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => { view = null; if (opt.closed) opt.closed(); });
     // Kéo để nhìn quanh, hai ngón hoặc con lăn để phóng to, bấm (không kéo) vào ghế để ngồi thử
     const on = new Map(); let gap = 0, moved = 0, was = null;
     const spread = () => { const [a, b] = [...on.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -513,24 +514,55 @@ void main(){
     return init(cv);
   }
 
-  // o: { id, room, stateOf(id) → mine|free|taken, info(id) → { type, note, text }, pick(id) → câu báo, poster, title }
+  // Dựng phòng một lần cho mỗi suất (o.key); mở lại hay đổi ghế thì dùng lại
+  let built = '', shown = '';
+  const pics = {};
+  const photo = (o) => pics[o.poster + o.title] || (pics[o.poster + o.title] = picture(o.poster, o.title));
+  function load(o) {
+    if (!dlg) { built = shown = ''; if (!make()) { dlg.remove(); dlg = null; return false; } }
+    opt = o;
+    if (built !== o.key) {
+      room = o.room; scene = build(room); built = o.key;
+      gl.bufferData(gl.ARRAY_BUFFER, scene.data, gl.STATIC_DRAW);
+      const s = room.screen;
+      gl.uniform3f(U.s, s.x, s.y, s.z); gl.uniform2f(U.z, s.w, s.h);
+    }
+    return true;
+  }
+  async function hang(o) {
+    const mine = gl, pic = await photo(o);
+    if (gl !== mine || !gl) return false;
+    if (shown !== o.poster + o.title) { setPicture(pic); shown = o.poster + o.title; }
+    return true;
+  }
+
+  // Chụp một ảnh tĩnh nhìn từ ghế o.id lên o.canvas. Trả về false nếu không chụp được (không có WebGL, phòng 3D đang mở)
+  window.seatShot3D = async function (o) {
+    if ((dlg && dlg.open) || !load(o) || !await hang(o) || dlg.open) return false;
+    const e = room.seats.find((x) => x.id === o.id), s = room.screen, c = gl.canvas, w = o.canvas.width, h = o.canvas.height;
+    if (!e) return false;
+    opt = o; seat = e; whole = false; hover = null; house = 0.22;
+    view = { ...lookAt(e.x, e.y + room.eye, e.z, s.x * 0.8, s.y - s.h * 0.16, s.z), fov: 1.02 - 0.2 * clamp((e.z - room.rows[0].z) / (room.back - room.rows[0].z) * 1.4, 0, 1) };   // ghế xa thì khung hẹp lại, màn hình vẫn đủ to để xem
+    c.width = w; c.height = h;
+    V = { m: camera(view, w / h), asp: w / h, fov: view.fov };
+    paint(w, h);
+    o.canvas.getContext('2d').drawImage(c, 0, 0);
+    view = null;
+    return true;
+  };
+
+  // o: { id, key, room, stateOf(id) → mine|free|taken, info(id) → { type, note, text }, pick(id) → câu báo, poster, title, closed() }
   // Trả về false nếu máy không có WebGL
   window.openSeat3D = async function (o) {
-    if (!dlg && !make()) { dlg.remove(); dlg = null; return false; }
-    opt = o; room = o.room;
-    const e = room.seats.find((x) => x.id === o.id), s = room.screen;
+    if (!load(o)) return false;
+    const e = room.seats.find((x) => x.id === o.id);
     if (!e) return false;
-    scene = build(room);
-    gl.bufferData(gl.ARRAY_BUFFER, scene.data, gl.STATIC_DRAW);
-    gl.uniform3f(U.s, s.x, s.y, s.z); gl.uniform2f(U.z, s.w, s.h);
     dlg.classList.remove('used');
-    const mine = gl;
-    const blank = document.createElement('canvas'); blank.width = blank.height = 2; blank.getContext('2d').fillRect(0, 0, 2, 2); setPicture(blank);
+    if (shown !== o.poster + o.title) { const blank = document.createElement('canvas'); blank.width = blank.height = 2; blank.getContext('2d').fillRect(0, 0, 2, 2); setPicture(blank); shown = ''; }
     view = null; fly = null; dlg.showModal(); sit(e);
     house = 1; light(false);   // vào chỗ thì đèn phòng tối dần như lúc phim bắt đầu
     $('canvas').focus({ preventScroll: true });
-    const pic = await picture(o.poster, o.title);
-    if (gl === mine && gl) { setPicture(pic); draw(); }
+    if (await hang(o)) draw();
     return true;
   };
 })();
