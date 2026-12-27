@@ -46,7 +46,8 @@
     const groups = (need) => {
       const out = [];
       rows.forEach((x, ri) => {
-        if (type !== 'any' ? x.type !== type : x.type === 'sweetbox') return;
+        if (opt.row && x.r !== opt.row) return;
+        if (type !== 'any' ? x.type !== type : x.type === 'sweetbox' && !opt.row) return;
         const n = x.type === 'sweetbox' ? Math.ceil(need / 2) : need;
         let run = [];
         const flush = () => {
@@ -249,6 +250,7 @@
       const C = window.BetaCatalog, layout = st.layout || C.DEFAULT_LAYOUT, busy = taken.map(t => t.seat), free = { standard: 0, vip: 0, sweetbox: 0 };
       C.seatsOf(layout).forEach(s => { if (!busy.includes(s.id)) free[s.type]++; });
       let p = pickSeats(layout, busy, a), note = '';
+      if (!p && a.row) { a = { ...a, row: '' }; p = pickSeats(layout, busy, a); note = 'row_full'; }   // hàng khách muốn không còn đủ chỗ: lấy chỗ khác và nói rõ
       if (!p && a.avoid && a.avoid.length) p = pickSeats(layout, busy, { ...a, avoid: [] });
       if (!p && a.seat_type && a.seat_type !== 'any') { p = pickSeats(layout, busy, { ...a, seat_type: 'any' }); note = 'type_full'; }
       if (!p) return err('Suất này không còn đủ ' + a.count + ' ghế', 'sold_out', { free });
@@ -263,7 +265,7 @@
     async member_points() {
       if (!loggedIn()) return needLogin();
       const p = await Pay.call('member?action=points');
-      return ok({ balance: p.balance, value: p.balance_value, expiring_soon: p.expiring_soon, tier: p.tier.label, cancels: p.tier.cancels, spend_year: p.spend_year, next_tier: p.next_tier && { label: p.next_tier.label, need: p.next_tier.need } });
+      return ok({ balance: p.balance, value: p.balance_value, expiring_soon: p.expiring_soon, tier: p.tier.label, cancels: p.tier.cancels, cancels_left: p.cancels_left, spend_year: p.spend_year, next_tier: p.next_tier && { label: p.next_tier.label, need: p.next_tier.need } });
     },
     async my_support_tickets() { if (!loggedIn()) return needLogin(); const r = await Pay.call('support'); return ok({ tickets: r.tickets.slice(0, 6).map(t => ({ code: t.code, status: t.status_label, about: t.category_label, last_reply: clip(((t.replies || []).filter(x => x.from === 'STAFF').pop() || {}).message, 300) })) }); },
     async read_page(a) {

@@ -45,7 +45,7 @@
     const now = new Date(Date.now() + 7 * 3600e3);
     let cinema = ''; try { cinema = localStorage.getItem('BETA_CINEMA') || ''; } catch (e) { /* không nhớ rạp */ }
     const u = (window.BetaAuth && Tools.loggedIn() && BetaAuth.cachedUser()) || {};
-    return { movies, cinemas, combos, today: Tools.vnToday(), nowMin: now.getUTCHours() * 60 + now.getUTCMinutes(), lang: lang(), loggedIn: Tools.loggedIn(), name: String(u.full_name || '').trim().split(/\s+/).pop() || '', cinema, page: pageContext() };
+    return { movies, cinemas, combos, today: Tools.vnToday(), nowMin: now.getUTCHours() * 60 + now.getUTCMinutes(), pointShare: window.BetaCatalog && BetaCatalog.LOYALTY ? BetaCatalog.LOYALTY.MAX_SHARE : 0, lang: lang(), loggedIn: Tools.loggedIn(), name: String(u.full_name || '').trim().split(/\s+/).pop() || '', cinema, page: pageContext() };
   }
 
   // ------------------------------------------------ Bộ não
@@ -204,6 +204,8 @@
     S.log.push(s); S.steps++; S.phase = 'running'; S.running = d.risk || 'act';
     if (d.risk !== 'read') { S.acted = true; if (phone()) S.size = 'mini'; }
     save(); paint(true);
+    if (c.wait) await wait(Math.min(c.wait, 5000));   // máy chủ vừa báo bận: nghỉ một chút rồi thử lại
+    if (me !== run) return true;
     const r = await Tools.run(c.name, c.args, seen);
     if (me !== run) return true;
     if (r.ok && r.data && r.data.showtimes) { S.shows = {}; r.data.showtimes.concat(r.data.alternatives || []).forEach(x => { S.shows[x.id] = x; }); }
