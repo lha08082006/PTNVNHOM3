@@ -35,8 +35,9 @@
       var c = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (c && Date.now() - c.at < TTL && c.list.length) return Promise.resolve(c.list);
     } catch (e) { /* bỏ qua */ }
-    return fetch(apiBase() + 'catalog?action=' + action)
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })   // máy chủ báo bận: là lỗi, không phải danh sách rỗng
+    var load = window.Pay && typeof window.Pay.catalog === 'function' ? window.Pay.catalog(action)   // dùng chung lượt tải với trang
+      : fetch(apiBase() + 'catalog?action=' + action).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    return load   // máy chủ báo bận: là lỗi, không phải danh sách rỗng
       .then(function (j) {
         var list = (j && j[field]) || [];
         try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { /* bỏ qua */ }

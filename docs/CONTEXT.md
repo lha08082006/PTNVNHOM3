@@ -23,7 +23,7 @@ Hiện trạng web thật (21/11/2026): đã nối Supabase, đủ 34 bảng, c�
 | Web thật (đang dùng) | https://ptnvnhom3betacinemas.vercel.app — project Vercel `ptnvnhom3betacinemas` (team lha, gói Hobby) |
 | Địa chỉ cũ | https://ptnvnhom3.vercel.app — **project Vercel khác**, không có biến môi trường, đang hiện "bảo trì". Nên xóa hoặc chuyển tên miền sang project đang dùng |
 | Mã nguồn | GitHub `lha08082006/PTNVNHOM3`, nhánh mặc định `main` (Vercel tự deploy khi `main` đổi). Nhánh làm việc: `feat/dot-1-nang-cap`, `feat/quy-trinh-doi-soat-3-tang` (đều trùng `main`) |
-| Database | Supabase (PostgreSQL + Storage), cùng khu vực châu Á; hàm Vercel chạy ở `sin1` (Singapore) cho gần database |
+| Database | Supabase (PostgreSQL + Storage), cùng khu vực châu Á; database ở Tokyo (`ap-northeast-1`) nên hàm Vercel chạy ở `hnd1` (Tokyo) |
 | Thanh toán | VietQR qua **SePay**, ngân hàng MSB (tài khoản ảo SePay). Số tài khoản trong mã QR đang ghi cứng ở `gateway.html` và `underpay.html`, trùng `SEPAY_ACCOUNT_NUMBER` |
 | Email | Resend (tùy chọn – chưa cấu hình thì chỉ ghi nhận, không gửi) |
 | Tài liệu khác | `DEPLOY.md` (triển khai), `specs/001-baseline-he-thong/` (đặc tả Spec Kit: spec, plan, data-model, tasks), `docs/diagrams/*.drawio` (sơ đồ quy trình, sơ đồ lớp) |
@@ -38,7 +38,7 @@ Hiện trạng web thật (21/11/2026): đã nối Supabase, đủ 34 bảng, c�
 - **Tầng dữ liệu `lib/store.js`:** chọn **một lần** lúc khởi động giữa Supabase và bộ nhớ trong (`DB_MODE=mock`). Không bao giờ âm thầm chuyển qua lại.
   - Chốt an toàn: trên Vercel production (hoặc `REQUIRE_DB=1`) mà thiếu / sai cấu hình Supabase thì **không** chạy bộ nhớ tạm. Đặt vé, đăng ký, webhook bị khóa (503), trang khách hiện dải đỏ bảo trì, `/api/health` trả 503.
   - `Store.find` tự đọc theo trang khi cần hơn 1.000 dòng (giới hạn của Supabase) và tự chia nhỏ bộ lọc `in` dài (giữ URL ngắn).
-- **Vercel (`vercel.json`):** `regions: ["sin1"]`, `cleanUrls` (bỏ `.html` trên đường dẫn), rewrite `/` → `/home`, `/phim/:slug` → `/api/movie-page`, `/sitemap.xml` và `/robots.txt` → `/api/sitemap`; cron `/api/cron` lúc `0 1 * * *` UTC (08:00 giờ VN); header bảo mật (CSP, HSTS, X-Frame-Options…). CSP `script-src` **không có `'unsafe-inline'`**: HTML không được chứa `<script>` viết thẳng hay thuộc tính `onclick=`/`onchange=`/`onerror=`… (xem mục 16). Bản sao CSP cho máy chạy ở `server.js`.
+- **Vercel (`vercel.json`):** `regions: ["hnd1"]` (cùng thành phố với database), `cleanUrls` (bỏ `.html` trên đường dẫn), rewrite `/` → `/home`, `/phim/:slug` → `/api/movie-page`, `/sitemap.xml` và `/robots.txt` → `/api/sitemap`; cron `/api/cron` lúc `0 1 * * *` UTC (08:00 giờ VN); header bảo mật (CSP, HSTS, X-Frame-Options…). CSP `script-src` **không có `'unsafe-inline'`**: HTML không được chứa `<script>` viết thẳng hay thuộc tính `onclick=`/`onchange=`/`onerror=`… (xem mục 16). Bản sao CSP cho máy chạy ở `server.js`.
 - **PWA:** `sw.js` (phiên bản `beta-v7`) lưu trang và tài nguyên để xem vé khi mất mạng; `js/<trang>.js` lấy mạng trước (đi đôi với HTML), mã của các trang dùng offline được lưu sẵn; `manifest.webmanifest`.
 - **Song ngữ:** `lang.js` + từ điển `i18n/en.json` (khóa là câu tiếng Việt), bật bằng nút EN/VI hoặc `?lang=en`.
 - **Mã vạch vé:** `barcode.js` tự sinh Code 128 (SVG / canvas), không cần thư viện ngoài.
@@ -386,6 +386,7 @@ $env:DB_MODE="mock"; $env:PORT="3000"; npm start      # mở http://localhost:30
 | Đợt 18 (26/12/2026) | BetaBot thành agent điều khiển web: 29 công cụ, bộ não có sẵn và bộ não Claude, thẻ xác nhận, làm tiếp khi chuyển trang (mục 17) |
 | Đợt 19 (26/12/2026) | BetaBot nghe giọng nói tiếng Việt và đọc câu trả lời, rảnh tay như trợ lý giọng nói (mục 17) |
 | Đợt 22 (27/12/2026) | BetaBot tự lập kế hoạch nhiều bước không cần AI: so sánh, ngân sách, đổi vé, nhiều việc một câu (mục 17) |
+| Kiểm tra web (27/12/2026) | Hàm máy chủ chuyển từ Singapore về Tokyo cho cùng nơi với database; phim, rạp, lịch chiếu được CDN giữ 15 đến 30 giây; `Pay.catalog('showtimes')` xin bản gọn (`compact=1`, mỗi phim gửi một lần) rồi tự ghép lại, không gửi phiên đăng nhập, hai nơi hỏi cùng lúc thì chung một lượt tải. Quên mật khẩu báo rõ khi web chưa nối dịch vụ gửi thư (`RESEND_API_KEY`, `MAIL_FROM`) |
 
 ---
 

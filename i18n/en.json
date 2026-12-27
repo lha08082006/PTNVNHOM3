@@ -2069,6 +2069,8 @@
       "Bớt Snack Khoai Tây": "Remove Potato Snack",
       "Thêm Snack Khoai Tây": "Add Potato Snack",
       "Mới": "New",
-      "Gia đình": "Family"
+      "Gia đình": "Family",
+      "Web tạm thời chưa gửi được email. Bạn lưu ảnh vé để dùng nhé.": "Email is unavailable right now. Please save your ticket image instead.",
+      "Web tạm thời chưa gửi được email nên chưa cấp được mã. Vui lòng liên hệ Chăm sóc khách hàng để được hỗ trợ.": "Email is unavailable right now, so we can't send a code. Please contact customer care."
   }
 }

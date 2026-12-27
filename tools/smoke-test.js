@@ -59,6 +59,12 @@ async function test(name, fn) {
     assert.ok(mv.data.movies.length >= 10);
     const r = await call('catalog', { query: { action: 'showtimes', days: 7 } });
     assert.ok(r.data.showtimes.length > 0);
+    // Bản gọn cho trình duyệt: mỗi phim gửi một lần, ghép lại phải ra đúng bản đầy đủ; CDN được giữ 15 giây
+    const lite = await call('catalog', { query: { action: 'showtimes', days: 7, compact: '1' } });
+    assert.ok(lite.data.showtimes.every(s => !('movie' in s)));
+    assert.deepStrictEqual(lite.data.showtimes.map(s => ({ ...s, movie: lite.data.showtime_movies[s.movie_key] })), r.data.showtimes);
+    assert.ok(JSON.stringify(lite.data).length < JSON.stringify(r.data).length * 0.7);
+    assert.match(lite.headers['Cache-Control'], /s-maxage=15/);
     // Chọn suất còn xa giờ chiếu nhất (để không bị "đã bắt đầu") VÀ có giá ngày thường chuẩn 45k / 50k / 100k,
     // để kết quả không đổi theo ngày chạy kiểm thử (cuối tuần, "Thứ Ba vui vẻ", suất sớm / khuya có giá khác)
     const std = r.data.showtimes.filter(s => s.prices.standard === 45000 && s.prices.vip === 50000 && s.prices.sweetbox === 100000);
@@ -622,6 +628,13 @@ async function test(name, fn) {
     assert.strictEqual(reuse.status, 400); // mã chỉ dùng một lần
     const login = await call('auth', { method: 'POST', query: { action: 'login' }, body: { login: 'b@test.vn', password: 'matkhaumoi9' } });
     assert.strictEqual(login.status, 200); // đặt lại mật khẩu cũng mở khóa đăng nhập
+    // Web thật chưa nối dịch vụ gửi thư: báo rõ là chưa gửi được, không hứa sẽ có mã
+    const S = require('../lib/store'), live = S.isLive;
+    const mailKey = process.env.RESEND_API_KEY; delete process.env.RESEND_API_KEY;
+    try {
+      S.isLive = () => true;
+      await assert.rejects(require('../lib/auth').forgotPassword('khongco@test.vn'), (e) => e.http === 503 && /chưa gửi được email/.test(e.message));
+    } finally { S.isLive = live; if (mailKey) process.env.RESEND_API_KEY = mailKey; }
     // Nhân viên cũng bị khóa khi sai nhiều lần
     for (let i = 0; i < 5; i++) await call('admin', { method: 'POST', query: { action: 'login' }, body: { email: 'quay@beta.local', password: 'sai' } });
     assert.strictEqual((await call('admin', { method: 'POST', query: { action: 'login' }, body: { email: 'quay@beta.local', password: 'beta-admin' } })).status, 429);
