@@ -38,6 +38,17 @@ module.exports = (h) => {
     ['hoi', ['hôm nào cũng được, vé ngày lễ bao nhiêu'], t => need(t, 'ticket_prices')],
     ['hoi', ['vip được gì'], t => says(t, /\b5\b/)], ['hoi', ['hạn dùng điểm'], t => says(t, /12 thang/)], ['hoi', ['sinh nhật có quà không'], t => says(t, /combo/)],
     ['hoi', ['đặt xong thì vào rạp thế nào'], t => says(t, /ma vach/)], ['hoi', ['ghế nào đẹp nhất'], t => says(t, /giua hang/)], ['hoi', ['mai mưa không'], t => never(t, 'find_showtimes')],
-    ['hoi', ['trả góp được không'], t => says(t, /chua co tra gop/)], ['hoi', ['mua thêm bắp nước cho vé đã đặt được không'], t => says(t, /khong them mon/)], ['hoi', ['con tôi 5 tuổi có phải mua vé không'], t => says(t, /13 tuoi/)]
+    ['hoi', ['trả góp được không'], t => says(t, /chua co tra gop/)], ['hoi', ['mua thêm bắp nước cho vé đã đặt được không'], t => says(t, /khong them mon/)], ['hoi', ['con tôi 5 tuổi có phải mua vé không'], t => says(t, /13 tuoi/)],
+    // Kiểm tra lại toàn web đêm 27/12/2026
+    ['tu-sua', ['đặt 2 vé mẹ mìn mai 19h30 mỹ đình, đổi ý lấy 3 vé, không bắp nước'], t => booked(t, { movie_key: 'me-min', cinema_id: MD, time: '19:30' }, { n: 3 })],
+    ['tu-sua', ['đặt 2 vé suzume mai 19h30 mỹ đình à nhầm 21h15, không bắp nước'], t => booked(t, { movie_key: 'suzume', cinema_id: MD, time: '21:15' }, { n: 2 })],
+    ['tu-sua', ['mình đổi ý rồi, không mua nữa'], t => all(never(t, 'create_order', 'cancel_order'), says(t, /khong dat gi/)), both],
+    ['gio-giac', ['mua vé ngày 30/2'], t => all(never(t, 'find_showtimes'), says(t, /khong co ngay 30\/2|khong co ngay 30 2/))],
+    ['gio-giac', ['12h đêm nay còn suất nào không'], t => need(t, 'find_showtimes', { date: '2026-12-26', near_time: '23:59' })],
+    ['don-tien', ['mình chuyển tiền rồi mà đơn vẫn chờ'], t => need(t, 'report_payment', { code: B }), both],
+    ['don-tien', ['hoàn tiền bao lâu thì về'], t => says(t, /3 den 7 ngay/)],
+    ['don-tien', ['mình trả tiền hai lần cho một đơn'], t => says(t, /hoan lai/), both],
+    ['ngoai-le', ['phim avatar 5 bao giờ chiếu'], t => all(quiet(t, /hoa don/), says(t, /chua co phim do/))],
+    ['ngoai-le', ['phim shaun có chiếu không'], t => all(quiet(t, /chua co phim do/), says(t, /shaun/))]
   ];
 };
