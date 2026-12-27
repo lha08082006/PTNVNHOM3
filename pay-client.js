@@ -74,7 +74,7 @@ const Pay = {
     // Gửi kèm phiên đăng nhập thành viên (auth-client.js) để máy chủ biết đơn của ai
     let token = null;
     try { token = localStorage.getItem('BETA_AUTH_TOKEN'); } catch (e) {}
-    if (token) opts = { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token } };
+    if (token && !opts.anonymous) opts = { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token } };
 
     try {
       let r = null;
@@ -132,7 +132,7 @@ const Pay = {
     if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi…'; }
     try {
       const r = await Pay.resendTicket(code);
-      const msg = r.sent ? '✓ Đã gửi vé tới ' + r.email : 'Máy chủ chưa cấu hình gửi email – vé chưa được gửi (' + r.email + ')';
+      const msg = r.sent ? '✓ Đã gửi vé tới ' + r.email : 'Web tạm thời chưa gửi được email. Bạn lưu ảnh vé để dùng nhé.';
       if (btn) btn.textContent = msg;
       setTimeout(() => { if (btn) { btn.disabled = false; btn.textContent = label; } }, 6000);
     } catch (e) {
@@ -435,12 +435,26 @@ const Pay = {
     take(j.movie, j.movie_key);
     (j.orders || []).forEach(o => take(o.movie, o.movie_key));
     (j.movies || []).forEach(m => take(m));
+    Object.values(j.showtime_movies || {}).forEach(m => take(m));
     (j.showtimes || []).forEach(st => take(st.movie, st.movie_key));
     if (j.showtime) take(j.showtime.movie, j.showtime.movie_key);
   },
 
   // Danh mục từ database
-  catalog: (action, params = {}) => Pay.call("catalog?" + new URLSearchParams({ action, ...params })),
+  // Dữ liệu chung cho mọi khách nên không gửi phiên đăng nhập (có phiên thì CDN không dùng bản lưu sẵn);
+  // riêng mã giảm giá tính theo thành viên. Hai nơi trên trang hỏi cùng lúc thì dùng chung một lượt tải.
+  _loading: {},
+  catalog(action, params = {}) {
+    const path = "catalog?" + new URLSearchParams({ action, ...params, ...(action === "showtimes" ? { compact: 1 } : {}) });
+    if (action === "voucher") return Pay.call(path);
+    if (!Pay._loading[path]) {
+      Pay._loading[path] = Pay.call(path, { anonymous: true }).then((r) => {
+        if (r.showtime_movies) r.showtimes.forEach((s) => { s.movie = r.showtime_movies[s.movie_key] || null; });
+        return r;
+      }).finally(() => { delete Pay._loading[path]; });
+    }
+    return Pay._loading[path];
+  },
   // Bảng giá (loại vé, quy tắc giá theo khung giờ, ngày lễ) – tải một lần mỗi trang
   _pricing: null,
   async pricing() {
