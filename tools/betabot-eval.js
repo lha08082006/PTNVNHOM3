@@ -233,12 +233,25 @@ const TALKS = [
   }]
 ];
 
+// ---- Đọc thành tiếng, câu nói còn dở ----
+const READ = [
+  ['ghế **G4, G5**, suất **19:30**, 100.000 đ', 'ghế G 4, G 5, suất 19 giờ 30, 100 nghìn đồng'], ['thứ Bảy 02/01, giảm 50%', 'thứ Bảy ngày 2 tháng 1, giảm 50 phần trăm'], ['17:00 2026-12-27', '17 giờ ngày 27 tháng 12'],
+  ['Có 5 món:\n• A: 1.000 đ\n• B\n• C\n• D\n• E', 'Có 5 món. A: 1 nghìn đồng. B. C. Còn 2 mục nữa trên màn hình'], ['Bạn có 1 đơn:\n• **BC2612260001** Suzume', 'Bạn có 1 đơn. Suzume']
+];
+const OPEN = ['đặt hai vé ở', 'đặt hai', 'suzume với', 'đặt hai vé suzume ờ', 'đặt vé phim', 'cho mình'], SHUT = ['hai', 'đổi ngày', 'đồng ý', 'không cần bắp nước', 'đặt vé', 'đặt hai vé', 'ở mỹ đình', 'để sau', 'thôi', 'hai người'];
+const HEARD = require('./betabot-spoken').CASES;
+const aloud = () => READ.map(([t, w]) => { const g = Voice.readable(t); return g === w ? '' : 'đọc "' + t + '" thành "' + g + '"'; })
+  .concat(OPEN.concat(SHUT).map((t, i) => (Voice.dangling(t) === i < OPEN.length ? '' : 'câu dở / trọn: "' + t + '"')), HEARD.map(([t, w]) => hear(t, w)),
+    [Voice.pieces('Câu một rất dài. '.repeat(30)).every(x => x.length <= 140) ? '' : 'đoạn đọc quá dài']);
+
 function run() {
-  const errs = CASES.concat(SPOKEN.map(([t, w]) => [Voice.fix(Voice.spoken(t), x => NLU.parse(x, BASE)), w])).map(check).concat(UNFIXED.map(t => (Voice.fix(t, x => NLU.parse(x, BASE)) === t ? '' : 'sửa nhầm câu "' + t + '"')), ECHO.map(([h, s, w]) => { const g = Voice.beyond(h, s); return g === w ? '' : 'tiếng vọng "' + h + '": còn "' + g + '", cần "' + w + '"'; })).filter(Boolean);
+  const errs = CASES.concat(SPOKEN.map(([t, w]) => [Voice.fix(Voice.spoken(t, BASE), x => NLU.parse(x, BASE)), w])).map(check).concat(UNFIXED.map(t => (Voice.fix(t, x => NLU.parse(x, BASE)) === t ? '' : 'sửa nhầm câu "' + t + '"')), ECHO.map(([h, s, w]) => { const g = Voice.beyond(h, s); return g === w ? '' : 'tiếng vọng "' + h + '": còn "' + g + '", cần "' + w + '"'; }), aloud()).filter(Boolean);
   for (const [name, fn] of TALKS) { try { fn(); } catch (e) { errs.push(name + ' → ' + e.message); } }
-  return { errs, total: CASES.length + SPOKEN.length + UNFIXED.length + ECHO.length + TALKS.length };
+  return { errs, total: CASES.length + SPOKEN.length + UNFIXED.length + ECHO.length + TALKS.length + READ.length + OPEN.length + SHUT.length + HEARD.length + 1 };
 }
-module.exports = { run, talk, BASE };
+// Câu khách nói, đi đúng đường của trang: chữ nghe được -> câu viết -> bỏ phần tự sửa -> hiểu
+const hear = (t, w) => { const x = check([Voice.fix(Voice.spoken(t, BASE), y => NLU.parse(y, BASE)), w]); return x && 'nói "' + t + '" -> ' + x; };
+module.exports = { run, talk, hear, BASE };
 if (require.main === module) {
   const { errs, total } = run();
   errs.forEach(e => console.log('✗', e));

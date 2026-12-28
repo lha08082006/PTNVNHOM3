@@ -297,8 +297,8 @@
     if (/^(tắt|ngừng|dừng) (mic|micro|nghe|giọng nói)( đi)?$|^(stop listening|turn off (the )?mic(rophone)?)$/.test(t)) return voiceOff();
     if (busy && /^(dừng|dừng lại|khoan|khoan đã|thôi dừng( lại)?|stop|wait)( đi)?$/.test(t)) return stop();
     if (S.phase === 'confirm') {
-      if (/^(không|chưa|thôi|để sau|khoan|không đồng ý|no|not now)( .{0,12})?$/.test(t)) return answer(false);
-      if (/^(có|ok|ừ|đồng ý|được|đúng|chốt|đặt|hủy|xác nhận|yes|agree|confirm)( .{0,14})?$/.test(t)) return speak(T('Việc này cần bạn tự bấm nút trên màn hình.', 'Please press the button on the screen for this one.'));
+      if (/^(không|chưa|thôi|để sau|khoan|không đồng ý|no|not now)(?: (?:đâu|đi|nhé|nha|ạ|em|bạn|cần|muốn|đặt|hủy|đơn|vé|này|nữa|đã|vội|đồng ý|thanks?|thank you))*$/.test(t)) return answer(false);
+      if (/^(có|ok|ừ|đồng ý|được|đúng|chốt|đặt|hủy|xác nhận|yes|agree|confirm)(?: (?:đi|nhé|nha|ạ|em|bạn|rồi|luôn|mà|vậy|đặt|hủy|chốt|đơn|vé|này|ok|đồng ý|đúng|xác nhận|please|order|it|this))*$/.test(t)) return speak(T('Việc này cần bạn tự bấm nút trên màn hình.', 'Please press the button on the screen for this one.'));
     }
     send(text);
   }
@@ -306,7 +306,7 @@
   function score(text) {
     if (!heardCtx) return 0;
     const p = window.BetaBotNLU.parse(text, heardCtx);
-    return (p.movie ? 4 : 0) + (p.cinema || p.city ? 2 : 0) + (p.time ? 1 : 0) + (p.date ? 1 : 0) + (p.count ? 1 : 0) + (p.seats ? 2 : 0) + (p.intents.length ? 1 : 0) + (p.yes || p.no || p.page ? 1 : 0);
+    return (p.movie ? 4 : 0) + (p.cinema || p.city ? 2 : 0) + (p.time ? 1 : 0) + (p.date ? 1 : 0) + (p.count ? 1 : 0) + (p.seats ? 2 : 0) + (p.intents.length ? 1 : 0) + (p.yes || p.no || p.page || p.number || p.ordinal ? 1 : 0) + (p.combos || p.noCombo ? 1 : 0) + (p.seatType || p.position ? 1 : 0) + (p.genre || p.code ? 1 : 0);
   }
   function voiceOn(touched) {
     if (!Voice || !Voice.supported) return;
@@ -317,7 +317,9 @@
       error: (why) => { S.voice = false; S.log.push({ r: 'b', t: T(...WHY[why]) }); save(); paint(true); },
       resumed: () => back,
       barge: () => !matchMedia('(pointer: coarse)').matches,
-      score
+      score,
+      clean: (t) => Voice.spoken(t, heardCtx),
+      unsure: () => speak(T('Mình nghe chưa rõ, bạn nói lại giúp mình nhé.', 'I did not catch that. Please say it again.'))
     });
     back = !touched;   // tự nghe lại sau khi chuyển trang: trình duyệt có thể đòi chạm micro lần nữa
     S.voice = true;
