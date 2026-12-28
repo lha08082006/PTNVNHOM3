@@ -203,7 +203,7 @@ function fakeVoice() {
     end() { window.__ear.rec = null; this.onend && this.onend(); }
     abort() { this.end(); }
   };
-  window.__hear = (...alts) => { const r = window.__ear.rec, part = Object.assign([{ transcript: alts[0] }], { isFinal: false }), done = Object.assign(alts.map(t => ({ transcript: t })), { isFinal: true }); r.onresult({ results: [part] }); const seen = document.querySelector('#bb-q').value; r.onresult({ results: [done] }); r.end(); return seen; };
+  window.__hear = (...a) => { const alts = a.map(x => x.t || x), r = window.__ear.rec, part = Object.assign([{ transcript: alts[0] }], { isFinal: false }), done = Object.assign(a.map(x => ({ transcript: x.t || x, confidence: x.c || 0 })), { isFinal: true }); r.onresult({ results: [part] }); const seen = document.querySelector('#bb-q').value; r.onresult({ results: [done] }); r.end(); return seen; };
   const synth = Object.assign(new EventTarget(), { getVoices: () => [{ lang: 'vi-VN', name: 'Thử' }], cancel() { }, speak(u) { if (u.text.trim()) { window.__ear.said.push(u.text); window.__ear.hot = !!window.__ear.rec; setTimeout(() => u.onend && u.onend(), window.__ear.slow || 60); } } });
   Object.defineProperty(window, 'speechSynthesis', { value: synth });
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
@@ -228,6 +228,12 @@ async function partVoice(browser) {
       await signIn(c, await register(c.p)); s = await c.idle(); expect(s.phase === 'confirm', 'chưa hiện thẻ xác nhận: ' + lastBot(s));
       await hear('đồng ý'); s = await c.st(); expect(s.phase === 'confirm' && !/gateway/.test(c.path()), 'nói đồng ý mà đã đặt đơn');
       await hear('để sau'); s = await c.st(); expect(s.phase === 'idle' && !s.confirm, 'nói để sau mà thẻ còn');
+    });
+    await step('Giọng nói: ngừng giữa câu thì chờ rồi ghép; nghe không rõ thì hỏi lại, không làm bừa', async () => {
+      const lines = async () => (await c.st()).log.filter(x => x.r === 'u').map(x => x.t), n = (await lines()).length;
+      await hear('tối mai ở'); expect((await lines()).length === n, 'gửi câu còn dở'); await hear('mĩ đình có phim gì'); let l = await lines(); expect(l.length === n + 1 && /tối mai ở mỹ đình có phim gì/i.test(l[n]), 'không ghép câu: ' + l.slice(n));
+      await hear('có suất nào lúc'); await sleep(2300); await c.idle(); l = await lines(); expect(l.length === n + 2, 'câu dở không được gửi sau khi chờ: ' + n + ' ' + JSON.stringify(l.slice(-4)) + ' ' + (await c.p.evaluate(() => document.querySelector('#bb-q').value + ' ' + document.querySelector('.bb-mic').dataset.ear)));
+      await hear({ t: 'xẹt xẹt rè rè', c: 0.2 }); expect((await lines()).length === n + 2, 'gửi tiếng ồn'); expect(/nghe chưa rõ/.test((await c.p.evaluate(() => window.__ear.said)).join(' ')), 'không hỏi lại');
     });
     await step('Giọng nói: trình duyệt đòi chạm lại sau khi chuyển trang; chặn micro thì chỉ cách mở', async () => {
       await c.p.evaluate(() => sessionStorage.setItem('__deny', '1')); await c.p.reload({ waitUntil: 'load' }); await c.idle(); await sleep(300);

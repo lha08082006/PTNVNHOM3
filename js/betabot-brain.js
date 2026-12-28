@@ -552,6 +552,8 @@
       if (has('voucher') && !p.voucher) return null;
       if (p.voucher) return run({ kind: 'voucher' }, [{ name: 'check_voucher', args: { code: p.voucher } }]);
       if (has('movies') && !p.movie && !p.genre && p.age == null && !p.date && !p.time && !p.cinema && !p.city) return null;
+      // Đã chọn xong suất mà hỏi "tối mai ở ... có phim gì": đang xem cái khác, đừng mời đặt lại đơn cũ
+      if (has('movies') && !has('book') && !p.movie && s.show && (p.date || p.time || p.cinema || p.city)) return null;
       if (hasSlot(p)) { if (has('book') && p.movie && s.show && p.movie.key !== s.movie) { start(p); return advance(); } if (p.genre && !p.movie) s.movie = ''; fill(p); return advance(p.combos && s.seats ? T(`Mình thêm ${comboText(p.combos)}.`, `Added ${comboText(p.combos)}.`) : ''); }
       if (p.yes) return advance();
       return null;

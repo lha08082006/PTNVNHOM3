@@ -21,6 +21,7 @@ module.exports = (h) => {
     ['don-tien', ['có 500k thì đi xem được mấy người'], t => says(t, /\b8\b/)],
     ['don-tien', ['mình có 200k đi 2 người ăn bắp nữa được không'], t => says(t, /combo/)],
     // Nhớ câu đang hỏi khi còn thiếu rạp
+    ['nho-cau', ['đặt 2 vé suzume tối mai ở mỹ đình', 'suất đầu tiên', 'không bắp nước', 'chiều mai ở thanh xuân có phim gì'], t => all(need(t, 'find_showtimes', { cinema_id: TX }), (t.log[t.log.length - 1] || {}).name === 'create_order' ? 'mời đặt lại đơn cũ' : ''), { fail: { create_order: { times: 1, declined: true, code: 'declined' } } }],
     ['nho-cau', ['2 vé suzume rẻ nhất tuần này', 'hà nội'], t => says(t, /re nhat/)],
     ['nho-cau', ['xem suzume mất bao nhiêu tiền', 'mỹ đình'], t => all(never(t, 'create_order'), says(t, /\b60\b/))],
     ['nho-cau', ['suất suzume muộn nhất tối nay', 'thanh xuân'], t => show(t, { movie_key: 'suzume', cinema_id: TX, time: '22:45' })],
